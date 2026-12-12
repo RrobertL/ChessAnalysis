@@ -1,0 +1,13 @@
+Stockfish 19 Lite Single (GPL v3). Copyright Stockfish developers and the Stockfish.js contributors.
+License: Copying.txt
+Stockfish.js source and build instructions: https://github.com/nmrugg/stockfish.js (npm stockfish 19.0.2).
+Stockfish upstream: https://github.com/official-stockfish/Stockfish
+Chess opening database: https://github.com/lichess-org/chess-openings (CC0).
+Cburnett chess pieces by Colin M.L. Burnett (CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/).
+Merida by Armando Hernandez Marroquin, SVGs via Lichess https://github.com/lichess-org/lila/tree/master/public/piece
+chess.js (BSD-2-Clause) https://github.com/jhlywa/chess.js
+Nunito Sans (OFL) via Fontsource; Lucide icons (ISC).
+Additional Lichess piece sets from https://github.com/lichess-org/lila/tree/master/public/piece
+Chessnut by Alexis Luengas (Apache 2.0, chessnut-license.txt)
+Celtic, Spatial and Fantasy by Maurizio Monge (MIT, chess-art-license.txt)
+Shapes by flugsio (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/)

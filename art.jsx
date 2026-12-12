@@ -1,0 +1,217 @@
+import React, { useId } from "react";
+const tones = {
+  gold: ["#ffdb55", "#ffad00", "#d27600"],
+  tile: ["#fff6dd", "#e6dcc9", "#b6a999"],
+  blue: ["#849be5", "#4059aa", "#243e85"],
+  wood: ["#ecd6b2", "#caad8a", "#836049"],
+  red: ["#ff8855", "#eb552b", "#a82a12"],
+  teal: ["#5ad8c4", "#12998e", "#08675e"],
+  mint: ["#73d7be", "#3da792", "#276f68"],
+  iron: ["#faf6e9", "#b6ad9e", "#6e6157"],
+};
+export function Art({ name }) {
+  const id = "t" + useId().replace(/[^\w]/g, "");
+  const f = (n) => "url(#" + id + n + ")";
+  const rect = (x, y, w, h, t, r = 2) => (
+    <rect x={x} y={y} width={w} height={h} rx={r} fill={f(t)} />
+  );
+  let shape;
+  switch (name) {
+    case "Home":
+      shape = (
+        <>
+          {rect(6, 15, 20, 15, "tile", 3)}
+          <path fill={f("wood")} d="M13 30V23a3 3 0 016 0v7" />
+          <path
+            d="M3 16L14 4Q16 2 18 4L29 16C32 20 28 23 25 20L16 11 7 20C4 23 0 20 3 16Z"
+            fill={f("blue")}
+          />
+        </>
+      );
+      break;
+    case "Report":
+      shape = (
+        <>
+          {rect(1, 15, 9, 15, "teal")}
+          {rect(11, 8, 9, 22, "teal")}
+          {rect(21, 1, 9, 29, "gold")}
+        </>
+      );
+      break;
+    case "Train":
+      shape = (
+        <>
+          {rect(5, 13, 22, 6, "iron")}
+          {rect(1, 7, 9, 18, "red", 3)}
+          {rect(22, 7, 9, 18, "red", 3)}
+        </>
+      );
+      break;
+    case "Tools":
+      shape = (
+        <>
+          <path
+            d="M11 2Q3 6 8 16L11 20V28Q16 34 21 28V20L24 15Q29 7 21 2L20 10Q16 13 12 10Z"
+            fill={f("mint")}
+          />
+          {rect(10, 20, 12, 4, "iron")}
+          <path d="M8 5Q4 11 10 16" stroke="white" opacity=".28" fill="none" />
+        </>
+      );
+      break;
+    case "Game Review":
+      shape = (
+        <>
+          {rect(6, 21, 20, 9, "tile", 4)}
+          {rect(10, 18, 12, 5, "wood")}
+          {rect(14, 9, 4, 12, "iron")}
+          <circle cx="16" cy="9" r="7" fill={f("red")} />
+        </>
+      );
+      break;
+    case "Import games":
+      shape = (
+        <>
+          {rect(3, 14, 26, 16, "red")}
+          {rect(2, 10, 28, 7, "red")}
+          <path
+            d="M16 10Q1 9 7 3Q11 0 16 10Q21 0 25 3Q31 9 16 10"
+            fill="none"
+            stroke={f("gold")}
+            strokeWidth="3"
+          />
+          {rect(14, 10, 4, 20, "gold")}
+          {rect(2, 15, 28, 3, "gold")}
+        </>
+      );
+      break;
+    case "Analysis":
+      shape = (
+        <g transform="translate(2 4)">
+          <path
+            d="M2 4Q2 0 6 0H22Q26 0 26 4L28 22Q28 26 24 26H4Q0 26 0 22Z"
+            fill={f("teal")}
+          />
+          <path
+            d="M14 1H23Q25 1 25 4L26 11H14ZM2 11H14V21H4Q1 21 1 19Z"
+            fill={f("tile")}
+          />
+          <path d="M1 20H27" stroke="#252525" opacity=".25" />
+        </g>
+      );
+      break;
+    case "Insights":
+      shape = (
+        <>
+          {rect(10, 20, 12, 11, "iron", 5)}
+          <path
+            d="M10 23C10 19 5 18 5 11A11 11 0 0127 11C27 18 22 19 22 23Z"
+            fill={f("gold")}
+          />
+          <path
+            d="M9 10Q10 5 15 5"
+            stroke="#fff7ba"
+            opacity=".5"
+            strokeWidth="2"
+            fill="none"
+          />
+          {rect(10, 24, 12, 3, "iron")}
+        </>
+      );
+      break;
+    case "Settings":
+      shape = (
+        <g transform="rotate(1 16 16)">
+          {[0, 60, 120].map((a) => (
+            <g key={a} transform={"rotate(" + a + " 16 16)"}>
+              {rect(12, 1, 8, 30, "blue")}
+            </g>
+          ))}
+          <circle cx="16" cy="16" r="12" fill={f("blue")} />
+          <circle cx="16" cy="16" r="6.6" fill={f("tile")} />
+          <circle cx="16" cy="16" r="4.4" fill="#252525" />
+        </g>
+      );
+      break;
+    case "Share":
+      shape = (
+        <>
+          <path
+            d="M24 6L6 16L24 26"
+            stroke={f("iron")}
+            strokeWidth="4"
+            fill="none"
+          />
+          {[
+            [24, 6],
+            [6, 16],
+            [24, 26],
+          ].map(([x, y]) => (
+            <circle key={y} cx={x} cy={y} r="5.6" fill={f("tile")} />
+          ))}
+        </>
+      );
+      break;
+    case "Best":
+      shape = (
+        <path
+          d="M2 8L10 13L16 4L22 13L30 8L26 25Q16 28 6 25Z"
+          fill={f("tile")}
+        />
+      );
+      break;
+    case "Show":
+      shape = (
+        <>
+          <path
+            d="M7 28L10 21L12 13L6 9Q5 2 15 3Q23 2 24 9L20 15L23 22L25 28Z"
+            fill={f("teal")}
+          />
+          <path d="M5 2Q20 0 22 6L22 16L16 13L15 8L11 10Z" fill={f("tile")} />
+          {rect(6, 25, 20, 4, "mint")}
+        </>
+      );
+      break;
+    case "Audio":
+      shape = (
+        <g transform="rotate(-26 16 16)">
+          {rect(9, 17, 6, 13, "iron")}
+          <path d="M3 12L24 4V25L3 19Z" fill={f("gold")} />
+          <ellipse cx="24" cy="14.5" rx="5" ry="11" fill={f("tile")} />
+          <ellipse cx="25" cy="14.5" rx="3" ry="8" fill={f("gold")} />
+        </g>
+      );
+      break;
+    case "Download":
+      shape = (
+        <>
+          {rect(12, 21, 8, 8, "iron")}
+          {rect(7, 28, 18, 3, "iron")}
+          {rect(1, 3, 30, 22, "tile", 4)}
+          {rect(4, 5, 24, 17, "iron")}
+          <path d="M13 7H19V14H23L16 21L9 14H13Z" fill={f("gold")} />
+        </>
+      );
+      break;
+    default:
+      return null;
+  }
+  return (
+    <svg className="art" viewBox="0 0 32 32" aria-hidden="true">
+      <defs>
+        {Object.entries(tones).map(([k, c]) => (
+          <linearGradient id={id + k} key={k} x1="0" y1="0" x2=".4" y2="1">
+            {c.map((v, i) => (
+              <stop
+                key={i}
+                offset={i === 0 ? 0 : i === 1 ? 0.55 : 1}
+                stopColor={v}
+              />
+            ))}
+          </linearGradient>
+        ))}
+      </defs>
+      {shape}
+    </svg>
+  );
+}

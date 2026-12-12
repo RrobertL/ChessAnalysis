@@ -1,0 +1,649 @@
+/* Review artwork and layout geometry */
+.app {
+  --bg: #181818;
+  --well: #121212;
+  --tile: #242424;
+  --gold: #ffc126;
+  --panel: clamp(360px, 30.8vw, 490px);
+}
+.app.light {
+  --bg: #fbfaf5;
+  --well: #eeeae2;
+  --tile: #fff;
+  --gold: #dc9800;
+  --shade: #908b83;
+  --edge: #dedbd4;
+}
+.art,
+aside > button:not(.gold) svg.art {
+  display: inline-block;
+  flex: none;
+  width: 29px;
+  height: 29px;
+  filter: drop-shadow(0 2px 2px #0004);
+}
+aside > button:not(.gold) svg.art {
+  margin-left: 0;
+}
+aside > button:not(.gold) {
+  padding-inline: 13px;
+  font-weight: 700;
+  min-height: 46px;
+  gap: 13px;
+}
+aside button.more {
+  min-height: 23px;
+}
+aside button[title="Import games"] {
+  min-height: 42px;
+  overflow: hidden;
+  position: relative;
+  box-shadow:
+    inset 0 0 0 2px #ffe2a834,
+    0 5px var(--shade);
+}
+aside button[title="Import games"]::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 6px;
+  background: radial-gradient(
+      circle at center,
+      #ffe9a4 1px,
+      #ffac2199 2px,
+      transparent 3px
+    )
+    0 0/27px 6px;
+  filter: drop-shadow(0 0 3px #ffa100);
+}
+aside > button.selected {
+  box-shadow:
+    inset 0 2px 6px #0002,
+    0 5px #eea50c;
+}
+aside header:first-child button {
+  margin-right: -12px;
+  border-radius: 9px;
+  min-height: 28px;
+  padding: 2px 4px;
+}
+aside header:first-child button svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 3.5;
+}
+aside .quick button {
+  height: 39px;
+  padding-block: 3px;
+}
+aside .quick svg.art {
+  width: 29px;
+  height: 29px;
+}
+aside header:last-child small {
+  font-size: 13px;
+  font-weight: 800;
+}
+.light aside {
+  background: #f3f0e9;
+}
+.light .selected,
+.light .moves button.selected {
+  background: #eeeae2;
+  box-shadow: 0 5px #b37c09;
+  border-color: #d2910a;
+}
+.light .gold {
+  box-shadow: 0 5px #915f00;
+}
+.light .analysisCoach button:not(.gold, .plain) {
+  background: #ebe8e3;
+  color: #282522;
+  border: 1px solid #d6d3cc;
+  box-shadow: 0 4px #aba7a0;
+}
+.light .coach {
+  box-shadow: 0 4px #afaea9;
+}
+.light .lines code {
+  background: #efece5;
+  border: 1px solid #8e8a80;
+}
+.light .depth code {
+  background: #f8f3ea;
+  color: #8e5a00;
+}
+nav button.selected {
+  box-shadow:
+    inset 0 2px 6px #0003,
+    0 5px #f5ab0d;
+}
+article nav {
+  padding: 2px 8px 7px;
+  gap: 6px;
+}
+article nav button {
+  font-size: 13px;
+  letter-spacing: -0.08px;
+  font-weight: 800;
+  height: 43px;
+  padding: 6px 4px;
+}
+article nav button:last-child {
+  flex: 0 0 48px;
+}
+article nav .art {
+  width: 28px;
+  height: 28px;
+}
+.surface header {
+  margin-bottom: 8px;
+}
+.player {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 5px;
+  overflow: visible;
+  border-radius: 7px;
+  padding: 2px 8px 2px 3px;
+  height: 27px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: 1px solid #0002;
+  box-shadow: inset 0 2px 3px #0002;
+}
+.player span:first-child {
+  height: 19px;
+  min-width: 19px;
+  margin: 0;
+  font-size: 10px;
+}
+.player .playerName {
+  background: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.player.w small {
+  color: #605f59;
+}
+.player small {
+  font-size: 10px;
+  font-weight: 600;
+}
+.player svg {
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  transform: translateX(-50%);
+  width: 15px;
+  height: 15px;
+  stroke-width: 1;
+  fill: #945701;
+  stroke: #945701;
+}
+.evaluation {
+  width: 18px;
+  left: -27px;
+  border: 1px solid #0002;
+}
+.evaluation:after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  height: 1px;
+  background: #8889;
+}
+.evaluation b {
+  font-family: monospace;
+}
+.sq b,
+.sq em {
+  font-weight: 650;
+  font-size: 3.1cqw;
+  line-height: 1.2;
+}
+.board .sq i {
+  right: -1%;
+  top: -4%;
+  width: 5.4cqw;
+  height: 5.4cqw;
+  font-size: 3.2cqw;
+  border: 1px solid #0002;
+  box-shadow:
+    inset 0 0 0 0.3cqw #ffffff34,
+    0 1px 3px #0005;
+}
+.sq .tint {
+  opacity: 0.52;
+}
+.board[data-theme="tempo"] .sq img {
+  filter: drop-shadow(0 1.5px 1px #0002);
+}
+.strip {
+  padding: 5px;
+  gap: 0;
+  margin-top: 9px;
+  background: var(--well);
+}
+.strip > button {
+  width: 44px;
+  flex: none;
+  height: 41px;
+}
+.strip > button svg {
+  stroke-width: 5;
+}
+.moves button {
+  border-radius: 13px;
+  font-size: 13.5px;
+  font-weight: 550;
+  padding: 6px 9px;
+}
+.moves button.selected {
+  box-shadow: inset 0 -3px #ffbf19;
+  background: var(--bg);
+  font-weight: 850;
+}
+.light .moves button.selected {
+  box-shadow: inset 0 -3px #d99b14;
+}
+.moves i,
+.triple i,
+.coach i {
+  font-size: 10px;
+  box-shadow:
+    inset 0 0 0 1px #fff2,
+    inset 0 -3px #0001,
+    0 1px 3px #0004;
+}
+.analysisCoach {
+  padding: 11px 14px 12px;
+  min-height: 135px;
+}
+.analysisCoach header b {
+  font-size: 15px;
+}
+.analysisCoach > div {
+  font-weight: 600;
+  line-height: 1.4;
+  font-size: 13.5px;
+}
+.analysisCoach header code {
+  background: #fff;
+  color: #171717;
+  font-size: 10px;
+}
+.analysisCoach footer {
+  gap: 6px;
+  padding-bottom: 0;
+}
+.analysisCoach footer button:not(.gold) {
+  padding: 4px 7px;
+  min-height: 35px;
+  font-weight: 750;
+}
+.analysisCoach footer button .art {
+  width: 22px;
+  height: 22px;
+}
+.analysisCoach footer button.gold .art {
+  width: 26px;
+  height: 26px;
+}
+.analysisCoach footer button.gold {
+  max-width: 50%;
+  min-height: 35px;
+  font-size: 12px;
+}
+.analysisCoach footer button span {
+  font-size: 11px;
+  text-align: left;
+}
+.analysisCoach footer:has([title]) button:nth-child(2) {
+  white-space: nowrap;
+}
+.analysisCoach small {
+  color: #786440;
+}
+.depth button:last-child {
+  width: 36px;
+  height: 31px;
+}
+.lines > div {
+  padding: 3px 0;
+}
+.lines code {
+  font-size: 10px;
+  border-radius: 6px;
+}
+.panel > footer {
+  gap: 6px;
+}
+.panel > footer > button {
+  height: 40px;
+}
+.panel > footer > button:first-child,
+.panel > footer > button:last-child {
+  flex: 0.68;
+}
+.panel > footer > button.gold {
+  flex: 2.17;
+}
+.graph span {
+  display: grid;
+  place-items: center;
+  font-size: 7px;
+  font-style: normal;
+  font-family: Arial, sans-serif;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+  width: 12px;
+  height: 12px;
+  letter-spacing: -0.3px;
+  box-shadow: 0 0 0 1px #0002;
+}
+.graph {
+  box-shadow:
+    inset 0 2px 5px #0006,
+    0 1px 3px #0003;
+}
+.graph > div {
+  background: #35353578;
+  box-shadow: 1px 0 3px #0006;
+}
+.graph > b {
+  box-shadow: 0 2px 5px #0005;
+  font-family: monospace;
+}
+.courseStrip {
+  display: none;
+}
+.training article > nav {
+  display: none;
+}
+.training .panel {
+  padding: 24px 6%;
+}
+.training .panel .picker {
+  justify-content: center;
+  margin: 0 0 16px;
+}
+.training .picker button {
+  background: var(--tile);
+  font-size: 12px;
+}
+.training .picker button.selected {
+  border: 2px solid var(--gold);
+}
+.training .panel > button:last-child {
+  order: -1;
+  align-self: flex-start;
+  background: none;
+  box-shadow: none;
+  border: none;
+  color: var(--sub);
+  padding: 0;
+  font-size: 13px;
+  min-height: 24px;
+}
+.training .panel > button:last-child:before {
+  content: "‹";
+  font-size: 19px;
+}
+.training .coach header small {
+  color: #706958;
+}
+.training .strip {
+  visibility: hidden;
+  pointer-events: none;
+}
+.training .board .tint,
+.training .sq i {
+  display: none;
+}
+@media (min-width: 1181px) and (min-height: 860px) {
+  aside {
+    gap: 11px;
+    padding-bottom: 15px;
+  }
+  aside hr {
+    margin: 5px 0 0;
+  }
+  aside > header:first-child {
+    margin-bottom: 0;
+  }
+  aside > button:not(.gold) {
+    height: 46px;
+  }
+  aside .more {
+    height: 24px !important;
+  }
+  aside > .gold {
+    min-height: 36px;
+  }
+  .stats {
+    min-height: 102px;
+    display: grid;
+    align-content: center;
+    gap: 4px;
+  }
+}
+@media (min-width: 891px) and (min-height: 785px) {
+  .withCourse {
+    --space: 104px;
+  }
+  .withCourse :is(article, .stage, aside) {
+    height: calc(100dvh - var(--space));
+  }
+  .withCourse article {
+    height: calc(100dvh - var(--space) - 24px);
+  }
+  .withCourse .surface {
+    width: min(100%, calc(100dvh - 265px));
+  }
+  .withCourse .courseStrip {
+    display: flex;
+    position: fixed;
+    z-index: 4;
+    bottom: 0;
+    width: 100%;
+    height: 86px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 8% 0;
+    border-top: 2px solid var(--edge);
+    background: var(--bg);
+  }
+  .light .courseStrip {
+    background: #f3f0e9;
+  }
+  .courseStrip .dismiss {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: -20px;
+    min-height: 32px;
+    font-size: 12px;
+  }
+  .courseStrip .dismiss:hover {
+    transform: translateX(-50%);
+  }
+  .courseStrip .gold {
+    font-size: 15px;
+    height: 45px;
+    max-width: 46%;
+    overflow: hidden;
+    padding-inline: 19px;
+  }
+  .courseStrip span {
+    background: #f6f6f4;
+    box-shadow: 0 3px #adaca9;
+    border-radius: 11px;
+    padding: 12px;
+    color: #222;
+    font-weight: 700;
+  }
+  .withCourse .opening {
+    display: none;
+  }
+  .withCourse aside {
+    gap: 10px;
+  }
+  .withCourse aside .stats {
+    min-height: 82px;
+  }
+}
+@media (max-width: 1180px) and (min-width: 891px) {
+  article nav .art {
+    width: 22px;
+    height: 22px;
+  }
+  article nav button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .panel {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 890px) {
+  article nav .art {
+    height: 22px;
+    width: 22px;
+  }
+  article nav button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  article nav button:last-child {
+    flex-basis: 36px;
+  }
+  .evaluation {
+    left: -22px;
+  }
+  .training .strip {
+    display: none;
+  }
+  .player {
+    font-size: 11px;
+  }
+  .player span:first-child {
+    display: none;
+  }
+  .player svg {
+    width: 12px;
+  }
+  .analysisCoach {
+    min-height: 120px;
+  }
+  .panel > .graph {
+    height: 90px;
+  }
+  .moves button {
+    padding: 4px 7px;
+  }
+  .strip > button {
+    width: 34px;
+    height: 32px;
+  }
+  .drawer aside {
+    max-height: 100dvh;
+  }
+  .training .panel {
+    padding: 12px;
+  }
+  .training .panel > button:last-child {
+    order: initial;
+  }
+  .training .panel .picker {
+    margin: 0;
+  }
+}
+.panel {
+  position: relative;
+}
+.sparkles {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  bottom: 57px;
+  z-index: 6;
+}
+.sparkles span {
+  position: absolute;
+  display: block;
+  width: 4px;
+  height: 8px;
+  background: var(--gold);
+  opacity: 0;
+  animation: pop 0.88s cubic-bezier(0.15, 0.67, 0.4, 1) forwards;
+}
+.sparkles span:nth-child(3n) {
+  background: #fff;
+}
+.sparkles span:nth-child(4n) {
+  background: #22b89d;
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  68% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--r));
+    opacity: 0.93;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + 47px))
+      rotate(calc(var(--r) + 80deg));
+  }
+}
+.graph em.crosshair {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-left: 1px dashed #ffb91c;
+}
+.graph:hover span {
+  z-index: 2;
+}
+.graph > b {
+  z-index: 4;
+}
+i[data-grade] {
+  background-image: linear-gradient(140deg, #fff3, transparent 50%, #0002);
+}
+i[data-grade="0"] {
+  border-radius: 41% 51% 44% 54%;
+}
+.variation button {
+  font-size: 12px;
+  padding: 4px 6px;
+  min-height: 23px;
+}
+.analysisCoach:has(.variation) footer button {
+  min-width: 28px;
+}
+.analysisCoach:has(.variation) footer button:nth-child(2) {
+  font-size: 11px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

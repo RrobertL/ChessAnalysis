@@ -1,0 +1,5 @@
+node_modules
+
+.main.mjs
+.details.mjs
+.art.mjs
