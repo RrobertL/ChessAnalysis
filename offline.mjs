@@ -2,18 +2,31 @@ import { readFileSync as read, writeFileSync, readdirSync } from "node:fs";
 const text = (p) => read("dist/" + p, "utf8"),
   encoded = (p) => read("dist/" + p).toString("base64");
 const assets = readdirSync("dist/assets");
-const asset = (ext) => "assets/" + assets.find((n) => n.endsWith(ext));
+const asset = (ext) =>
+  "assets/" + assets.find((n) => n.startsWith("index-") && n.endsWith(ext));
 let css = text(asset(".css")).replace(
   /url\(["']?\/(assets\/[^)"']+\.woff2)["']?\)/g,
   (_, p) => "url(data:font/woff2;base64," + encoded(p) + ")",
 );
 const files = {};
-for (const folder of ["tempo","walnut","slate","honey","cburnett","merida","chessnut","fantasy","spatial","celtic","shapes"])
+for (const folder of [
+  "tempo",
+  "walnut",
+  "slate",
+  "honey",
+  "cburnett",
+  "merida",
+  "chessnut",
+  "fantasy",
+  "spatial",
+  "celtic",
+  "shapes",
+])
   for (const image of readdirSync("dist/" + folder)) {
     let p = folder + "/" + image;
     files["/" + p] = "data:image/svg+xml;base64," + encoded(p);
   }
-for (const p of ["examples.pgn", "openings.tsv", "credits.txt", "Copying.txt"])
+for (const p of ["openings.tsv", "credits.txt", "Copying.txt"])
   files["/" + p] = text(p);
 const engine = "stockfish-19-lite-single";
 let bootstrap =

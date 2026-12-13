@@ -12,7 +12,7 @@ let run = engine(
   (f) => createInterface({ input: p.stdout }).on("line", f),
 );
 let results = [];
-for (let g of parse(readFileSync("public/examples.pgn", "utf8"))) {
+for (let g of parse(readFileSync("fixtures/examples.pgn", "utf8"))) {
   let data = [];
   for (let fen of g.fen)
     data.push((await run(fen, 1, "depth 15 movetime 550"))[0]);

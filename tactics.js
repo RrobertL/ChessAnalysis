@@ -30,6 +30,35 @@ export function explain(m) {
           c.attackers(t.square, m.color).includes(m.to),
       );
   let subject = "The " + piece[m.piece] + " on " + m.to;
+  if ("brq".includes(m.piece)) {
+    for (const target of targets) {
+      if (target.type === "k") continue;
+      const dc = Math.sign(target.square.charCodeAt(0) - m.to.charCodeAt(0)),
+        dr = Math.sign(+target.square[1] - m.to[1]);
+      for (
+        let file = target.square.charCodeAt(0) + dc,
+          rank = +target.square[1] + dr;
+        file >= 97 && file <= 104 && rank >= 1 && rank <= 8;
+        file += dc, rank += dr
+      ) {
+        const sq = String.fromCharCode(file) + rank,
+          behind = c.get(sq);
+        if (!behind) continue;
+        if (behind.color === opp && behind.type === "k")
+          return (
+            subject +
+            " pins the " +
+            piece[target.type] +
+            " on " +
+            target.square +
+            " to the king on " +
+            sq +
+            ". It cannot leave the line of attack."
+          );
+        break;
+      }
+    }
+  }
   if (targets.length > 1)
     return (
       subject +

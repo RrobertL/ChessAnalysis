@@ -126,17 +126,19 @@ function spark(points) {
   }
   return path;
 }
-export function Insights({ moves, result, h, average, go }) {
-  const [side, S] = useState("w");
+export function Insights({ moves, result, h, average, go, stages, ownColor }) {
+  const [side, S] = useState(ownColor || "w");
   const [hover, H] = useState(null);
   const series = ["w", "b"].map((c) =>
     result.flatMap((r, i) => (moves[i].color === c ? [{ ...r, i }] : [])),
   );
   const metrics = [
     [Target, "Accuracy", average(side)],
-    [BookOpen, "Opening", average(side, 0, 16)],
-    [ChessKnight, "Middlegame", average(side, 16, 60)],
-    [ChessPawn, "Endgame", average(side, 60)],
+    ...stages.map(([name, a, b], i) => [
+      [BookOpen, ChessKnight, ChessPawn][i],
+      name,
+      average(side, a, b),
+    ]),
     [
       TriangleAlert,
       "Blunders",
@@ -211,7 +213,9 @@ export function Insights({ moves, result, h, average, go }) {
       <svg viewBox="0 0 320 118" onMouseLeave={() => H(null)}>
         {series.map((rows, j) => {
           const dots = rows.map((r, k) => [
-            6 + (308 * k) / Math.max(1, series[0].length - 1),
+            6 +
+              (308 * k) /
+                Math.max(1, series[0].length - 1, series[1].length - 1),
             106 - r.acc,
           ]);
           return (
@@ -228,7 +232,7 @@ export function Insights({ moves, result, h, average, go }) {
                   cx={x}
                   cy={y}
                   r="5"
-                  fill={hover === rows[k] ? "#17c49b" : "transparent"}
+                  fill={hover?.i === rows[k].i ? "#17c49b" : "transparent"}
                   onMouseEnter={() => H(rows[k])}
                   onClick={() => go(rows[k].i + 1)}
                 />
@@ -246,12 +250,16 @@ export function Insights({ moves, result, h, average, go }) {
     </div>
   );
 }
-export function Daily({ days }) {
-  const today = new Date();
-  const day = (d) => d.toDateString();
+const day = (d) => d.toDateString();
+export function reviewStreak(days) {
   let streak = 0;
   for (let d = new Date(); days.includes(day(d)); d.setDate(d.getDate() - 1))
     streak++;
+  return streak;
+}
+export function Daily({ days }) {
+  const today = new Date(),
+    streak = reviewStreak(days);
   return (
     <section className="stats">
       <header>

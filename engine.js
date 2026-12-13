@@ -1,19 +1,28 @@
 import { Chess } from "chess.js";
 export function parse(pgn, source, user) {
   return pgn
+    .replace(/\r\n?/g, "\n")
     .trim()
     .split(/\n(?=\s*\[Event ")/)
     .filter((x) => x.trim())
     .map((raw) => {
-      if (!raw.trim().startsWith("["))
+      raw = raw.trim();
+      if (!raw.startsWith("[") && !/^\d+\./.test(raw))
         throw Error('Invalid PGN. Expected tags like [White "Name"].');
       const c = new Chess();
       c.loadPgn(raw.trim());
       const h = c.getHeaders(),
         moves = c.history({ verbose: true });
       if (!moves.length) throw Error("No moves found");
-      let clocks = [...raw.matchAll(/\[%clk ([\d:.]+)\]/g)].map((m) =>
-        m[1].replace(/^0:/, ""),
+      const comments = new Map(
+        c.getComments().map(({ fen, comment }) => [fen, comment]),
+      );
+      const clocks = moves.map(
+        (m) =>
+          comments
+            .get(m.after)
+            ?.match(/\[%clk ([\d:.]+)\]/)?.[1]
+            ?.replace(/^0:/, "") || "",
       );
       return {
         raw,
@@ -64,12 +73,31 @@ export function engine(send, listen) {
 }
 export const worker = () => {
   const w = new Worker(window.fish || "/stockfish-19-lite-single.js");
+  let finish;
+  const search = engine(
+    (s) => w.postMessage(s),
+    (fn) => (w.onmessage = (e) => fn(e.data)),
+  );
+  w.onerror = () => finish?.([]);
   return {
-    run: engine(
-      (s) => w.postMessage(s),
-      (fn) => (w.onmessage = (e) => fn(e.data)),
-    ),
-    stop: () => w.terminate(),
+    run(fen, n, limit, update) {
+      return new Promise((resolve) => {
+        const timer = setTimeout(
+          () => finish?.([]),
+          limit.includes("movetime") ? 15000 : 60000,
+        );
+        finish = (rows) => {
+          clearTimeout(timer);
+          finish = null;
+          resolve(rows);
+        };
+        search(fen, n, limit, update).then(finish, () => finish?.([]));
+      });
+    },
+    stop() {
+      finish?.([]);
+      w.terminate();
+    },
   };
 };
 export function line(fen, pv = []) {
@@ -110,6 +138,36 @@ export const colors = [
 ];
 export const value = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 export const win = (s) => 100 / (1 + Math.exp(-s / 275));
+function resultSwing(data, i, side) {
+  return (
+    data[i - 1] && side * (win(data[i].score) - win(data[i - 1].score)) > 15
+  );
+}
+// Legal static exchange evaluation. Each side can decline a recapture.
+// The initial capture counts, so a defended queen trade is not a queen sacrifice.
+function exchangeGain(board, square, memo) {
+  const key = board.fen();
+  if (memo.has(key)) return memo.get(key);
+  let gain = 0;
+  for (const capture of board.moves({ verbose: true })) {
+    if (capture.to !== square || !capture.captured) continue;
+    const proceeds =
+      value[capture.captured] +
+      (capture.promotion ? value[capture.promotion] - 1 : 0);
+    if (proceeds <= gain) continue;
+    const reply = exchangeGain(new Chess(capture.after), square, memo);
+    gain = Math.max(gain, proceeds - reply);
+  }
+  memo.set(key, gain);
+  return gain;
+}
+export function sacrificeCost(move) {
+  const taken = value[move.captured] || 0;
+  if (value[move.piece] - taken < 2 || move.promotion) return 0;
+  const board = new Chess(move.after);
+  if (!board.isAttacked(move.to, board.turn())) return 0;
+  return Math.max(0, exchangeGain(board, move.to, new Map()) - taken);
+}
 const evaluations = new WeakMap();
 export function grades(g, data, book) {
   let opening = "",
@@ -128,12 +186,15 @@ export function grades(g, data, book) {
     let cached = evaluations.get(b);
     if (cached?.move === m && cached.before === a && cached.theory === theory)
       return cached.result;
+    const forced = new Chess(m.before).moves().length === 1;
+    if (forced || m.san.endsWith("#")) loss = 0;
     const sac =
-      value[m.piece] > (value[m.captured] || 0) + 1 &&
-      (b.pv[0]?.slice(2, 4) === m.to ||
-        new Chess(m.after)
-          .moves({ verbose: true })
-          .some((x) => x.to === m.to && value[x.piece] < value[m.piece]));
+      best &&
+      !forced &&
+      !theory &&
+      side * b.score > 0 &&
+      !m.san.endsWith("#") &&
+      sacrificeCost(m) > 0;
     let grade = m.san.endsWith("#")
       ? 2
       : loss > 19
@@ -144,18 +205,29 @@ export function grades(g, data, book) {
             ? 8
             : loss > 2.9
               ? 6
-              : sac && side * b.score > 0
+              : sac
                 ? 0
                 : theory
                   ? 5
-                  : best && m.san.includes("+")
+                  : best &&
+                      !forced &&
+                      (m.san.includes("+") ||
+                        (i > 0 && resultSwing(data, i, side)))
                     ? 1
                     : best
                       ? 2
                       : loss < 1
                         ? 3
                         : 4;
-    const item = { grade, acc: 100 * Math.exp(-loss * 0.048), loss };
+    const item = {
+      grade,
+      forced,
+      acc: Math.max(
+        0,
+        Math.min(100, 103.1668 * Math.exp(-loss * 0.04354) - 3.1668),
+      ),
+      loss,
+    };
     evaluations.set(b, { move: m, before: a, theory, result: item });
     return item;
   });
@@ -183,4 +255,63 @@ export function describeLine(m) {
   if (next.inCheck() && next.moves().length === 1)
     return "Check. There is only one legal reply.";
   return "";
+}
+
+// Use the material before each move so a trade belongs to the phase it ends.
+export function phases(moves, book) {
+  let middle = Math.min(16, moves.length),
+    end = moves.length,
+    seq = "";
+  for (let i = 0; i < moves.length; i++) {
+    const pieces = moves[i].before
+      .split(" ")[0]
+      .toLowerCase()
+      .replace(/[^qrbn]/g, "");
+    const material = [...pieces].reduce((n, p) => n + value[p], 0);
+    if (material <= 20 || (!pieces.includes("q") && material <= 26)) {
+      end = i;
+      break;
+    }
+    seq += (i ? " " : "") + moves[i].san;
+    if (i < 30 && book.has(seq)) middle = Math.max(middle, i + 1);
+  }
+  middle = Math.min(end, middle);
+  return [
+    ["Opening", 0, middle],
+    ["Middlegame", middle, end],
+    ["Endgame", end, moves.length],
+  ];
+}
+
+// Blend the mean and harmonic mean to reflect costly errors without letting one
+// blunder erase an otherwise strong game.
+export function accuracy(moves, result, color, from = 0, to = moves.length) {
+  let sum = 0,
+    inverse = 0,
+    n = 0;
+  for (let i = from; i < Math.min(to, result.length); i++) {
+    const r = result[i];
+    if (moves[i].color !== color || r.acc == null || r.forced) continue;
+    n++;
+    sum += r.acc;
+    inverse += 1 / Math.max(5, r.acc);
+  }
+  return n ? ((sum / n + Math.min(sum / n, n / inverse)) / 2).toFixed(1) : "–";
+}
+
+// A single-game estimate anchored to the players' ratings, never a rating change.
+export function performance(headers, white, black, count) {
+  const ratings = [headers.WhiteElo, headers.BlackElo]
+    .map(Number)
+    .filter((n) => n > 0 && n < 4000);
+  if (!ratings.length || count < 16 || !Number.isFinite(+white + +black))
+    return null;
+  const baseline = ratings.reduce((a, b) => a + b, 0) / ratings.length;
+  return [white, black].map(
+    (a, i) =>
+      Math.round(
+        Math.min(3500, Math.max(100, baseline + (a - [black, white][i]) * 12)) /
+          25,
+      ) * 25,
+  );
 }

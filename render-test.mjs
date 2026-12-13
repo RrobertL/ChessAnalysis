@@ -5,19 +5,24 @@ import { createElement } from "react";
 import assert from "node:assert";
 globalThis.window = {
   packed: Object.fromEntries(
-    ["examples.pgn", "openings.tsv"].map((p) => [
-      "/" + p,
-      read("public/" + p, "utf8"),
-    ]),
+    ["openings.tsv"].map((p) => ["/" + p, read("public/" + p, "utf8")]),
   ),
 };
 globalThis.location = { hash: "" };
-for (const file of ["details", "art", "main"]) {
+for (const file of ["details", "art", "supercoach", "main"]) {
   let src = read(file + ".jsx", "utf8")
+    .replace(
+      "shared.start =",
+      "shared.data = globalThis.cached; shared.start =",
+    )
     .replace("function App()", "export default function App()")
     .replace(/createRoot\(document[^\n]*/, "")
-    .replace('state("Analysis")', "state(globalThis.page)")
+    .replace(
+      "state(initialPage)",
+      "state(globalThis.page || (location.hash==='#supercoach'?'Super Coach':initialPage))",
+    )
     .replace('[modal, M] = state("")', "[modal, M] = state(globalThis.modal)")
+    .replace('from "./supercoach.jsx"', 'from "./.supercoach.mjs"')
     .replace('from "./details"', 'from "./.details.mjs"')
     .replace('from "./art"', 'from "./.art.mjs"')
     .replaceAll('from "./engine"', 'from "./engine.js"')
@@ -27,16 +32,38 @@ for (const file of ["details", "art", "main"]) {
       'from "./examples.json" with {type:"json"}',
     )
     .replace(/import "(?:@fontsource|\.\/style|.\/finish)[^;]+;/g, "")
-    .replace('await get("games").catch(() => [])', "[]");
+    .replace('get(scoped("games")).catch(() => [])', "[]");
   write("." + file + ".mjs", (await transformWithOxc(src, file + ".jsx")).code);
 }
+const { default: Fresh } = await import("./.main.mjs?fresh");
+const home = renderToStaticMarkup(createElement(Fresh));
+assert(home.includes("Review Games") && !home.includes("Opera Game"));
+globalThis.location.hash = "#supercoach";
+assert(renderToStaticMarkup(createElement(Fresh)).includes("Start training"));
+globalThis.location.hash = "";
+globalThis.page = "Games";
+assert(
+  renderToStaticMarkup(createElement(Fresh)).includes("Import your first game"),
+);
+globalThis.page = "";
+globalThis.location.hash =
+  "#game=" +
+  encodeURIComponent(
+    JSON.stringify([
+      read("fixtures/examples.pgn", "utf8").split(/\n(?=\[Event )/)[0],
+      31,
+    ]),
+  );
+globalThis.cached = JSON.parse(read("examples.json", "utf8"))[0];
 const { default: App } = await import("./.main.mjs");
+assert(renderToStaticMarkup(createElement(App)).includes("Qb8+"));
 for (let page of ["Home", "Games", "Analysis", "Insights", "Report"]) {
   globalThis.page = page;
   for (let modal of page === "Analysis"
     ? [
         "",
         "Tools",
+        "Account",
         "Train",
         "Game",
         "Style",

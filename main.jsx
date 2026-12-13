@@ -1,7 +1,16 @@
+import { SuperCoach } from "./supercoach.jsx";
+import { providers, recent, mergeHistory } from "./history.js";
 import { Art } from "./art";
-import { acceptable, describeLine } from "./engine";
-import { sets, Daily, Insights, Principles } from "./details";
 import {
+  acceptable,
+  describeLine,
+  accuracy,
+  performance as estimatePerformance,
+  phases,
+} from "./engine";
+import { sets, reviewStreak, Daily, Insights, Principles } from "./details";
+import {
+  UserRound,
   ChessPawn,
   Pencil,
   Flag,
@@ -62,7 +71,7 @@ import {
   Menu,
 } from "lucide-react";
 import { worker, parse, names, colors, line, win, grades } from "./engine";
-import seeds from "./examples.json";
+
 import "@fontsource-variable/nunito-sans";
 import "./style.css";
 import "./finish.css";
@@ -79,21 +88,110 @@ function download(name, content) {
 }
 const load = async (path) =>
   window.packed?.[path] ?? (await fetch(path)).text();
+async function connectGoogle() {
+  if (window.packed) return null;
+  try {
+    const config = await (
+      await fetch("/google.json", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(6000),
+      })
+    ).json();
+    if (
+      !config.apiKey ||
+      !config.authDomain ||
+      !config.projectId ||
+      !config.appId
+    )
+      return null;
+    const { googleAccount } = await import("./google.js");
+    return await googleAccount(config, () => location.reload());
+  } catch {
+    return { unavailable: true };
+  }
+}
+const account = await connectGoogle();
+const profile = account?.user,
+  scoped = (key) => (profile ? "user:" + profile.uid + ":" + key : key);
+const libraryReady = get(scoped("games")).catch(() => []);
 const book = new Map(
-  (await load("/openings.tsv")).split("\n").map((s) => {
+  (await load("/openings.tsv").catch(() => "")).split("\n").map((s) => {
     let [eco, n, p] = s.split("\t");
     return [p?.replace(/\d+\. /g, "")?.trim(), n];
   }),
 );
-const samples = parse(await load("/examples.pgn"), "Examples", "Paul Morphy");
-samples.forEach((g, i) => (g.data = seeds[i]));
-let saved = (await get("games").catch(() => [])) || [],
-  shared;
-for (const sample of samples) {
-  const found = saved.find((x) => x.id === sample.id);
-  if (found?.data) sample.data = found.data;
+const emptyGame = {
+  id: "",
+  user: "",
+  source: "",
+  moves: [],
+  clocks: [],
+  fen: [new Chess().fen()],
+  h: { White: "White", Black: "Black" },
+};
+const demoBoard = new Chess("6rk/pp3ppp/2p5/6N1/8/1Q6/PP3PBP/6K1 w - - 0 1");
+const knightMove = demoBoard.move("Nxf7+");
+function focusImport() {
+  const field = document.querySelector(".home form input");
+  field?.scrollIntoView({ block: "center" });
+  field?.focus({ preventScroll: true });
 }
+let saved = (await libraryReady) || [],
+  shared;
 saved = saved.filter((x) => x.source !== "Examples");
+const cloud = account?.history;
+let flagFailure = () => {
+  syncFailed = true;
+};
+let handles = {},
+  syncFailed = false;
+try {
+  handles = JSON.parse(localStorage[scoped("handles")] || "{}") || {};
+} catch {}
+function cacheNames() {
+  try {
+    localStorage[scoped("handles")] = JSON.stringify(handles);
+  } catch {}
+}
+for (const source of providers) {
+  const name = saved.find((x) => x.source === source)?.user;
+  if (name && !handles[source]) handles[source] = { name, at: 0 };
+}
+if (cloud) {
+  try {
+    const result = mergeHistory(
+      saved,
+      handles,
+      await Promise.race([
+        cloud.read(),
+        new Promise((_, reject) => setTimeout(reject, 6000)),
+      ]),
+    );
+    saved = result.games;
+    syncFailed = result.invalid;
+    cacheNames();
+    set(scoped("games"), saved).catch(() => {
+      flagFailure();
+    });
+    for (const p of result.names)
+      cloud.saveName(p, handles[p]).catch(() => {
+        flagFailure();
+      });
+    for (const g of result.pending)
+      cloud.saveGame(g).catch(() => {
+        flagFailure();
+      });
+  } catch {
+    flagFailure();
+  }
+}
+function remember(source, name, notify) {
+  handles[source] = { name: name.trim(), at: Date.now() };
+  cacheNames();
+  cloud
+    ?.saveName(source, handles[source])
+    .catch(() => notify("Username sync failed. Reload to retry."));
+}
 try {
   if (location.hash.startsWith("#game=")) {
     let [raw, i, variation] = JSON.parse(
@@ -201,6 +299,7 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
     );
   }
   const legal = sel ? c.moves({ square: sel, verbose: true }) : [];
+  const checked = c.inCheck() ? c.turn() : null;
   const squares = c
     .board()
     .flat()
@@ -223,6 +322,7 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
   return (
     <div
       className="board"
+      data-animate={opt.animate}
       onContextMenu={(e) => play && e.preventDefault()}
       data-theme={opt.pieces}
       style={{
@@ -240,6 +340,12 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
             key={s}
             className={"sq " + ((i + Math.floor(i / 8)) % 2 ? "dark" : "")}
             data-square={s}
+            data-check={(p?.type === "k" && p.color === checked) || undefined}
+            data-target={
+              (arrows[0]?.[0]?.slice(2, 4) === s &&
+                arrows[0]?.[1] === "#ed4650") ||
+              undefined
+            }
             onMouseDown={(e) => {
               if (e.button === 2 && play) origin.current = s;
             }}
@@ -292,7 +398,9 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
                 }
               />
             )}
-            {dest && <Badge n={n} />}
+            {dest && (
+              <Badge key={opt.animate ? "grade-" + fen : "still"} n={n} />
+            )}
           </div>
         );
       })}
@@ -331,7 +439,9 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
               opacity={i >= arrows.length ? 0.88 : i ? 0.48 : 0.9}
             >
               <path
-                stroke={color === "#ff832c" ? "#71331c" : "none"}
+                stroke={
+                  ["#ff832c", "#ed4650"].includes(color) ? "#71331c" : "none"
+                }
                 strokeWidth="1.6"
                 d={
                   "M0 -8 H" +
@@ -341,7 +451,7 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
                   " 0 l-35 21 v-13 H0Z"
                 }
               />
-              {color === "#ff832c" && (
+              {["#ff832c", "#ed4650"].includes(color) && (
                 <g
                   transform={
                     "translate(" +
@@ -353,8 +463,12 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
                 >
                   <circle r="21" stroke="#59321a" strokeWidth="2" />
                   <path
-                    d="M0 -14L5 -7V4H10V8H3V14H-3V8H-10V4H-5V-7Z"
-                    fill="#253d61"
+                    d={
+                      color === "#ed4650"
+                        ? "M-12 -7L-6 -2L0 -11L6 -2L12 -7L8 7H-8Z M-8 9H8V12H-8Z"
+                        : "M0 -14L5 -7V4H10V8H3V14H-3V8H-10V4H-5V-7Z"
+                    }
+                    fill={color === "#ed4650" ? "#fff2dc" : "#253d61"}
                   />
                 </g>
               )}
@@ -392,17 +506,41 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
 const fmt = (r) =>
   !r
     ? "…"
-    : r.mate
-      ? (r.mate < 0 ? "−" : "") + "M" + Math.abs(r.mate)
-      : (r.score > 0 ? "+" : "") + (r.score / 100).toFixed(1);
-function Graph({ data, result, pos, go }) {
+    : Math.abs(r.score) === 2000 && !r.pv?.length
+      ? r.score > 0
+        ? "1–0"
+        : "0–1"
+      : r.mate
+        ? (r.mate < 0 ? "−" : "") + "M" + Math.abs(r.mate)
+        : (r.score > 0 ? "+" : "") + (r.score / 100).toFixed(1);
+function Graph({ moves, data, result, pos, go }) {
   let [hover, H] = state(null),
     x = (i) => (100 * i) / result.length,
-    y = (r) => 94 - 0.88 * win(r.score),
+    y = (r) => 89 - 0.78 * win(r.score),
     pts = data.map((r, i) => x(i) + "," + y(r)).join(" ");
   return (
     <div
       className="graph"
+      role="slider"
+      aria-label="Game evaluation by move"
+      tabIndex={0}
+      aria-valuemin={0}
+      aria-valuemax={result.length}
+      aria-valuenow={pos}
+      aria-valuetext={(moves[pos - 1]?.san || "Start") + " " + fmt(data[pos])}
+      onKeyDown={(e) => {
+        const next = {
+          ArrowRight: pos + 1,
+          ArrowLeft: pos - 1,
+          Home: 0,
+          End: result.length,
+        }[e.key];
+        if (next != null) {
+          e.preventDefault();
+          e.stopPropagation();
+          go(next);
+        }
+      }}
       onMouseMove={(e) =>
         H(
           Math.round(
@@ -457,25 +595,99 @@ function Graph({ data, result, pos, go }) {
         <em className="crosshair" style={{ left: x(hover) + "%" }} />
       )}
       {hover != null && data[hover] && (
-        <b style={{ left: Math.min(87, Math.max(0, x(hover) - 6)) + "%" }}>
-          {data[hover].mate
-            ? (data[hover].score / 100).toFixed(1)
-            : fmt(data[hover])}
+        <b
+          style={{ left: "clamp(0px, " + x(hover) + "% - 58px, 100% - 116px)" }}
+        >
+          {moves[hover - 1]?.san || "Start"} · {fmt(data[hover])}
         </b>
       )}
     </div>
   );
 }
+const partial = new WeakMap();
+function AccountDialog({ close }) {
+  const [busy, Busy] = state(false),
+    [error, ErrorText] = state("");
+  async function authenticate() {
+    Busy(true);
+    ErrorText("");
+    try {
+      if (profile) await account.logout();
+      else await account.login();
+    } catch (e) {
+      ErrorText(
+        {
+          "auth/popup-closed-by-user": "Sign-in cancelled.",
+          "auth/popup-blocked": "Allow pop-ups for this site and try again.",
+          "auth/network-request-failed":
+            "Check your internet connection and try again.",
+          "auth/unauthorized-domain":
+            "This site has not been connected to Google yet.",
+        }[e.code] || "Could not connect to Google. Please try again.",
+      );
+    } finally {
+      Busy(false);
+    }
+  }
+  return (
+    <Modal title={profile ? "My account" : "Sign in to Tempo"} close={close}>
+      <div className="profileCard">
+        <UserRound />
+        <b>{profile?.displayName || profile?.email || "Guest"}</b>
+        {profile?.displayName && <small>{profile.email}</small>}
+      </div>
+      {account?.unavailable ? (
+        <p>Google sign-in could not load. Reload the page to retry.</p>
+      ) : !account ? (
+        <p>
+          Google sign-in is awaiting setup. You can continue reviewing games as
+          a guest.
+        </p>
+      ) : (
+        <>
+          <p>
+            {profile
+              ? "Completed reviews and chess usernames sync to your Google-linked account. Guest games stay separate."
+              : "Your first Google sign-in creates your Tempo account. Completed reviews and chess usernames sync across devices. Guest games stay separate."}
+          </p>
+          <button
+            disabled={busy}
+            className="googleButton"
+            onClick={authenticate}
+          >
+            {busy
+              ? "Please wait…"
+              : profile
+                ? "Sign out"
+                : "Continue with Google"}
+          </button>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {!profile && <button onClick={close}>Continue as guest</button>}
+    </Modal>
+  );
+}
+const initialPage = shared
+  ? "Analysis"
+  : location.hash === "#supercoach"
+    ? "Super Coach"
+    : "Home";
 function App() {
-  let [games, G] = state([...(shared ? [shared] : []), ...saved, ...samples]),
-    [g, Game] = state(shared || samples[0]),
-    [page, Page] = state("Analysis"),
-    [pos, I] = state(shared?.start ?? 31),
+  const [syncIssue, showIssue] = state(syncFailed);
+  effect(() => {
+    flagFailure = () => showIssue(true);
+    if (syncFailed) showIssue(true);
+  }, []);
+  let [games, G] = state([...(shared ? [shared] : []), ...saved]),
+    [g, Game] = state(shared || saved[0] || emptyGame),
+    [page, Page] = state(initialPage),
+    [pos, I] = state(shared?.start ?? 0),
     [opt, O] = state({
       ...defaults,
       ...(() => {
         try {
-          return JSON.parse(localStorage.options || "{}");
+          return JSON.parse(localStorage[scoped("options")] || "{}");
         } catch {
           return {};
         }
@@ -496,16 +708,28 @@ function App() {
     [toast, Toast] = state(""),
     [preview, Preview] = state(""),
     [drawer, Drawer] = state(false);
+  const [failure, Failure] = state(false);
   const [deep, Deep] = state(false),
     [autoplay, Auto] = state(false),
     [edit, Edit] = state(null),
     [days, Days] = state(() => {
       try {
-        return JSON.parse(localStorage.tempoDays || "[]");
+        return JSON.parse(localStorage[scoped("tempoDays")] || "[]");
       } catch {
         return [];
       }
     });
+  effect(() => {
+    if (!window.history || shared) return;
+    if (page === "Super Coach" && location.hash !== "#supercoach")
+      window.history.replaceState(null, "", "#supercoach");
+    else if (page !== "Super Coach" && location.hash === "#supercoach")
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
+  }, [page]);
   const [dismissed, Dismiss] = state(g);
   const { moves, h, fen } = g,
     end = moves.length,
@@ -519,7 +743,7 @@ function App() {
       let values = [...days, today];
       Days(values);
       try {
-        localStorage.tempoDays = JSON.stringify(values);
+        localStorage[scoped("tempoDays")] = JSON.stringify(values);
       } catch {}
     }
   }, [review]);
@@ -549,7 +773,7 @@ function App() {
   effect(() => cancelCheck, [g, pos, practice, branch, page]);
   const [attempts, Attempts] = state({});
   function markAttempt(status) {
-    const marks = { ...attempts, [pos]: status };
+    const marks = { ...attempts, [pos]: attempts[pos] === "✓" ? "✓" : status };
     Attempts(marks);
   }
   const ownColor =
@@ -600,7 +824,7 @@ function App() {
     let next = { ...opt, [k]: v };
     O(next);
     try {
-      localStorage.options = JSON.stringify(next);
+      localStorage[scoped("options")] = JSON.stringify(next);
     } catch {
       notify("Settings will last for this session.");
     }
@@ -627,28 +851,48 @@ function App() {
   }
   function store(all) {
     G(all);
+    if (!end && all.length) {
+      Game(all[0]);
+      D(all[0].data || []);
+      F(all[0].h.Black?.toLowerCase() === all[0].user.toLowerCase());
+    }
     set(
-      "games",
+      scoped("games"),
       all.filter((x) => x.source !== "Shared"),
     ).catch(() => notify("Storage full. Changes are temporary."));
   }
-  function open(x) {
+  function open(x, practiceAt = null) {
     Attempts({});
-    Scope("Both");
+    const user = x.user.toLowerCase();
+    Scope(
+      user === x.h.White?.toLowerCase()
+        ? "w"
+        : user === x.h.Black?.toLowerCase()
+          ? "b"
+          : "Both",
+    );
     if (x.data?.length !== x.fen.length) x.data = undefined;
-    Deep(false);
+    Failure(false);
+    Deep(partial.get(x)?.deep || false);
     Dismiss(null);
     Game(x);
-    D(x.data || []);
+    D(partial.get(x)?.rows || x.data || []);
     I(0);
-    Page("Report");
+    Page(practiceAt == null ? "Report" : "Analysis");
     F(x.h.Black?.toLowerCase() === x.user.toLowerCase());
     B(null);
     T(null);
+    if (practiceAt != null) {
+      I(practiceAt);
+      T(0);
+      F(x.moves[practiceAt].color === "b");
+      Msg("");
+    }
     M("");
     Drawer(false);
   }
   function go(i, tab = "Analysis") {
+    if (!end) return M("Import games");
     if (practice != null) F(g.h.Black?.toLowerCase() === g.user.toLowerCase());
     I(Math.max(0, Math.min(end, i)));
     B(null);
@@ -670,7 +914,14 @@ function App() {
     let ms = line(base, pv);
     if (ms.length) {
       Auto(title === "Show moves");
-      B({ base, moves: ms, at: Math.min(at, ms.length), title });
+      B({
+        base,
+        moves: ms,
+        at: Math.min(at, ms.length),
+        title,
+        previous:
+          branch && branch.at < branch.moves.length ? branch : branch?.previous,
+      });
       Preview("");
       tick();
     }
@@ -702,16 +953,36 @@ function App() {
         if (!candidate) return;
         if (candidate.san.endsWith("#")) correct = true;
         else if (moves[pos]?.lan !== u) {
-          const check = worker();
+          let check;
+          try {
+            check = worker();
+          } catch {
+            return Msg(
+              "Stockfish is unavailable. Try the hint or show the solution.",
+            );
+          }
           pending.current = check;
           Msg("Checking " + candidate.san + "…");
           const rows = await check.run(current, 3, "depth 16 movetime 1200");
           if (pending.current !== check) return;
           cancelCheck();
+          if (!rows.length)
+            return Msg("Stockfish could not check that move. Try again.");
           correct = acceptable(rows, u, moves[pos].color);
         }
-        if (!correct)
-          return Msg(candidate.san + " isn’t the solution. Try again.");
+        if (!correct) {
+          const reply = line(
+            candidate.after,
+            data[pos + 1]?.pv && moves[pos]?.lan === u
+              ? data[pos + 1].pv.slice(0, 1)
+              : [],
+          )[0];
+          return Msg(
+            candidate.san +
+              (reply ? " allows " + reply.san + "." : " isn’t the solution.") +
+              " Try again.",
+          );
+        }
       }
       markAttempt("✓");
       Msg(
@@ -771,7 +1042,14 @@ function App() {
   }, [pos, page]);
   effect(() => {
     if (!review || done) return;
-    const w = worker();
+    Failure(false);
+    let w;
+    try {
+      w = worker();
+    } catch {
+      Failure(true);
+      return;
+    }
     let cancel = false;
     async function scan() {
       let out = [...data];
@@ -784,14 +1062,21 @@ function App() {
         if (cancel) return;
         if (!row) {
           w.stop();
-          notify("Engine stopped. Recompute to try again.");
+          Failure(true);
           return;
         }
         out.push(row);
+        partial.set(g, { deep, rows: out });
         D([...out]);
       }
+      partial.delete(g);
       g.data = out;
       g.deep = deep;
+      g.reviewedAt = Date.now();
+      if (g.source !== "Shared")
+        cloud
+          ?.saveGame(g)
+          .catch(() => notify("Review sync failed. Reload to retry."));
       store([...games]);
       w.stop();
     }
@@ -812,19 +1097,53 @@ function App() {
       L([]);
       return;
     }
-    let w = worker();
-    w.run(current, 3, "depth " + (depth || opt.depth), L);
-    return w.stop;
+    let w,
+      active = true;
+    try {
+      w = worker();
+    } catch {
+      notify("Live engine unavailable. Toggle it to retry.");
+      return;
+    }
+    w.run(current, 3, "depth " + (depth || opt.depth), L).then((rows) => {
+      if (active && !rows.length)
+        notify("Live engine stopped. Toggle it to retry.");
+    });
+    return () => {
+      active = false;
+      w.stop();
+    };
   }, [current, analysis, opt.live, depth, opt.depth, practice]);
-  const average = (color, from = 0, to = end) => {
-    let a = result.filter(
-      (r, i) =>
-        moves[i].color === color && r.acc != null && i >= from && i < to,
-    );
-    return a.length
-      ? (a.reduce((s, r) => s + r.acc, 0) / a.length).toFixed(1)
-      : "–";
-  };
+  const average = (color, from, to) => accuracy(moves, result, color, from, to);
+  const stages = useMemo(() => phases(moves, book), [moves]);
+  const ratings =
+    done && estimatePerformance(h, average("w"), average("b"), end);
+  const progress = failure ? (
+    <div className="scanError" role="alert">
+      Stockfish stopped.{" "}
+      <button className="gold" onClick={() => V((v) => v + 1)}>
+        Retry analysis
+      </button>
+    </div>
+  ) : (
+    <div className="reviewLoad">
+      <header>
+        <strong>{deep ? "Deep review" : "Analyzing positions"}</strong>
+        <b>{Math.floor((100 * data.length) / fen.length)}%</b>
+      </header>
+      <progress
+        aria-label="Positions analyzed"
+        value={data.length}
+        max={fen.length}
+      />
+      <small>
+        Stockfish 19 · {data.length} / {fen.length} positions
+      </small>
+      {deep && (
+        <button onClick={() => rescan(false)}>Use normal analysis</button>
+      )}
+    </div>
+  );
   const clockAt = (color, ply) => {
     let index = moves.slice(0, ply).findLastIndex((m) => m.color === color);
     if (index >= 0) return g.clocks[index];
@@ -845,13 +1164,13 @@ function App() {
       >
         <span>{name[0]}</span>
         <span className="playerName">{name}</span>{" "}
-        <small>{h[key + "Elo"] || 0}</small>
+        <small>{h[key + "Elo"] || "–"}</small>
         {clock && <strong>{clock}</strong>}
         {h.Result === (color === "w" ? "1-0" : "0-1") && <Crown />}
       </button>
     );
   };
-  const graph = <Graph {...{ data, result, pos, go }} />;
+  const graph = <Graph {...{ moves, data, result, pos, go }} />;
   const prev = branch ? branch.at : pos,
     next = branch ? branch.moves.length - branch.at : end - pos;
   const navigation = (
@@ -894,7 +1213,10 @@ function App() {
     solution = r?.pv || [],
     mate = move?.san.endsWith("#");
   const response = line(current, solution.slice(0, 2)),
-    better = alt ? line(fen[pos - 1], best.slice(0, 1))[0]?.san : null;
+    alternative =
+      alt && !branch ? line(fen[pos - 1], best.slice(0, 1))[0] : null,
+    better = alternative?.san;
+  const missed = alternative && n >= 6 ? explain(alternative) : "";
   const detail = response[0]?.san?.endsWith("#")
     ? "Checkmate follows with " + response[0].san + "."
     : response[0]?.captured
@@ -926,7 +1248,8 @@ function App() {
                 .join(" "),
             ) || "")
           : n >= 6
-            ? detail + (better ? " Consider " + better + " instead." : "")
+            ? detail +
+              (better ? " Consider " + better + " instead. " + missed : "")
             : tactical
               ? tactical
               : move?.san.includes("+")
@@ -954,16 +1277,19 @@ function App() {
       : branch && branch.moves[branch.at]
         ? [[branch.moves[branch.at].lan, "#89c63f"]]
         : analysis && opt.live && opt.arrows
-          ? lines.map((l, i) => [
-              l.pv[0],
-              opt.threat &&
-              i === 0 &&
-              (n === 0 ||
-                l.mate ||
-                new Chess(current).get(l.pv[0]?.slice(2, 4)))
-                ? "#ff832c"
-                : "#8ec636",
-            ])
+          ? lines
+              .slice(0, 1)
+              .map((l) => [
+                l.pv[0],
+                opt.threat && l.mate && Math.abs(l.mate) === 1
+                  ? "#ed4650"
+                  : opt.threat &&
+                      (n === 0 ||
+                        l.mate ||
+                        new Chess(current).get(l.pv[0]?.slice(2, 4)))
+                    ? "#ff832c"
+                    : "#8ec636",
+              ])
           : [];
   const promo =
     review && opt.opening && opening && dismissed !== g && practice == null;
@@ -1026,6 +1352,9 @@ function App() {
     );
   });
   function rescan(isDeep) {
+    partial.delete(g);
+    Attempts({});
+    Failure(false);
     Deep(isDeep);
     D([]);
     V((v) => v + 1);
@@ -1041,7 +1370,10 @@ function App() {
               <span>
                 You found{" "}
                 <b>
-                  {result.filter((r) => r.grade === 0).length} brilliant moves
+                  {result.filter((r) => r.grade === 0).length} brilliant{" "}
+                  {result.filter((r) => r.grade === 0).length === 1
+                    ? "move"
+                    : "moves"}
                 </b>{" "}
                 here. Go on, show someone.
               </span>
@@ -1062,7 +1394,12 @@ function App() {
               {errors.length
                 ? "Review " +
                   errors.length +
-                  " moments where you could improve."
+                  (errors.length === 1 ? " moment" : " moments") +
+                  (scope === "Both"
+                    ? " where either side could improve."
+                    : " where " +
+                      (scope === "w" ? "White" : "Black") +
+                      " could improve.")
                 : "No major mistakes found."}
             </>
           )}
@@ -1097,23 +1434,60 @@ function App() {
         >
           <ChevronDown style={{ transform: wide ? "rotate(180deg)" : "" }} />
         </button>
-        <div className="triple big">
-          <b>{h.WhiteElo || "–"}</b>Player rating<b>{h.BlackElo || "–"}</b>
-        </div>
+        {ratings && (
+          <div
+            className="triple big"
+            title="Single-game estimate based on the players’ ratings and accuracy difference"
+          >
+            <b>{ratings[0]}</b>Est. game rating<b>{ratings[1]}</b>
+          </div>
+        )}
         <h4>Coach Review</h4>
-        {[
-          ["Opening", 0, 16],
-          ["Middlegame", 16, 60],
-          ["Endgame", 60, end],
-        ]
-          .filter(([, a]) => a < end)
-          .map(([name, a, b]) => (
-            <div className="triple" key={name}>
-              <b>{average("w", a, b)}</b>
-              {name}
-              <b>{average("b", a, b)}</b>
-            </div>
-          ))}
+        {stages
+          .filter(([, a, b]) => a < b)
+          .map(([name, a, b]) => {
+            const critical = result
+              .slice(a, b)
+              .reduce(
+                (best, r, j) => (r.loss > result[best].loss ? a + j : best),
+                a,
+              );
+            return (
+              <button
+                className="triple phaseRow"
+                key={name}
+                title={"Review " + moves[critical].san}
+                onClick={() => go(critical + 1)}
+              >
+                <b>{average("w", a, b)}</b>
+                <span>
+                  {name}
+                  <small>
+                    {result[critical].loss > 2.9
+                      ? "Revisit " + moves[critical].san
+                      : "View phase"}
+                  </small>
+                </span>
+                <b>{average("b", a, b)}</b>
+              </button>
+            );
+          })}
+        <details>
+          <summary>How scores work</summary>
+          <p>
+            Accuracy measures how well each move preserves winning chances.
+            Costly errors weigh more, and forced replies are excluded. Select a
+            phase to review its biggest swing.
+          </p>
+          {ratings && (
+            <p>
+              Estimated game ratings start at the average available player
+              rating and shift by 12 points per percentage point of accuracy
+              difference, rounded to 25. This is a rough comparison for this
+              game only.
+            </p>
+          )}
+        </details>
         <details>
           <summary>Show Blunders and Clock</summary>
           {table[9]}
@@ -1147,7 +1521,9 @@ function App() {
       )}
     </>
   );
-  const insights = <Insights {...{ moves, result, h, average, go }} />;
+  const insights = (
+    <Insights {...{ moves, result, h, average, go, stages, ownColor }} />
+  );
   const coaching = (
     <div className="coach analysisCoach" aria-live="polite">
       {branch ? (
@@ -1158,7 +1534,7 @@ function App() {
               <b>{move?.san || branch.title}</b>{" "}
               <small>{move ? branch.title : ""}</small>
             </span>
-            <code>{fmt(live)}</code>
+            <code>{fmt(score)}</code>
           </header>
           <div>
             {describeLine(move) ||
@@ -1168,6 +1544,18 @@ function App() {
                 : "Watch the engine’s recommended continuation.")}
           </div>
           <p className="variation">
+            {branch.previous && (
+              <button
+                title="Restore previous variation"
+                onClick={() => {
+                  Auto(false);
+                  B(branch.previous);
+                  Preview("");
+                }}
+              >
+                ↶ Previous line
+              </button>
+            )}
             {branch.moves.map((m, i) => (
               <button
                 className={"plain " + (i + 1 === branch.at ? "selected" : "")}
@@ -1221,7 +1609,7 @@ function App() {
             <code>{fmt(r)}</code>
           </header>
           <div>
-            {message.includes(" forks the ") ? (
+            {n < 6 && message.includes(" forks the ") ? (
               <>
                 {message.split(" forks the ")[0]}{" "}
                 <u onClick={() => M("Fork")}>forks</u> the{" "}
@@ -1278,7 +1666,8 @@ function App() {
       )}
     </div>
   );
-  const engine = (
+  const terminal = new Chess(current).isGameOver();
+  const engine = terminal ? null : (
     <>
       <header className="depth">
         <button
@@ -1351,11 +1740,17 @@ function App() {
         (practice != null ? "training" : "")
       }
     >
-      <Btn icon={Menu} className="menu" onClick={() => Drawer(!drawer)} />
+      <Btn
+        title="Menu"
+        icon={Menu}
+        className="menu"
+        onClick={() => Drawer(!drawer)}
+      />
       <aside>
         <header>
           <strong>TEMPO</strong>
           <Btn
+            title="Toggle sidebar"
             icon={compact ? ChevronsRight : ChevronsLeft}
             onClick={() => {
               C(!compact);
@@ -1364,12 +1759,28 @@ function App() {
           />
         </header>
         {control("Home", House, () => Page("Home"), page === "Home")}
+        {control(
+          "Super Coach",
+          Crown,
+          () => {
+            Auto(false);
+            T(null);
+            B(null);
+            Page("Super Coach");
+          },
+          page === "Super Coach",
+        )}
         <hr />
         {control("Report", ChartColumn, () => Page("Games"), page === "Games")}
-        {control("Train", Target, () => M("Train"), review)}
+        {control(
+          "Train",
+          Target,
+          () => M(end ? "Train" : "Import games"),
+          review,
+        )}
         {control("Tools", Wrench, () => M("Tools"))}
         <hr />
-        {control("Game Review", LibraryBig, () => go(pos, "Report"))}
+        {control("Game Review", LibraryBig, () => go(pos, "Report"), false)}
         {control("Import games", Import, () => M("Import games"))}
         <button className="plain more" onClick={() => M("Tools")}>
           More <ChevronDown />
@@ -1392,10 +1803,21 @@ function App() {
           )}
         </footer>
         <Daily days={days} />
-        <button className="gold" onClick={() => M("Import games")}>
-          <Import />
-          <span>New review</span>
-        </button>
+        {account && !window.packed ? (
+          <button
+            className="gold profileAccess"
+            title={profile ? "My account" : "Sign in with Google"}
+            onClick={() => M("Account")}
+          >
+            <UserRound />
+            <span>{profile?.displayName || profile?.email || "Sign in"}</span>
+          </button>
+        ) : (
+          <button className="gold" onClick={() => M("Import games")}>
+            <Import />
+            <span>New review</span>
+          </button>
+        )}
         <header>
           <small>●　Stockfish 19</small>
           <Btn
@@ -1405,10 +1827,19 @@ function App() {
           />
         </header>
       </aside>
-      {!review ? (
+      {page === "Super Coach" ? (
+        <SuperCoach {...{ games, book, Board, opt, scoped }} />
+      ) : !review ? (
         <main className={page === "Home" ? "library home" : "library"}>
           {page === "Home" ? (
             <>
+              {syncIssue && (
+                <p role="alert">
+                  Some account data could not sync.{" "}
+                  <button onClick={() => location.reload()}>Retry</button>
+                </p>
+              )}
+              <Recent games={games} open={open} Page={Page} />
               <section className="hero">
                 <div>
                   <h1>
@@ -1416,41 +1847,68 @@ function App() {
                     <br />
                     <mark>15 minutes</mark> a day.
                   </h1>
-                  <button className="gold" onClick={() => open(samples[0])}>
+                  <button className="gold" onClick={focusImport}>
                     <ChessKnight />
-                    Try the Opera Game <ArrowRight />
+                    Review games <ArrowRight />
                   </button>
                 </div>
                 <div className="deck">
-                  <section>
-                    <Board fen={samples[0].fen[19]} opt={opt} small />
+                  <section aria-hidden="true">
+                    <header>Blunder fix</header>
+                    <Board fen={knightMove.before} opt={opt} small />
                   </section>
-                  <button onClick={() => open(samples[1])}>
+                  <button
+                    aria-label="Choose a game to review"
+                    onClick={focusImport}
+                  >
                     <header>
                       <Target />
-                      Fool’s Mate <Check />
+                      Game review <Check />
                     </header>
                     <Board
-                      fen={samples[1].fen[3]}
+                      fen={knightMove.after}
                       opt={opt}
-                      move={samples[1].moves[2]}
+                      move={knightMove}
                       small
                     />
                   </button>
+                  <div className="dayCount" title="Day streak">
+                    <Flame />
+                    {reviewStreak(days)}
+                  </div>
                 </div>
               </section>
-              <Importer {...{ games, store, Page, M, notify }} />
+              <Importer
+                home
+                open={open}
+                {...{ games, store, Page, M, notify }}
+              />
               <div className="intro">
                 <h2>Free Chess Analysis for Every Game</h2>
                 <p>
                   Import your games from Chess.com or Lichess, or paste a PGN.
-                  Stockfish runs on your device. Saved reviews stay in this
-                  browser.
+                  Stockfish runs on your device.{" "}
+                  {profile
+                    ? "Your completed reviews sync across devices."
+                    : "Guest reviews stay in this browser."}
                 </p>
               </div>
             </>
+          ) : games.length ? (
+            <Library
+              reviewedOnly={page === "History"}
+              key={page + games[0].id}
+              {...{ games, open, M }}
+            />
           ) : (
-            <Library key={games[0].id} {...{ games, open, M }} />
+            <div className="emptyLibrary">
+              <LibraryBig />
+              <h2>Game library</h2>
+              <p>Import your first game to see it here.</p>
+              <button className="gold" onClick={() => M("Import games")}>
+                Import games <ArrowRight />
+              </button>
+            </div>
           )}
         </main>
       ) : (
@@ -1462,19 +1920,27 @@ function App() {
                 {player(flip ? "w" : "b")}
               </header>
               <div className="wrap">
-                <div className="evaluation">
+                <div
+                  className={"evaluation" + (flip ? " reversed" : "")}
+                  title={
+                    practice == null
+                      ? "White evaluation · " + fmt(score)
+                      : undefined
+                  }
+                >
                   <div
                     style={{
                       height:
                         (practice != null ? 50 : win(score?.score || 0)) + "%",
                     }}
                   />
-                  <b>{practice != null ? "" : fmt(score)}</b>
+                  <b>{practice != null ? "" : fmt(score).replace(/^\+/, "")}</b>
                 </div>
                 {board}
               </div>
               <div className="strip">
                 <Btn
+                  title="Previous game move"
                   icon={ChevronLeft}
                   disabled={!pos}
                   className="gold"
@@ -1493,6 +1959,7 @@ function App() {
                   ))}
                 </div>
                 <Btn
+                  title="Next game move"
                   icon={ChevronRight}
                   disabled={pos === end}
                   className="gold"
@@ -1501,9 +1968,13 @@ function App() {
               </div>
               {opt.opening && opening && (
                 <div className="opening">
-                  <button className="plain" onClick={() => M("Opening course")}>
+                  <button
+                    title={opening}
+                    className="plain"
+                    onClick={() => M("Opening course")}
+                  >
                     <BookOpen />
-                    {opening}
+                    <span>{opening}</span>
                   </button>
                 </div>
               )}
@@ -1569,18 +2040,7 @@ function App() {
                     ))}
                   </div>
                 )}
-              {!done && (
-                <div>
-                  {deep ? "Deep review" : "Reading moves"} · {data.length} /{" "}
-                  {fen.length}
-                  {deep && (
-                    <button onClick={() => rescan(false)}>
-                      Use normal analysis
-                    </button>
-                  )}
-                  <progress value={data.length} max={fen.length} />
-                </div>
-              )}
+              {!done && analysis && progress}
               {practice != null ? (
                 <>
                   <div className="coach">
@@ -1609,6 +2069,7 @@ function App() {
                       <button
                         className={practice === i ? "selected" : ""}
                         key={id}
+                        data-status={attempts[id]}
                         title={
                           {
                             "✓": "Solved",
@@ -1629,9 +2090,29 @@ function App() {
                     <button
                       onClick={() => {
                         cancelCheck();
+                        Msg(
+                          "Hint · Look at the piece on " +
+                            solution[0].slice(0, 2) +
+                            ".",
+                        );
+                      }}
+                    >
+                      Hint
+                    </button>
+                  )}
+                  {!branch && (
+                    <button
+                      onClick={() => {
+                        cancelCheck();
                         explore(current, solution);
                         markAttempt("◉");
-                        Msg("Best move · " + line(current, solution)[0].san);
+                        const first = line(current, solution)[0];
+                        Msg(
+                          "Best move · " +
+                            first.san +
+                            ". " +
+                            (describeLine(first) || explain(first)),
+                        );
                       }}
                     >
                       Show solution
@@ -1644,7 +2125,11 @@ function App() {
                       train(practice + 1);
                     }}
                   >
-                    {branch ? "Next mistake" : "Skip this one"}
+                    {practice === errors.length - 1
+                      ? "Finish practice"
+                      : branch
+                        ? "Next mistake"
+                        : "Skip this one"}
                   </button>
                   <button onClick={() => go(pos, "Report")}>
                     Back to game
@@ -1668,8 +2153,7 @@ function App() {
                 <div className="skeleton">
                   <div className="scan">
                     <ChartColumn />
-                    Analyzing positions…
-                    <progress max={fen.length} value={data.length} />
+                    {progress}
                   </div>
                 </div>
               )}
@@ -1767,20 +2251,26 @@ function App() {
           </button>
         </Modal>
       )}
+      {modal === "Account" && <AccountDialog close={() => M("")} />}
       {modal === "Tools" && (
         <Modal title="Tools" close={() => M("")}>
+          {!window.packed &&
+            control(profile ? "My account" : "Google account", UserRound, () =>
+              M("Account"),
+            )}
           {control("Game library", LibraryBig, () => {
             M("");
             Page("Games");
           })}
           {control("Import games", Import, () => M("Import games"))}
-          {control("Export PGN", FileText, () => download("game.pgn", g.raw))}
+          {!!end &&
+            control("Export PGN", FileText, () => download("game.pgn", g.raw))}
           {!window.packed &&
             control("Download offline copy", MonitorDown, () =>
               download("Tempo.html"),
             )}
           {control("Review settings", Settings, () => M("Game"))}
-          {control("Deep review", Zap, () => M("Deep review"))}
+          {!!end && control("Deep review", Zap, () => M("Deep review"))}
         </Modal>
       )}
       {modal === "Deep review" && (
@@ -1838,14 +2328,9 @@ function App() {
                 opt.sound ? VolumeX : Volume2,
                 () => setOpt("sound", !opt.sound),
               )}
-              {control("Recompute analysis", RotateCw, () => {
-                Deep(false);
-                D([]);
-                V(version + 1);
-                go(0);
-                M("");
-              })}
-              {control("Share game", Share2, share)}
+              {!!end &&
+                control("Recompute analysis", RotateCw, () => rescan(false))}
+              {!!end && control("Share game", Share2, share)}
             </>
           ) : modal === "Review" ? (
             <>
@@ -2091,14 +2576,53 @@ function App() {
 function Grid() {
   return <span className="grid" />;
 }
-function Importer({ games, store, Page, M, notify }) {
-  const [source, S] = state("Chess.com"),
-    [user, U] = state(""),
+function Recent({ games, open, Page }) {
+  const rows = recent(games).slice(0, 3);
+  if (!rows.length) return null;
+  return (
+    <section className="recentGames">
+      <div>
+        <h2>Recent reviews</h2>
+        <button onClick={() => Page("History")}>
+          All reviews <ArrowRight />
+        </button>
+      </div>
+      <div>
+        {rows.map((g) => (
+          <button key={g.id} onClick={() => open(g)}>
+            <small>
+              {g.source} · {g.h.Result || "*"}
+            </small>
+            <strong>
+              {g.h.White || "White"} vs {g.h.Black || "Black"}
+            </strong>
+            <small>
+              {g.reviewedAt
+                ? new Date(g.reviewedAt).toLocaleDateString()
+                : "Reviewed"}{" "}
+              <ArrowRight />
+            </small>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+function Importer({ home = false, open, games, store, Page, M, notify }) {
+  const preferred =
+    (handles["Lichess.org"]?.at ?? -1) > (handles["Chess.com"]?.at ?? -1)
+      ? "Lichess.org"
+      : "Chess.com";
+  const drafts = useRef({});
+  const [source, S] = state(preferred),
+    [user, U] = state(handles[preferred]?.name || ""),
     [raw, R] = state(""),
     [error, E] = state(""),
     [busy, A] = state(false),
     [month, Month] = state(new Date().toISOString().slice(0, 7));
   const pgn = source === "PGN";
+  const request = useRef(null);
+  effect(() => () => request.current?.abort(), []);
   const [batch, Choose] = state([]),
     [selected, Select] = state([]);
   function shift(delta) {
@@ -2117,10 +2641,14 @@ function Importer({ games, store, Page, M, notify }) {
   async function submit(e) {
     e.preventDefault();
     E("");
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const report = e.nativeEvent?.submitter?.value === "report";
     A(true);
     try {
       let records;
-      if (pgn) records = parse(raw, source, user);
+      if (pgn) records = parse(raw, source, user.trim() || "Guest");
       else if (batch.length)
         records = batch.filter((x) => selected.includes(x.id));
       else {
@@ -2128,20 +2656,44 @@ function Importer({ games, store, Page, M, notify }) {
           since = date.getTime(),
           until = date.setUTCMonth(date.getUTCMonth() + 1) - 1;
         const chess = source === "Chess.com";
+        const player = encodeURIComponent(user.trim());
+        const base =
+          "https://api.chess.com/pub/player/" +
+          player.toLowerCase() +
+          "/games/";
+        let archive = month.replace("-", "/");
+        if (home && chess) {
+          const index = await fetch(base + "archives", {
+            signal: AbortSignal.any([
+              controller.signal,
+              AbortSignal.timeout(15000),
+            ]),
+          });
+          if (!index.ok)
+            throw Error(
+              index.status === 404
+                ? "Check your Chess.com username."
+                : "Chess.com archives unavailable (" +
+                    index.status +
+                    "). Try a PGN file.",
+            );
+          archive = (await index.json()).archives
+            ?.at(-1)
+            ?.match(/\d{4}\/\d{2}$/)?.[0];
+          if (!archive) throw Error("No public games found for this account.");
+        }
         let res = await fetch(
           chess
-            ? "https://api.chess.com/pub/player/" +
-                user.toLowerCase() +
-                "/games/" +
-                month.replace("-", "/")
+            ? base + archive
             : "https://lichess.org/api/games/user/" +
-                user +
-                "?clocks=true&max=100&since=" +
-                since +
-                "&until=" +
-                until,
+                player +
+                "?clocks=true&max=100" +
+                (home ? "" : "&since=" + since + "&until=" + until),
           {
-            signal: AbortSignal.timeout(25000),
+            signal: AbortSignal.any([
+              controller.signal,
+              AbortSignal.timeout(25000),
+            ]),
             headers: {
               Accept: chess ? "application/json" : "application/x-chess-pgn",
             },
@@ -2153,7 +2705,9 @@ function Importer({ games, store, Page, M, notify }) {
           );
         if (res.status === 404)
           throw Error(
-            "No archive for this username and month. Check the provider or try the previous month.",
+            home
+              ? "No games found. Check the username and provider."
+              : "No archive for this username and month. Check the provider or try the previous month.",
           );
         if (!res.ok)
           throw Error(
@@ -2166,43 +2720,73 @@ function Importer({ games, store, Page, M, notify }) {
               .filter((g) => g.rules === "chess")
               .reverse()
               .map((g) => g.pgn)
-          : (await res.text()).split(/\n(?=\[Event ")/);
-        records = batch.flatMap((p) => {
+          : (await res.text()).replace(/\r\n?/g, "\n").split(/\n(?=\[Event ")/);
+        records = [];
+        for (let i = 0; i < batch.length; i++) {
+          if (controller.signal.aborted) return;
           try {
-            return parse(p, source, user);
+            records.push(...parse(batch[i], source, user));
           } catch {
-            return [];
+            continue;
           }
-        });
+          if (home && report && records.length) break;
+          if (i % 8 === 7)
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
       }
-      if (!pgn && !batch.length && records.length) {
+      if (controller.signal.aborted) return;
+      if (!home && !pgn && !batch.length && records.length) {
         Choose(records);
         Select(records.filter((x) => !existing.has(x.id)).map((x) => x.id));
         return;
       }
       if (!records.length)
-        throw Error("No standard games found. Try another month.");
+        throw Error("No standard games found. Check your game source.");
+      if (!pgn) remember(source, user, notify);
       const all = new Map(games.map((x) => [x.id, x]));
+      const imported = [
+        ...new Map(records.map((x) => [x.id, all.get(x.id) || x])).values(),
+      ];
       store([
-        ...records.map((x) => all.get(x.id) || x),
+        ...imported,
         ...games.filter((x) => !records.some((y) => y.id === x.id)),
       ]);
       M("");
-      Page("Games");
-      notify(records.length + " games loaded");
+      if (home && (report || (pgn && imported.length === 1))) open(imported[0]);
+      else {
+        Page("Games");
+        notify(
+          imported.length +
+            (imported.length === 1 ? " game loaded" : " games loaded"),
+        );
+      }
     } catch (e) {
+      if (controller.signal.aborted) return;
       E(
-        e.message === "Failed to fetch"
-          ? "Provider unavailable. Try again or import a PGN file."
-          : e.message,
+        e.name === "TimeoutError"
+          ? "The provider timed out. Retry or import a PGN file."
+          : e.message === "Failed to fetch"
+            ? "Provider unavailable. Try again or import a PGN file."
+            : e.message,
       );
     } finally {
-      A(false);
+      if (request.current === controller) A(false);
     }
   }
   return (
     <form onSubmit={submit}>
       <strong className="gameTag">Game Review</strong>
+      {busy && (
+        <button
+          type="button"
+          onClick={() => {
+            request.current?.abort();
+            A(false);
+          }}
+        >
+          Cancel import
+        </button>
+      )}
       <fieldset disabled={busy}>
         <nav>
           {["Chess.com", "Lichess.org", "PGN"].map((x) => (
@@ -2211,6 +2795,8 @@ function Importer({ games, store, Page, M, notify }) {
               key={x}
               className={source === x ? "selected" : ""}
               onClick={() => {
+                drafts.current[source] = user;
+                U(drafts.current[x] ?? handles[x]?.name ?? "");
                 S(x);
                 reset();
               }}
@@ -2226,17 +2812,22 @@ function Importer({ games, store, Page, M, notify }) {
             </button>
           ))}
         </nav>
-        Username
+        <label htmlFor={home ? "homeUser" : "importUser"}>
+          {pgn ? "Username (optional)" : source + " username"}
+        </label>
         <input
-          required
-          pattern={"[A-Za-z0-9_\\-]+"}
-          title="Letters, numbers, underscores and dashes only"
+          id={home ? "homeUser" : "importUser"}
+          required={!pgn}
+          pattern={pgn ? undefined : "[A-Za-z0-9_\\-]+"}
+          title={
+            pgn ? undefined : "Letters, numbers, underscores and dashes only"
+          }
           value={user}
           onChange={(e) => {
             U(e.target.value);
             reset();
           }}
-          placeholder="Enter username"
+          placeholder={pgn ? "Your name in the PGN" : "Enter username"}
         />
         {pgn ? (
           <>
@@ -2263,32 +2854,34 @@ function Importer({ games, store, Page, M, notify }) {
             />
           </>
         ) : (
-          <label>
-            <Btn
-              type="button"
-              title="Previous month"
-              icon={ChevronLeft}
-              disabled={!month || busy}
-              onClick={() => shift(-1)}
-            />
-            Archive month
-            <input
-              required
-              type="month"
-              value={month}
-              onChange={(e) => {
-                Month(e.target.value);
-                reset();
-              }}
-            />
-            <Btn
-              type="button"
-              title="Next month"
-              disabled={!month || busy}
-              icon={ChevronRight}
-              onClick={() => shift(1)}
-            />
-          </label>
+          !home && (
+            <label>
+              <Btn
+                type="button"
+                title="Previous month"
+                icon={ChevronLeft}
+                disabled={!month || busy}
+                onClick={() => shift(-1)}
+              />
+              Archive month
+              <input
+                required
+                type="month"
+                value={month}
+                onChange={(e) => {
+                  Month(e.target.value);
+                  reset();
+                }}
+              />
+              <Btn
+                type="button"
+                title="Next month"
+                disabled={!month || busy}
+                icon={ChevronRight}
+                onClick={() => shift(1)}
+              />
+            </label>
+          )
         )}
         {!!batch.length && (
           <>
@@ -2338,53 +2931,64 @@ function Importer({ games, store, Page, M, notify }) {
           </>
         )}
         {error && <strong style={{ color: "#ed755e" }}>{error}</strong>}
-        <button
-          disabled={busy || (!!batch.length && !selected.length)}
-          className="gold"
-        >
-          {busy
-            ? "Loading games…"
-            : pgn
-              ? "Import PGN Games"
-              : batch.length
-                ? "Import selected games"
-                : "Review Games"}{" "}
-          <ArrowRight />
-        </button>
+        <div className="importActions">
+          {home && !pgn && user.trim() && (
+            <button
+              className="gold"
+              value="report"
+              title="Review the latest game"
+            >
+              <ChartColumn />
+              Get free report
+            </button>
+          )}
+          <button
+            disabled={busy || (!!batch.length && !selected.length)}
+            className={home && !pgn && user.trim() ? "" : "gold"}
+          >
+            {busy
+              ? "Loading games…"
+              : pgn
+                ? "Import PGN Games"
+                : batch.length
+                  ? "Import selected games"
+                  : "Review Games"}{" "}
+            <ArrowRight />
+          </button>
+        </div>
         {pgn && (
           <small>
             You can paste one or multiple PGN games here to import them.
           </small>
         )}
-        <div className="shortcuts">
-          {[
-            ["Magnus Carlsen", "MagnusCarlsen", "DrNykterstein"],
-            ["GothamChess", "GothamChess", "GothamChess"],
-            ["Hikaru", "Hikaru", "Hikaru"],
-          ].map(([name, chess, lichess]) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => {
-                if (pgn) S("Chess.com");
-                U(source === "Lichess.org" ? lichess : chess);
-                reset();
-              }}
-            >
-              <ChessKnight />
-              {name}
-            </button>
-          ))}
-        </div>
+        {!pgn && (
+          <div className="shortcuts">
+            {[
+              ["Magnus Carlsen", "MagnusCarlsen", "DrNykterstein"],
+              ["GothamChess", "GothamChess", "GothamChess"],
+              ["Hikaru", "Hikaru", "Hikaru"],
+            ].map(([name, chess, lichess]) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => {
+                  U(source === "Lichess.org" ? lichess : chess);
+                  reset();
+                }}
+              >
+                <ChessKnight />
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
       </fieldset>
     </form>
   );
 }
-function Library({ games, open, M }) {
+function Library({ games, open, M, reviewedOnly }) {
   let [source, S] = state(
-      games[0].source === "Examples"
-        ? "All accounts"
-        : games[0].user + " · " + games[0].source,
+      reviewedOnly ? "All accounts" : games[0].user + " · " + games[0].source,
     ),
     [filter, F] = state("Results"),
     [sort, A] = state(false),
@@ -2392,7 +2996,8 @@ function Library({ games, open, M }) {
     [query, Q] = state(""),
     [filters, Filters] = state(false);
   const key = (x) => x.user + " · " + x.source;
-  const [status, Status] = state("All reviews");
+  const [status, Status] = state(reviewedOnly ? "Reviewed" : "All reviews");
+  const [expanded, Expand] = state(false);
   let list = games
     .filter(
       (x) =>
@@ -2410,36 +3015,125 @@ function Library({ games, open, M }) {
             : h.Result === (black ? "0-1" : "1-0")
               ? "Wins"
               : "Losses";
-      let summary = "";
-      if (pro && x.data) {
+      const side = black
+        ? "b"
+        : h.White?.toLowerCase() === user.toLowerCase()
+          ? "w"
+          : null;
+      const opponent = side ? (black ? "White" : "Black") : null;
+      const date = h.UTCDate || h.Date;
+      const day = /^\d{4}\.\d{2}\.\d{2}$/.test(date) ? date : "Undated";
+      let summary = "",
+        score = "",
+        brilliant = 0,
+        errors = [];
+      if (x.data?.length === x.fen.length) {
         const { result, opening } = grades(x, x.data, book);
-        summary = opening ? opening + " · " : "";
-        summary += ["w", "b"]
-          .map((color) => {
-            let rows = result.filter(
-              (r, i) => x.moves[i].color === color && r.acc != null,
-            );
-            return rows.length
-              ? (rows.reduce((s, r) => s + r.acc, 0) / rows.length).toFixed(1) +
-                  "%"
-              : "–";
-          })
-          .join(" / ");
+        summary = opening || h.Opening || "";
+        score = side
+          ? accuracy(x.moves, result, side)
+          : ["w", "b"].map((c) => accuracy(x.moves, result, c)).join(" / ");
+        result.forEach((r, i) => {
+          if (side && x.moves[i].color !== side) return;
+          if (r.grade === 0) brilliant++;
+          if (r.grade >= 6 && x.data[i]?.pv?.length) errors.push(i);
+        });
       }
-      return { x, h, outcome, summary };
+      return {
+        x,
+        h,
+        outcome,
+        day,
+        opponent,
+        summary,
+        score,
+        brilliant,
+        errors,
+      };
     })
     .filter(
-      ({ x, h, outcome }) =>
+      ({ x, h, outcome, summary }) =>
         (filter === "Results" || filter === outcome) &&
-        [h.White, h.Black, h.Event]
+        [
+          h.White,
+          h.Black,
+          h.Event,
+          h.Opening,
+          h.ECO,
+          h.Date,
+          h.TimeControl,
+          x.source,
+          summary,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(query.toLowerCase()),
     )
-    .sort((a, b) => (sort ? 1 : -1) * String(a.h.Date).localeCompare(b.h.Date));
+    .sort(
+      (a, b) =>
+        (sort ? 1 : -1) *
+        [a.h.UTCDate || a.h.Date, a.h.UTCTime || a.h.Time]
+          .join(" ")
+          .localeCompare(
+            [b.h.UTCDate || b.h.Date, b.h.UTCTime || b.h.Time].join(" "),
+          ),
+    );
+  const byDate = new Map();
+  for (const row of list) {
+    if (!byDate.has(row.day)) byDate.set(row.day, []);
+    byDate.get(row.day).push(row);
+  }
+  const reviewed = list.filter((row) => row.score);
+  const brilliant = reviewed.reduce((n, row) => n + row.brilliant, 0);
+  const practice = reviewed.filter((row) => row.errors.length);
+  const totals = (rows) =>
+    ["Wins", "Draws", "Losses"]
+      .map(
+        (s, i) =>
+          rows.filter((r) => r.outcome === s).length + ["W", "D", "L"][i],
+      )
+      .join("  ");
+  const dateLabel = (d) =>
+    d === "Undated"
+      ? "Imported games"
+      : new Date(d.replaceAll(".", "-") + "T00:00:00Z").toLocaleDateString(
+          "en-US",
+          { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" },
+        );
   return (
     <>
+      <div className="coach libraryCoach">
+        {practice.length ? (
+          <>
+            <span>
+              Revisit {practice[0].errors.length}{" "}
+              {practice[0].errors.length === 1 ? "move" : "moves"} from{" "}
+              {practice[0].h.White} vs {practice[0].h.Black}.
+            </span>
+            <button
+              className="gold"
+              onClick={() => open(practice[0].x, practice[0].errors[0])}
+            >
+              <Target />
+              Learn from your mistakes
+            </button>
+          </>
+        ) : reviewed.length ? (
+          "No mistakes to practice in the selected reviews."
+        ) : (
+          "Select Analyze on a game to see its accuracy, tactics and key moments."
+        )}
+      </div>
       <section className="account">
+        <span className="profileIcon">
+          {source.endsWith("PGN") ? (
+            <FileText />
+          ) : source.endsWith("Lichess.org") ? (
+            <ChessKnight />
+          ) : (
+            <ChessPawn />
+          )}
+        </span>
         <select
           aria-label="Account options"
           value={source}
@@ -2456,14 +3150,20 @@ function Library({ games, open, M }) {
         </small>
       </section>
       <div className="recent">
-        {list.slice(0, 10).map(({ x, h, outcome }) => (
-          <button
-            title={h.White + " vs " + h.Black}
-            className={outcome}
-            key={x.id}
-            onClick={() => open(x)}
-          />
+        {Array.from({ length: Math.max(0, 10 - list.length) }, (_, i) => (
+          <span key={i} />
         ))}
+        {list
+          .slice(0, 10)
+          .reverse()
+          .map(({ x, h, outcome }) => (
+            <button
+              title={h.White + " vs " + h.Black}
+              className={outcome}
+              key={x.id}
+              onClick={() => open(x)}
+            />
+          ))}
       </div>
       <footer>
         <Btn
@@ -2477,7 +3177,7 @@ function Library({ games, open, M }) {
         >
           Reset
         </Btn>
-        <Btn icon={Import} onClick={() => M("Import games")}>
+        <Btn className="gold" icon={Import} onClick={() => M("Import games")}>
           Import more games
         </Btn>
         <Btn
@@ -2508,7 +3208,8 @@ function Library({ games, open, M }) {
             <option>Unreviewed</option>
           </select>
           <input
-            placeholder="Find player or event"
+            aria-label="Search games"
+            placeholder="Player, opening, date or event"
             value={query}
             onChange={(e) => Q(e.target.value)}
           />
@@ -2520,42 +3221,141 @@ function Library({ games, open, M }) {
           <button onClick={() => A(!sort)}>{sort ? "Oldest" : "Newest"}</button>
         </div>
       )}
-      <header>
-        <small>Game library</small>
-        <button className={pro ? "selected" : ""} onClick={() => P(!pro)}>
-          Pro View
-        </button>
-      </header>
-      {list.map(({ x, h, outcome, summary }, i) => (
-        <section className={"game " + outcome} key={i}>
-          <strong
-            style={{
-              color:
-                outcome === "Wins"
-                  ? "#65c589"
-                  : outcome === "Losses"
-                    ? "#eb745e"
-                    : "inherit",
-            }}
+      {!!reviewed.length && (
+        <section className="historyReport">
+          <button
+            className="plain"
+            aria-expanded={expanded}
+            onClick={() => Expand(!expanded)}
           >
-            {h.Result}
-          </strong>
-          <div>
-            {h.White} {h.WhiteElo} vs {h.Black} {h.BlackElo}
-            {pro && (
+            <Art name="Report" />
+            <span>
+              Game report
               <small>
-                {h.Date} · {x.source} · {h.Opening || h.Event} ·{" "}
-                {Math.ceil(x.moves.length / 2)} moves {h.TimeControl}
-                <br />
-                {summary}
+                <b>{brilliant}</b> brilliant{" "}
+                {brilliant === 1 ? "move" : "moves"} · {reviewed.length}{" "}
+                reviewed
               </small>
-            )}
-          </div>
-          <button onClick={() => open(x)}>
-            {x.data ? "Review" : "Analyze"} <ChevronRight />
+            </span>
+            <span>
+              {expanded ? "Hide" : "See report"} <ChevronRight />
+            </span>
           </button>
+          {expanded && (
+            <div className="historyDetail">
+              <b>{totals(reviewed)}</b>
+              <p>
+                {practice.reduce((n, r) => n + r.errors.length, 0)} moves to
+                practice across {practice.length} games
+              </p>
+              {reviewed
+                .filter((row) => row.brilliant)
+                .slice(0, 5)
+                .map((row) => (
+                  <button key={row.x.id} onClick={() => open(row.x)}>
+                    <Badge n={0} />
+                    {row.h.White} vs {row.h.Black} · {row.brilliant}
+                  </button>
+                ))}
+            </div>
+          )}
+        </section>
+      )}
+      {list.length > 0 && list.length < 10 && (
+        <div className="formNote">
+          Only {list.length} {list.length === 1 ? "game" : "games"} so far.{" "}
+          <button className="plain" onClick={() => M("Import games")}>
+            Import more
+          </button>{" "}
+          to see your last ten results.
+        </div>
+      )}
+      {[...byDate].map(([day, rows], i) => (
+        <section className="gameDay" key={day}>
+          <header>
+            <b>{dateLabel(day)}</b>
+            {i === 0 && (
+              <button
+                className="plain proSwitch"
+                role="switch"
+                aria-checked={pro}
+                onClick={() => P(!pro)}
+              >
+                Pro View
+              </button>
+            )}
+            <small>{totals(rows)}</small>
+          </header>
+          {rows.map(
+            ({
+              x,
+              h,
+              outcome,
+              summary,
+              opponent,
+              errors,
+              score,
+              brilliant,
+            }) => (
+              <div className={"historyRow " + outcome} key={x.id}>
+                <div className="game">
+                  <span className="profileIcon">
+                    {(h[opponent || "White"] || "?")[0]}
+                  </span>
+                  <div className="gameInfo">
+                    <strong>
+                      {opponent ? h[opponent] : h.White + " vs " + h.Black}
+                    </strong>{" "}
+                    {opponent && <small>{h[opponent + "Elo"]}</small>}
+                    <small
+                      className="lineInfo"
+                      title={summary || h.Opening || h.Event}
+                    >
+                      <Zap />
+                      {h.TimeControl && h.TimeControl !== "-"
+                        ? h.TimeControl
+                        : "Unlimited"}{" "}
+                      · {summary || h.Opening || h.Event} ·{" "}
+                      {Math.ceil(x.moves.length / 2)} moves · {h.Result}
+                    </small>
+                  </div>
+                  {score && pro && (
+                    <b className="accuracyChip" title="Accuracy">
+                      {score}
+                    </b>
+                  )}
+                  <button onClick={() => open(x)}>
+                    {x.data ? "Review" : "Analyze"}
+                  </button>
+                </div>
+                {pro && score && (
+                  <div className="reviewDetail">
+                    <Art name="Analysis" />
+                    <span>
+                      {x.deep ? "Deep Game Review" : "Game Review"}
+                      <small>
+                        {brilliant} brilliant · {errors.length} to practice
+                      </small>
+                    </span>
+                    {errors.length > 0 && (
+                      <button onClick={() => open(x, errors[0])}>
+                        <BookOpen />
+                        Train {errors.length}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ),
+          )}
         </section>
       ))}
+      {!!list.length && (
+        <button className="moreImport" onClick={() => M("Import games")}>
+          <Import />
+          Import more games
+        </button>
+      )}
       {!list.length && <p>No games match these filters.</p>}
     </>
   );

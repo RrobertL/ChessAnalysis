@@ -1,1 +1,45 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Tempo · Game Review</title><div id="root"></div><script type="module" src="/main.jsx"></script></html>
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><link rel="icon" href="data:," /><title>Tempo · Game Review</title
+  ><style>
+    body {
+      margin: 0;
+      background: #181818;
+    }
+    #boot {
+      min-height: 100dvh;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      color: #f8f8f8;
+      font: 600 15px system-ui;
+      gap: 16px;
+    }
+    #boot strong {
+      color: #ffc127;
+      letter-spacing: 4px;
+      font-weight: 900;
+      font-size: 20px;
+    }
+    #boot progress {
+      width: 100%;
+      height: 6px;
+      accent-color: #ffc127;
+    }
+    #boot a {
+      color: #ffc127;
+    }
+  </style>
+  <div id="root">
+    <div id="boot" role="status">
+      <strong>TEMPO</strong>Loading game review…<progress
+        aria-label="Loading game review"
+      ></progress
+      ><noscript>Enable JavaScript to analyze games.</noscript>
+    </div>
+  </div>
+  <script type="module" src="/main.jsx"></script>
+</html>

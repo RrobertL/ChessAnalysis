@@ -364,6 +364,8 @@ small {
   inset: auto 4% 0 auto;
 }
 .sq img {
+  inset: 0;
+  margin: auto;
   position: absolute;
   width: 99%;
   height: 99%;
@@ -1985,5 +1987,189 @@ aside .spacer {
   }
   .home form {
     margin-top: 20px;
+  }
+}
+.emptyLibrary {
+  text-align: center;
+  margin: 12vh auto;
+}
+.emptyLibrary > svg {
+  width: 54px;
+  height: 54px;
+  color: var(--gold);
+}
+.emptyLibrary p {
+  color: var(--sub);
+  margin-bottom: 24px;
+}
+form label[for] {
+  font-size: 13px;
+  border: 0;
+  padding: 0;
+  background: none;
+  margin-bottom: -8px;
+}
+form input:focus,
+form textarea:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.importActions {
+  display: flex;
+  gap: 12px;
+}
+.importActions button {
+  flex: 1;
+  min-height: 54px;
+}
+.home form nav button:not(.selected) {
+  background: var(--tile);
+}
+.home form nav button.selected {
+  background: var(--well);
+  border-color: var(--gold);
+  box-shadow: 0 6px var(--gold);
+}
+.home form nav button svg.lucide {
+  width: 37px;
+  height: 37px;
+}
+.home form nav button:first-child svg {
+  background: linear-gradient(135deg, #855d37, #372316);
+  border-radius: 6px;
+  padding: 3px;
+}
+.home form nav button:nth-child(2) svg {
+  color: #171717;
+  background: white;
+  border-radius: 6px;
+  padding: 2px;
+}
+.home form nav button:last-child svg {
+  fill: #fff6db;
+  color: #a68645;
+}
+.hero {
+  background:
+    radial-gradient(ellipse at 63% 94%, #07584a65, transparent 41%),
+    radial-gradient(circle at 86% 53%, #74510850, transparent 23%), #0d0d0d;
+  border: 1px solid #232323;
+}
+.hero h1 {
+  font-weight: 1000;
+  line-height: 1.25;
+}
+.hero mark {
+  color: var(--gold);
+  background: none;
+}
+.deck section {
+  left: 41%;
+  top: 21%;
+  color: #fff;
+  font-size: 12px;
+  box-shadow:
+    15px 3px #151515,
+    26px 5px #353535;
+}
+.deck section header {
+  padding-bottom: 7px;
+}
+.deck button {
+  position: relative;
+  box-shadow:
+    0 7px 0 #050505,
+    0 12px 22px #0009;
+}
+.deck button header svg:last-child {
+  margin-left: auto;
+  border-radius: 50%;
+  background: #607827;
+  color: white;
+  padding: 3px;
+  width: 26px;
+  height: 26px;
+}
+.deck .board {
+  pointer-events: none;
+}
+.deck .tint {
+  background: #99c452 !important;
+}
+.dayCount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  right: -5%;
+  top: -2%;
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 6px solid #303030;
+  background: #171717;
+  box-shadow: 0 0 0 5px #090909;
+  font-size: clamp(16px, 1.65vw, 24px);
+  font-weight: 1000;
+}
+.dayCount svg.lucide {
+  width: 40%;
+  height: 40%;
+  fill: #ff9900;
+  color: #ffc127;
+}
+.intro {
+  border-top: 1px solid var(--edge);
+  margin-top: 10vh;
+  padding-top: 20px;
+  width: min(100%, 730px);
+}
+@media (min-width: 891px) {
+  .library.home {
+    width: min(1084px, calc(100% - var(--rail) - 20px));
+    margin-top: 14px;
+  }
+  .hero {
+    padding: 3% 8% 3% 5%;
+    min-height: clamp(310px, 27vw, 375px);
+  }
+  .deck {
+    width: 39%;
+    padding-right: 13%;
+  }
+  .hero .gold {
+    min-width: clamp(205px, 20vw, 275px);
+    height: 55px;
+    font-size: 19px;
+  }
+  .home form nav button {
+    height: 105px;
+  }
+}
+@media (max-width: 890px) {
+  .dayCount {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  .importActions button,
+  form nav button {
+    padding: 5px;
+    font-size: 12px;
+  }
+  .library.home form {
+    padding: 24px 12px;
+  }
+  .importActions {
+    gap: 7px;
+  }
+  .hero h1 {
+    font-size: clamp(17px, 5.3vw, 26px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deck button {
+    animation: appear 0.35s ease-out;
   }
 }

@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /tempoUsers/{uid} {
+   function owner() {
+    return request.auth != null && request.auth.uid == uid
+      && request.auth.token.firebase.sign_in_provider == 'google.com';
+   }
+   match /handles/{provider} {
+    allow read: if owner();
+    allow create, update: if owner() && provider in ['Chess.com','Lichess.org']
+      && request.resource.data.keys().hasOnly(['name','at'])
+      && request.resource.data.name.matches('^[A-Za-z0-9_-]{1,100}$')
+      && request.resource.data.at is int;
+   }
+   match /reviews/{id} {
+    allow read: if owner();
+    allow create, update: if owner() && id.matches('^[a-f0-9]{64}$')
+      && request.resource.data.keys().hasOnly(['raw','source','user','analysis','deep','reviewedAt'])
+      && request.resource.data.source in ['Chess.com','Lichess.org','PGN']
+      && request.resource.data.raw is string && request.resource.data.user is string
+      && request.resource.data.analysis is string && request.resource.data.deep is bool
+      && request.resource.data.reviewedAt is int;
+   }
+  }
+ }
+}
