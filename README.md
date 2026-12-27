@@ -6,7 +6,7 @@ Use Node 24. From this directory run `npm ci`, `npm run build`, then `npm start`
 
 Choose **Sign in → Create a Tempo account**. Pick a unique username and a separate password of 12–128 characters. No email, Google account, final domain or chess provider password is required. There is no password recovery yet. Save the password securely.
 
-Sign in before creating a report. Guest history stays separate. From **Report**, enter your Chess.com or Lichess username. Keep the page open for the initial analysis. The report reuses completed reviews. **Update report** refreshes the sample. Speed and period filters affect only the displayed statistics. The daily lesson and up to three drills use the full sample. They rotate on the local calendar day when you visit. There are no scheduled emails or push notifications.
+Sign in before creating a report. Guest history stays separate. From **Report**, enter your Chess.com or Lichess username. Keep the page open for the initial analysis. The report reuses completed reviews. **Update report** refreshes the sample. Speed and period filters affect only the displayed statistics. The daily lesson and drills use the games selected at setup. They rotate on the local calendar day when you visit. There are no scheduled emails or push notifications.
 
 ## Accounts and hosting
 
@@ -14,7 +14,7 @@ The Node server uses a local SQLite database, scrypt with a unique random salt p
 
 For a temporary HTTPS host, use a single Node instance behind a TLS reverse proxy with persistent storage. Set PUBLIC_ORIGIN to the exact external origin (e.g. https://tempo.example.org, without a trailing slash), TEMPO_DB to a private persistent file outside dist, and PORT to the assigned port. HOST defaults to 127.0.0.1. Set HOST to 0.0.0.0 only if required by the hosting platform. A different origin requires signing in again. Retain the same database to keep accounts. Serve only through the Node server. Do not expose database files or include them in source control. The previous Firebase integration is inactive.
 
-This build is for private testing. Before public registration, add recovery and account deletion, test backup and restore, set retention and privacy terms, enforce storage quotas and configure proxy rate limits. The built-in attempt limit is per process and uses the socket address, which may be shared by everyone behind a proxy. No public deployment is included.
+This build is for private testing. Before public registration, add recovery and account deletion, test backup and restore, set retention and privacy terms, enforce storage quotas and configure proxy rate limits. The built-in attempt limit is per process and uses the socket address, which may be shared by everyone behind a proxy. The Vercel deployment runs the guest app and coaching function only.
 
 ## How to interpret the report
 
@@ -22,7 +22,13 @@ This build is for private testing. Before public registration, add recovery and 
 - Stockfish 19 Lite scans positions at depth 12 or 70 ms. For swings above 8 winning-chance points it revisits both positions at depth 15 or 220 ms. Normal single-game review uses depth 15 or 220 ms. Deep review uses depth 20 or 1.8 seconds. Engine estimates can change with search time.
 - Estimated Elo compares each side’s accuracy against the players’ average rating for games of 16 or more plies. It is an informal estimate. No peer rankings are inferred. The chart runs from oldest to newest and skips missing values.
 - Safe moves exclude blunders over 19 winning-chance points. Tactical counts use recognizable motifs in the top engine line, including forks, pins, promotion, loose pieces, favorable captures and short mates. A missed or allowed tactic needs a loss of at least 3 points. Motif detection is heuristic and may miss alternatives. Conversion measures wins among games reaching +2.5 on the player's turn. Clock pressure uses the previous recorded clock at or below 10% of base time, capped at 60 seconds. Opening accuracy uses the opening book and phase boundary. A dash means insufficient data.
-- The daily plan rotates among up to three topics with the largest summed losses. Positions repeat when the pool is small. Puzzles ask for the stored engine choice. An alternative may also be sound.
+- The plan uses a 10, 20 or 35 minute budget, including two minutes for a lesson. Unassisted solves return after 3, 7, 14 and 28 days. Assisted solves return the next day if the position remains in the sample. Puzzles ask for the stored engine choice. An alternative may also be sound.
+
+## Coaching service
+
+The same stateless POST /api/coach runs in api/coach.js on Vercel and in server.mjs locally. Stockfish stays in the browser. The request contains numeric game and position indices, rounded winning-chance loss, situation flags, review due dates and time/focus choices. No usernames, PGNs or raw boards are needed. coaching.js provides the same scheduling logic offline. Browser storage holds guest progress. Accounts still require the separate Node app with persistent storage.
+
+Each drop of 3 percentage points or more contributes to one training topic, capped at 35 points to limit the effect of a single collapse. Tactical opportunities take precedence, then conversion in unwon games, clock pressure, opening errors, blunders and remaining decisions. These are coaching priorities, not proof of causality or promised Elo gains. The scheduler deduplicates positions by board, turn, castling and en passant, prioritizes due reviews, and weights selected concerns by 1.8. Groups receive practice proportional to the square root of their loss totals. Book depth counts half-moves through the last named line. Opening time uses successive clock readings plus increment and skips games with sparse readings.
 
 ## Tests
 

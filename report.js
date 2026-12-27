@@ -20,6 +20,10 @@ export const topics = [
   "Openings",
 ];
 export const lessons = {
+  Middlegame: [
+    "Improve your least active piece",
+    "Find your worst piece and name a square where it could attack two targets. Check whether a pawn break or forcing move makes that route possible.",
+  ],
   Blunders: [
     "Check the reply",
     "Before committing, imagine your piece on its destination. Look for every check, capture and threat your opponent gains. Which defender just moved away?",
@@ -229,12 +233,35 @@ export function summarize(g, book) {
     end = phases(moves, book)[0][2];
   const scores = ["w", "b"].map((c) => Number(accuracy(moves, marks, c)));
   const elo = performance(h, ...scores, moves.length)?.[white ? 0 : 1] ?? null;
+  const ranges = phases(moves, book);
+  let depth = 0,
+    seq = "",
+    spent = 0,
+    prepTime = 0,
+    measured = 0;
+  const increment = Number(h.TimeControl?.split("+")[1] || 0);
   const turns = [],
     base = parseFloat(h.TimeControl),
     limit = Math.min(60, base * 0.1);
   let winning = false;
   for (const [i, m] of moves.entries()) {
+    seq += (i ? " " : "") + m.san;
+    if (book.has(seq)) depth = i + 1;
     if (m.color !== color) continue;
+    const start = i < 2 ? base : seconds(g.clocks[i - 2]),
+      finish = seconds(g.clocks[i]);
+    if (
+      start != null &&
+      finish != null &&
+      base > 0 &&
+      base <= 86400 &&
+      finish <= start + increment + 1
+    ) {
+      const time = Math.max(0, start + increment - finish);
+      spent += time;
+      measured++;
+      if (i < end) prepTime += time;
+    }
     const mark = marks[i],
       a = data[i],
       b = data[i + 1];
@@ -269,6 +296,7 @@ export function summarize(g, book) {
       reply,
       found: !!found,
       tags,
+      phase: ranges.find(([, a, b]) => i >= a && i < b)?.[0],
       clock: timed ? clock : null,
       grade: names[mark.grade],
       loss: mark.loss,
@@ -280,6 +308,11 @@ export function summarize(g, book) {
     g,
     turns,
     winning,
+    depth,
+    exit: (sign * data[depth || end].score) / 100,
+    prepTime: measured >= moves.length * 0.4 && spent > 0 ? prepTime : null,
+    spent,
+    side: white ? "White" : "Black",
     result,
     pace: pace(h.TimeControl),
     opening: opening || h.Opening || h.ECO || "Unclassified",
@@ -296,30 +329,3 @@ export const dayKey = (d = new Date()) =>
     String(d.getMonth() + 1).padStart(2, "0"),
     String(d.getDate()).padStart(2, "0"),
   ].join("-");
-export function daily(rows, date) {
-  const pool = rows
-    .flatMap((r) => r.turns)
-    .filter((t) => t.loss >= 3)
-    .sort((a, b) => b.loss - a.loss);
-  const seen = new Set();
-  const unique = pool.filter((t) => {
-    const position = t.m.before.split(" ").slice(0, 4).join(" ");
-    if (seen.has(position)) return false;
-    seen.add(position);
-    return true;
-  });
-  const weight = (k) =>
-    unique.filter((t) => t.tags.includes(k)).reduce((s, t) => s + t.loss, 0);
-  const ranked = [...topics]
-    .sort((a, b) => weight(b) - weight(a))
-    .filter((k) => weight(k) > 0);
-  const day = Math.floor(Date.parse(date) / 86400000);
-  const focus = ranked[day % Math.min(3, ranked.length)] || "Blunders";
-  const rotate = (a) =>
-    a.length ? a.slice(day % a.length).concat(a.slice(0, day % a.length)) : [];
-  const drills = [
-    ...rotate(unique.filter((t) => t.tags.includes(focus))),
-    ...rotate(unique.filter((t) => !t.tags.includes(focus))),
-  ].slice(0, 3);
-  return { focus, drills };
-}

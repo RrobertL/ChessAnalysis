@@ -1,3 +1,4 @@
+import { schedule } from "./coaching.js";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
 import {
@@ -79,6 +80,7 @@ const server = createServer(async (req, res) => {
       if (body.length > 1500000) return send(413, {});
     }
     const input = JSON.parse(body);
+    if (path === "/api/coach") return send(200, schedule(input));
     const token = digest(
       (req.headers.cookie || "")
         .split(/; */)

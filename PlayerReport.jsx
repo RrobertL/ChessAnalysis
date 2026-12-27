@@ -1,3 +1,4 @@
+import { Chess } from "chess.js";
 import React, { useState as state, useMemo, useEffect, useRef } from "react";
 import {
   ChartNoAxesColumn,
@@ -19,12 +20,22 @@ import {
   summarize,
   keyOf,
   dayKey,
-  daily,
+  pace,
+  sideOf,
   lessons,
   topics,
   mean,
 } from "./report.js";
 import { explain } from "./tactics.js";
+import {
+  features,
+  practiceKey,
+  recordAttempt,
+  requestPlan,
+  schedule,
+  subjects,
+  dayNumber,
+} from "./coaching.js";
 import { line } from "./engine.js";
 const icons = [
   ChartNoAxesColumn,
@@ -75,6 +86,131 @@ export function PlayerReport({
     [tab, select] = state("Overview"),
     [date, today] = state(dayKey);
   const controller = useRef();
+  const [stage, step] = state(0),
+    [batch, prepare] = state([]),
+    [choice, pick] = state("All"),
+    [focus, prioritize] = state([]),
+    [minutes, budget] = state(20),
+    [goal, aim] = state(0),
+    [progress, advance] = state(0),
+    [session, train] = state(null);
+  const [mode, view] = state("Report");
+  const [finished, finish] = state(null);
+  const [editing, edit] = state(false);
+  const speeds = [...new Set(batch.map((g) => pace(g.h.TimeControl)))].sort(
+    (a, b) =>
+      batch.filter((g) => pace(g.h.TimeControl) === b).length -
+      batch.filter((g) => pace(g.h.TimeControl) === a).length,
+  );
+  const picked = batch.filter(
+    (g) => choice === "All" || pace(g.h.TimeControl) === choice,
+  );
+  const ratingOf = (g) => Number(g?.h[sideOf(g) + "Elo"]) || 0;
+  const rating = picked.length ? ratingOf(picked[0]) : 0;
+  const base = Math.ceil((rating || 900) / 50) * 50;
+  function cancel() {
+    controller.current?.abort();
+    step(0);
+    wait(false);
+    finish(null);
+    advance(0);
+  }
+  function confirm() {
+    const c = new AbortController();
+    controller.current = c;
+    step(2);
+    wait(true);
+    advance(0);
+    message("Starting Stockfish…");
+    scan(picked, games, c.signal, (i, j, n) => {
+      advance(Math.floor((100 * (i + j / n)) / picked.length));
+      message(
+        "Game " +
+          (i + 1) +
+          " of " +
+          picked.length +
+          " · " +
+          (j === n - 1
+            ? "Checking critical moves"
+            : "Position " + (j + 1) + " of " + n),
+      );
+    })
+      .then((reviewed) => {
+        if (c.signal.aborted) return;
+        finish(reviewed);
+        advance(100);
+        message("Analysis complete");
+        wait(false);
+      })
+      .catch((err) => {
+        if (!c.signal.aborted) {
+          fail(err.message);
+          cancel();
+        }
+      });
+  }
+  async function complete() {
+    const reviewed = finished,
+      player = user.trim();
+    const keys = reviewed.map(keyOf);
+    const same =
+      saved?.source === source &&
+      saved.user.toLowerCase() === player.toLowerCase();
+    const memory = same ? saved.memory || {} : {};
+    const settings = {
+      focus,
+      minutes,
+      goal: goal || base + 150,
+      speed: choice,
+      startRating:
+        same && saved.settings?.speed === choice
+          ? saved.settings.startRating
+          : rating,
+    };
+    step(6);
+    wait(true);
+    const stats = reviewed.map((g) => summarize(g, book));
+    const input = features(stats, settings, date, memory);
+    const unchanged =
+      same &&
+      saved.date === date &&
+      saved.plan &&
+      JSON.stringify(saved.keys) === JSON.stringify(keys) &&
+      saved.settings?.minutes === minutes &&
+      JSON.stringify(saved.settings?.focus) === JSON.stringify(focus);
+    const plan = unchanged ? saved.plan : await requestPlan(input);
+    remember(source, player, notify);
+    store([...reviewed, ...games.filter((g) => !keys.includes(keyOf(g)))]);
+    if (cloud) {
+      const result = await Promise.allSettled(
+        reviewed.map((g) => cloud.saveGame(g)),
+      );
+      if (result.some((x) => x.status === "rejected"))
+        fail("Some games did not sync. Reopen Tempo to retry.");
+    }
+    save({
+      source,
+      user: player,
+      settings,
+      keys,
+      date,
+      plan,
+      memory,
+      done: same && saved.date === date ? saved.done : [],
+      history: same ? saved.history || {} : {},
+      commitment: (same && saved.commitment) || null,
+    });
+    speedTo("All");
+    range(0);
+    select("Overview");
+    edit(false);
+    view("Guide");
+    step(0);
+    finish(null);
+    wait(false);
+    window.scrollTo(0, 0);
+  }
+
   const [speed, speedTo] = state("All"),
     [days, range] = state(0);
   const full = useMemo(() => {
@@ -121,42 +257,22 @@ export function PlayerReport({
     fail("");
     message("Finding recent games…");
     try {
-      const batch = await collect(source, player, signal);
-      const reviewed = await scan(batch, games, signal, (i, j, n) =>
-        message(
-          "Game " +
-            (i + 1) +
-            " of " +
-            batch.length +
-            " · " +
-            (j === n - 1
-              ? "Checking critical moves"
-              : "Position " + (j + 1) + " of " + n),
-        ),
-      );
-      signal.throwIfAborted();
-      remember(source, player, notify);
-      const keys = reviewed.map(keyOf);
-      store([...reviewed, ...games.filter((g) => !keys.includes(keyOf(g)))]);
-      if (cloud) {
-        message("Saving games…");
-        const results = await Promise.allSettled(
-          reviewed.map((g) => cloud.saveGame(g)),
-        );
-        if (results.some((x) => x.status === "rejected"))
-          fail("Some games did not sync. Reopen Tempo to retry.");
+      const gamesFound = await collect(source, player, signal);
+      if (signal.aborted) return;
+      const counts = new Map();
+      for (const g of gamesFound) {
+        const key = pace(g.h.TimeControl);
+        counts.set(key, (counts.get(key) || 0) + 1);
       }
-      const same = JSON.stringify(keys) === JSON.stringify(saved?.keys);
-      save({
-        source,
-        user: player,
-        keys,
-        date: dayKey(),
-        done: same && saved.date === dayKey() ? saved.done : [],
-      });
-      speedTo("All");
-      range(0);
-      select("Overview");
+      prepare(gamesFound);
+      pick([...counts].sort((a, b) => b[1] - a[1])[0][0]);
+      const same =
+        saved?.source === source &&
+        saved.user.toLowerCase() === player.toLowerCase();
+      prioritize(same ? saved.settings?.focus || [] : []);
+      budget(same ? saved.settings?.minutes || 20 : 20);
+      aim(0);
+      step(1);
     } catch (e) {
       if (!signal.aborted) fail(e.message || "Unable to build report.");
     } finally {
@@ -171,13 +287,136 @@ export function PlayerReport({
       controller.current?.abort();
     };
   }, []);
+  const settings = saved?.settings || { minutes: 20, focus: [] };
   const done = saved?.date === date ? saved.done : [];
-  const plan = daily(full, date);
+  const candidates = full
+    .flatMap((r) => r.turns)
+    .filter((t) => t.loss >= 3 && t.m.lan !== t.best.lan);
+  const plan =
+    saved?.date === date && saved.plan
+      ? saved.plan
+      : schedule(features(full, settings, date, saved?.memory));
+  const tasks = plan.groups
+    .map((g) => ({
+      ...g,
+      drills: g.indices.map((i) => candidates[i]).filter(Boolean),
+    }))
+    .filter((g) => g.drills.length);
+  const total = 1 + tasks.reduce((sum, t) => sum + t.drills.length, 0);
+  const completed =
+    Number(done.includes("lesson")) +
+    tasks.flatMap((t) => t.drills).filter((t) => done.includes(practiceKey(t)))
+      .length;
+  function mark(t, clean) {
+    const id = t ? practiceKey(t) : "lesson";
+    if (done.includes(id)) return;
+    const memory = { ...saved.memory };
+    if (t) memory[id] = recordAttempt(memory[id], date, clean);
+    const history = { ...saved.history };
+    const last = history[date] || { attempts: 0, clean: 0 };
+    history[date] = {
+      attempts: last.attempts + Number(!!t),
+      clean: last.clean + Number(!!t && clean),
+      complete:
+        completed +
+          Number(
+            !t ||
+              tasks.some((k) => k.drills.some((d) => practiceKey(d) === id)),
+          ) >=
+        total,
+    };
+    save({
+      ...saved,
+      plan,
+      date,
+      done: [...done, id],
+      memory: Object.fromEntries(
+        Object.entries(memory)
+          .sort((a, b) => b[1].last.localeCompare(a[1].last))
+          .slice(0, 500),
+      ),
+      history,
+    });
+  }
+  function start(list, subject) {
+    if (list.length) {
+      train({ list, subject });
+      window.scrollTo(0, 0);
+    }
+  }
+  if (session)
+    return (
+      <Practice
+        {...{ session, Board, opt, mark, done, open }}
+        close={() => train(null)}
+      />
+    );
+  if (stage)
+    return (
+      <Setup
+        {...{
+          stage,
+          step,
+          choice,
+          pick,
+          focus,
+          prioritize,
+          minutes,
+          budget,
+          goal,
+          aim,
+          progress,
+          status,
+          source,
+          user,
+          speeds,
+          batch,
+          ratingOf,
+          base,
+          rating,
+          picked,
+          cancel,
+          confirm,
+          finished,
+          complete: () =>
+            complete().catch((err) => {
+              fail(err.message);
+              cancel();
+            }),
+        }}
+      />
+    );
+  const planProps = {
+    saved,
+    save,
+    plan,
+    settings,
+    full,
+    tasks,
+    done,
+    total,
+    completed,
+    mark,
+    start,
+    view,
+    date,
+  };
+  if (full.length && mode !== "Report")
+    return <Guide {...planProps} mode={mode} />;
   return (
-    <main className="rp">
+    <main className={"rp " + (full.length ? "loaded" : "empty")}>
       <div className="rpTop">
         <div>
           <small>PLAYER REPORT</small>
+          {saved && (
+            <button
+              aria-label="Change player"
+              className="plain"
+              onClick={() => edit(!editing)}
+            >
+              ✎
+            </button>
+          )}
           <h1>{saved?.user || "How are you playing?"}</h1>
           <span>
             {saved
@@ -189,44 +428,53 @@ export function PlayerReport({
               : "Find recurring mistakes and train on positions from your last 20 games."}
           </span>
         </div>
-        <form onSubmit={run}>
-          <select
-            aria-label="Game provider"
-            disabled={busy}
-            value={source}
-            onChange={(e) => {
-              provider(e.target.value);
-              name(handles[e.target.value]?.name || "");
-            }}
-          >
-            <option>Chess.com</option>
-            <option>Lichess.org</option>
-          </select>
-          <input
-            required
-            aria-label="Chess username"
-            disabled={busy}
-            value={user}
-            onChange={(e) => name(e.target.value)}
-            placeholder="Username"
-          />
-          {busy ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                controller.current.abort();
+        {saved && !editing ? (
+          <div className="rpSwitch">
+            <button onClick={() => view("Guide")}>My priorities</button>
+            <button onClick={run} disabled={busy}>
+              <RefreshCw /> Update report
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={run}>
+            <select
+              aria-label="Game provider"
+              disabled={busy}
+              value={source}
+              onChange={(e) => {
+                provider(e.target.value);
+                name(handles[e.target.value]?.name || "");
               }}
             >
-              Cancel
-            </button>
-          ) : (
-            <button className="gold">
-              <RefreshCw />
-              {saved ? "Update report" : "Get my report"}
-            </button>
-          )}
-        </form>
+              <option>Chess.com</option>
+              <option>Lichess.org</option>
+            </select>
+            <input
+              required
+              aria-label="Chess username"
+              disabled={busy}
+              value={user}
+              onChange={(e) => name(e.target.value)}
+              placeholder="Username"
+            />
+            {busy ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  controller.current.abort();
+                }}
+              >
+                Cancel
+              </button>
+            ) : (
+              <button className="gold">
+                <RefreshCw />
+                {saved ? "Update report" : "Get my report"}
+              </button>
+            )}
+          </form>
+        )}
       </div>
       {busy && (
         <div role="status" className="rpBox">
@@ -247,9 +495,12 @@ export function PlayerReport({
               key={k}
               disabled={!full.length}
               className={k === tab ? "selected" : ""}
-              onClick={() => select(k)}
+              onClick={() => {
+                select(k);
+                window.scrollTo(0, 0);
+              }}
             >
-              <Icon />
+              <SymbolArt name={k} />
               {k}
             </button>
           );
@@ -259,11 +510,11 @@ export function PlayerReport({
         <div className="rpIntro rpBox">
           <div>
             <small>YOUR DAILY PLAN</small>
-            <h2>Turn a missed move into tomorrow’s strength.</h2>
+            <h2>What cost you the game?</h2>
             <p>
               Enter your public chess username above. Stockfish reviews your
-              moves, then picks a lesson and up to three positions for you to
-              replay each day.
+              moves, then builds daily lessons and practice positions around
+              your mistakes and available time.
             </p>
             <p>
               First analysis can take a few minutes. Returning players reuse
@@ -309,15 +560,8 @@ export function PlayerReport({
                 {rows.length} of {full.length} games
               </span>
             </div>
-            <button
-              onClick={() =>
-                document
-                  .getElementById("daily-plan")
-                  .scrollIntoView({ behavior: "smooth" })
-              }
-            >
-              Today’s plan · {done.length}/{plan.drills.length + 1}{" "}
-              <ArrowRight />
+            <button className="gold" onClick={() => view("Plan")}>
+              Today’s plan · {completed}/{total} <ArrowRight />
             </button>
           </div>
           {!rows.length ? (
@@ -330,25 +574,10 @@ export function PlayerReport({
           ) : (
             <Collection
               key={tab + saved.user + speed + days + saved.keys[0]}
-              {...{ rows, tab, Board, opt, open }}
+              {...{ rows, tab, Board, opt, open, start }}
             />
           )}
-          <section id="daily-plan" className="rpBox">
-            <div className="rpRow">
-              <h2>Today’s plan</h2>
-              <b>
-                {date} · {done.length} / {plan.drills.length + 1} complete
-              </b>
-            </div>
-            <Lesson
-              key={date + saved.keys.join("|")}
-              {...{ plan, done, Board, opt }}
-              mark={(id) => {
-                if (!done.includes(id))
-                  save({ ...saved, date, done: [...done, id] });
-              }}
-            />
-          </section>
+          <TaskList {...planProps} />
         </>
       )}
     </main>
@@ -548,7 +777,13 @@ function Overview({ rows, open, select, notify }) {
           <h2>Skill breakdown</h2>
           <div className="rpBars">
             {topics.map((k, i) => (
-              <button key={k} onClick={() => select(k)}>
+              <button
+                key={k}
+                onClick={() => {
+                  select(k);
+                  window.scrollTo(0, 0);
+                }}
+              >
                 <b>{metrics[i]}</b>
                 <i>
                   <em style={{ height: (parseFloat(metrics[i]) || 0) + "%" }} />
@@ -590,7 +825,7 @@ function Overview({ rows, open, select, notify }) {
     </>
   );
 }
-function Collection({ rows, tab, Board, opt, open }) {
+function Collection({ rows, tab, Board, opt, open, start }) {
   const [filter, set] = state({}),
     [page, next] = state(0);
   const turns = rows.flatMap((r) => r.turns),
@@ -635,23 +870,6 @@ function Collection({ rows, tab, Board, opt, open }) {
       new Set(rows.map((r) => r.opening)).size +
       " opening lines.",
   };
-  const openings = [...new Set(rows.map((r) => r.opening))]
-    .map((name) => {
-      const games = rows.filter((r) => r.opening === name);
-      return {
-        name,
-        n: games.length,
-        wins: games.filter((r) => r.result === "Win").length,
-        accuracy: avg(
-          games.flatMap((r) =>
-            r.turns
-              .filter((t) => t.tags.includes("Openings"))
-              .map((t) => t.acc),
-          ),
-        ),
-      };
-    })
-    .sort((a, b) => b.n - a.n);
   const items = all.map((t) => ({
     ...t,
     Piece: {
@@ -683,22 +901,24 @@ function Collection({ rows, tab, Board, opt, open }) {
     .sort((a, b) => b.loss - a.loss);
   return (
     <section className="rpBox">
-      <h2>{tab} collection</h2>
+      <h2>
+        <SymbolArt name={tab} /> {tab} collection
+      </h2>
+      <Insight {...{ rows, tab, all, start, Board, opt }} />
       <p>{details[tab]}</p>
-      {tab === "Openings" && (
-        <div className="rpLines">
-          {openings.map((o) => (
+      {tab === "Tactics" && (
+        <div className="rpSwitch segments">
+          {["Found", "Missed", "Allowed"].map((k, i) => (
             <button
-              key={o.name}
+              key={k}
+              className={filter.Status === k ? "selected" : ""}
               onClick={() => {
-                set({ Opening: o.name });
+                set({ Status: filter.Status === k ? "" : k });
                 next(0);
               }}
             >
-              {o.name}{" "}
-              <span>
-                {o.wins}/{o.n} won · {o.accuracy} accuracy
-              </span>
+              {k}{" "}
+              {[found, total - found, all.filter((t) => t.allowed).length][i]}
             </button>
           ))}
         </div>
@@ -766,13 +986,7 @@ function Collection({ rows, tab, Board, opt, open }) {
       <div className="rpCards">
         {filtered.slice(page, page + 3).map((t, i) => (
           <div key={page + i}>
-            <Board
-              small
-              opt={opt}
-              fen={t.m.before}
-              flip={t.m.color === "b"}
-              arrows={[[t.best.lan, "#18bd87"]]}
-            />
+            <Board small opt={opt} fen={t.m.before} flip={t.m.color === "b"} />
             <h3>
               {Math.floor(t.i / 2) + 1}
               {t.m.color === "w" ? ". " : "… "}
@@ -794,8 +1008,11 @@ function Collection({ rows, tab, Board, opt, open }) {
               </p>
             )}
             <p>
-              Best {t.best.san} · {explain(t.best)}
+              {t.g.h.White} vs {t.g.h.Black} · {t.loss.toFixed(1)} points lost
             </p>
+            <button className="gold" onClick={() => start([t], tab)}>
+              Try it first
+            </button>
             <button onClick={() => open(t.g, t.i)}>
               Replay position <ArrowRight />
             </button>
@@ -805,130 +1022,1017 @@ function Collection({ rows, tab, Board, opt, open }) {
     </section>
   );
 }
-function Lesson({ plan, done, mark, Board, opt }) {
-  const { focus, drills } = plan;
-  const [index, go] = state(
-      Math.max(
-        0,
-        drills.findIndex((_, i) => !done.includes(i)),
-      ),
-    ),
-    [msg, tell] = state(""),
-    [hint, show] = state(false);
-  const t = drills[index],
-    solved = done.includes(index);
-  const [revealed, reveal] = state(false);
-  function play(move) {
-    if (solved) return;
-    if (move === t.best.lan) {
-      mark(index);
-      tell("");
-    } else tell("Try a different move. Check the opponent’s strongest reply.");
-  }
+const art = ["📊", "♟", "🧩", "👑", "⏳", "📖", "♞"];
+const tint = ["#20c798", "#ef7068", "#b898ff", "#f7a835", "#edbf3b", "#77a3ee"];
+function SymbolArt({ name }) {
+  const i = ["Overview", ...subjects].indexOf(name);
   return (
-    <div className="rpLesson">
-      <div>
-        <small>{focus.toUpperCase()} · LESSON</small>
-        <h2>{lessons[focus][0]}</h2>
-        <p>{lessons[focus][1]}</p>
-        <button
-          disabled={done.includes("lesson")}
-          onClick={() => mark("lesson")}
-        >
-          <Check />
-          {done.includes("lesson") ? "Lesson complete" : "Mark lesson read"}
-        </button>
-        {t && (
-          <>
-            <h3>
-              {t.m.color === "w" ? "White" : "Black"} to move · {index + 1} of{" "}
-              {drills.length}
-            </h3>
-            <p>
-              Find Stockfish’s first choice against{" "}
-              {t.g.h[t.m.color === "w" ? "Black" : "White"]}.
-            </p>
-            <p>
-              {t.type
-                ? "Look for a " + t.type.toLowerCase() + "."
-                : t.allowed
-                  ? "Prevent the opponent’s " + t.allowed.toLowerCase() + "."
-                  : "Compare your options before playing."}
-            </p>
+    <span aria-hidden className={"emblem e" + i}>
+      {art[i]}
+    </span>
+  );
+}
+function Coach({ children }) {
+  return (
+    <div className="voice">
+      <svg viewBox="0 0 96 100" aria-hidden>
+        <path fill="#45364f" d="M8 96Q8 60 48 61T88 96Z" />
+        <path fill="#fff1d5" d="M28 62L48 93L69 62Z" />
+        <path fill="#ffb627" d="M41 70H55L50 77L53 86L48 93L43 86L46 77Z" />
+        <path
+          fill="#de8c29"
+          d="M7 9L29 17Q48 10 67 17L89 9L85 49Q81 71 48 73Q15 71 11 49Z"
+        />
+        <path fill="#ffda86" d="M9 15Q48 39 87 15Q76 61 48 70Q20 61 9 15" />
+        {[30, 66].map((x) => (
+          <g key={x}>
+            <circle
+              cx={x}
+              cy="40"
+              r="17"
+              fill="#fff5d8"
+              stroke="#322833"
+              strokeWidth="5"
+            />
+            <circle cx={x} cy="41" r="7" fill="#312839" />
+            <circle cx={x + 2} cy="38" r="2.5" fill="white" />
+          </g>
+        ))}
+        <path fill="#9b421e" d="M41 52L48 46L55 52L48 61Z" />
+        <path
+          d="M9 14L43 28M87 14L53 28"
+          stroke="#312839"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+      </svg>
+      <div>{children}</div>
+    </div>
+  );
+}
+function Setup({
+  stage,
+  step,
+  choice,
+  pick,
+  focus,
+  prioritize,
+  minutes,
+  budget,
+  goal,
+  aim,
+  progress,
+  status,
+  source,
+  user,
+  speeds,
+  batch,
+  ratingOf,
+  base,
+  rating,
+  picked,
+  cancel,
+  confirm,
+  finished,
+  complete,
+}) {
+  const prompt = [
+    "",
+    "Is this your account? I picked the time control you play most in this sample.",
+    "What gets in your way during a game?",
+    "How much time can you practice each day?",
+    "Which rating would you like to work toward?",
+    "I’m checking your decisions against Stockfish.",
+    "Preparing your first session…",
+  ][stage];
+  const choices =
+    stage === 3 ? [10, 20, 35] : [base + 50, base + 150, base + 300];
+  return (
+    <main className="rp guided">
+      <div
+        className="ribbon"
+        style={{
+          width:
+            (stage === 1 ? 5 : stage === 6 ? 100 : 10 + progress * 0.9) + "%",
+        }}
+      />
+      {stage > 1 && (
+        <div className="runStatus">
+          {status} · {progress}%
+        </div>
+      )}
+      <div className="steps">
+        <Coach>{prompt}</Coach>
+        {stage === 1 ? (
+          <div className="identity">
+            <div className="playerSeal">{user[0]?.toUpperCase()}</div>
+            <small>{source}</small>
+            <h1>{user}</h1>
             <div className="rpSwitch">
-              {drills.map((_, i) => (
+              {[...speeds, ...(speeds.length > 1 ? ["All"] : [])].map((s) => (
                 <button
-                  key={i}
-                  className={index === i ? "selected" : ""}
-                  onClick={() => {
-                    go(i);
-                    tell("");
-                    show(false);
-                    reveal(false);
-                  }}
+                  key={s}
+                  className={choice === s ? "selected" : ""}
+                  onClick={() => pick(s)}
                 >
-                  {done.includes(i) ? <Check /> : i + 1}
+                  {s !== "All" &&
+                    (ratingOf(batch.find((g) => pace(g.h.TimeControl) === s)) ||
+                      "")}{" "}
+                  {s}
                 </button>
               ))}
-              {!solved && (
-                <button onClick={() => (hint ? reveal(true) : show(true))}>
-                  {hint ? "Show move" : "Hint"}
-                </button>
-              )}
             </div>
-            <p role="status">
-              {solved
-                ? "Correct! " +
-                  t.best.san +
-                  " · " +
-                  explain(t.best) +
-                  " You played " +
-                  t.m.san +
-                  ", losing " +
-                  t.loss.toFixed(1) +
-                  " points of winning chances."
-                : revealed
-                  ? "Play " +
-                    t.best.san +
-                    " from " +
-                    t.best.from +
-                    ". " +
-                    explain(t.best)
-                  : hint
-                    ? "Look at the piece on " + t.best.from + ". " + msg
-                    : msg}
+            <p>
+              {picked.length} of {batch.length} recent games
             </p>
-            {solved && t.reply && (
+          </div>
+        ) : stage === 2 ? (
+          <>
+            <div className="concerns">
+              {subjects.map((k, i) => (
+                <button
+                  key={k}
+                  aria-pressed={focus.includes(k)}
+                  disabled={!focus.includes(k) && focus.length === 2}
+                  className={focus.includes(k) ? "selected" : ""}
+                  onClick={() =>
+                    prioritize(
+                      focus.includes(k)
+                        ? focus.filter((x) => x !== k)
+                        : [...focus, k],
+                    )
+                  }
+                >
+                  <SymbolArt name={k} />
+                  <b>{k}</b>
+                  <span>
+                    {
+                      [
+                        "I overlook threats.",
+                        "I miss forcing moves.",
+                        "I let winning positions slip.",
+                        "I rush under pressure.",
+                        "I get lost early.",
+                        "I struggle to find a plan.",
+                      ][i]
+                    }
+                  </span>
+                  <i>{focus.includes(k) ? "✓" : ""}</i>
+                </button>
+              ))}
+            </div>
+            <p>Pick up to two. I’ll check them against your games.</p>
+          </>
+        ) : stage === 3 || stage === 4 ? (
+          <div className="options">
+            {choices.map((v, i) => (
+              <button
+                key={v}
+                className={
+                  (stage === 3 ? minutes : goal || base + 150) === v
+                    ? "selected"
+                    : ""
+                }
+                onClick={() => (stage === 3 ? budget(v) : aim(v))}
+              >
+                <b>
+                  {v} {stage === 3 ? "min" : "Elo"}
+                </b>
+                <span>
+                  {
+                    (stage === 3
+                      ? [
+                          "A quick daily review",
+                          "A lesson and focused practice",
+                          "Longer calculation sessions",
+                        ]
+                      : ["Next milestone", "A stretch goal", "Long-term goal"])[
+                      i
+                    ]
+                  }
+                </span>
+                <i />
+              </button>
+            ))}
+            {stage === 4 && (
               <p>
-                After {t.m.san}, your opponent could play {t.reply.san}.{" "}
-                {explain(t.reply).replace(/^You capture/, "They capture")}
+                {rating
+                  ? "Latest game rating · " + rating
+                  : "Suggested targets for unrated games"}
               </p>
             )}
-            {solved && (
-              <p>
-                Engine line ·{" "}
-                {line(t.m.before, t.g.data[t.i].pv.slice(0, 5))
-                  .map((m) => m.san)
-                  .join(" ")}
-              </p>
-            )}
+          </div>
+        ) : (
+          <div className="waitBox">
+            <h2>{finished ? "Your games are ready" : status}</h2>
+            <progress value={progress} max="100" />
+            <p>
+              {minutes} minutes a day ·{" "}
+              {focus.join(" + ") || "Priorities from your games"}
+            </p>
+          </div>
+        )}
+        {stage < 6 && (
+          <>
+            <button
+              className="gold big"
+              disabled={stage === 5 && !finished}
+              onClick={() => {
+                if (stage === 1) return confirm();
+                if (stage === 4 && !goal) aim(base + 150);
+                if (stage === 5 || (stage === 4 && finished)) return complete();
+                step(stage + 1);
+              }}
+            >
+              {stage === 1
+                ? "Yes, analyze my games"
+                : stage === 2 && !focus.length
+                  ? "Not sure yet"
+                  : stage === 4
+                    ? "Show me how"
+                    : stage === 5
+                      ? finished
+                        ? "See my report"
+                        : "Analyzing…"
+                      : "Next"}
+            </button>
+            <button
+              className="plain"
+              onClick={() => (stage <= 2 ? cancel() : step(stage - 1))}
+            >
+              {stage === 1
+                ? "Use a different username"
+                : stage === 2
+                  ? "Cancel analysis"
+                  : "Back"}
+            </button>
           </>
         )}
       </div>
-      {t ? (
-        <Board
-          key={index}
-          opt={opt}
-          fen={solved ? t.best.after : t.m.before}
-          flip={t.m.color === "b"}
-          arrows={revealed && !solved ? [[t.best.lan, "#16b794"]] : []}
-          play={solved ? undefined : play}
-        />
-      ) : (
-        <p>
-          No clear missed moves in this sample. Update after playing more games.
-        </p>
+    </main>
+  );
+}
+function Guide(props) {
+  const { saved, settings, full, plan, tasks, mode, view, save, date } = props;
+  const [expanded, more] = state(false),
+    [slider, slide] = state(0);
+  const top = plan.leaks[0],
+    rating = full.find((r) => r.rating)?.rating;
+  const goal = settings.goal || Math.ceil((rating || 900) / 50) * 50 + 150;
+  const first = tasks.find((t) => t.subject === top?.subject) || tasks[0];
+  const history = Object.entries(saved.history || {}).filter(
+    ([d]) => dayNumber(date) - dayNumber(d) < 28,
+  );
+  const count = history.filter(([, h]) => h.complete).length;
+  const attempts = history.reduce((a, [, h]) => a + h.attempts, 0),
+    clean = history.reduce((a, [, h]) => a + h.clean, 0);
+  return (
+    <main className="rp guided">
+      <div className="steps wideSteps">
+        <button className="plain" onClick={() => view("Report")}>
+          ← Full report
+        </button>
+        {mode === "Guide" ? (
+          <>
+            <Coach>
+              {top ? (
+                <>
+                  Your biggest training priority is{" "}
+                  <b>{top.subject.toLowerCase()}</b>. I found examples in{" "}
+                  {top.games} of {full.length} games. {lessons[top.subject][1]}
+                </>
+              ) : (
+                "No major training gaps in this sample. Try another set of games."
+              )}
+            </Coach>
+            <div className="rpRow">
+              <div>
+                Latest rating · {settings.speed || "All"}
+                <h2>{rating || "—"}</h2>
+              </div>
+              <div>
+                Rating goal<h2 className="amber">{goal}</h2>
+              </div>
+            </div>
+            {settings.startRating > 0 && rating && (
+              <div className="goalTrack">
+                <span
+                  style={{
+                    width:
+                      Math.max(
+                        0,
+                        Math.min(
+                          100,
+                          ((rating - settings.startRating) /
+                            Math.max(1, goal - settings.startRating)) *
+                            100,
+                        ),
+                      ) + "%",
+                  }}
+                />
+              </div>
+            )}
+            <div className="coachGraph">
+              <small>Where your winning chances slipped away</small>
+              <ImpactChart leaks={plan.leaks} count={full.length} />
+              {plan.leaks.slice(0, expanded ? 6 : 1).map((l) => (
+                <div key={l.subject} className="leak">
+                  <SymbolArt name={l.subject} />
+                  <div>
+                    <b>{l.subject}</b>
+                    <span>
+                      {l.games} games · {lessons[l.subject][0]}
+                    </span>
+                  </div>
+                  <strong>{l.share}%</strong>
+                </div>
+              ))}
+              {plan.leaks.length > 1 && (
+                <button onClick={() => more(!expanded)}>
+                  {expanded
+                    ? "Show less"
+                    : "See " + (plan.leaks.length - 1) + " other areas"}
+                </button>
+              )}
+              <p>
+                Share of estimated winning chances lost, capped at 35 points per
+                decision. Each mistake counts once.
+              </p>
+            </div>
+            {first && (
+              <button
+                className="gold big"
+                onClick={() => props.start(first.drills, first.subject)}
+              >
+                Show me the fix <ArrowRight />
+              </button>
+            )}
+            <button className="big" onClick={() => view("Plan")}>
+              Build my daily routine
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="rpRow">
+              <small>FOUR-WEEK PRACTICE</small>
+              <b>
+                {count} days complete · {clean}/{attempts} unaided
+              </b>
+            </div>
+            <div className="paceChart">
+              <div className="rpRow">
+                <b>Practice minutes</b>
+                <span>28-day target · {settings.minutes * 28} min</span>
+              </div>
+              <svg
+                viewBox="0 0 560 128"
+                aria-label="Four week target and activity"
+              >
+                <defs>
+                  <linearGradient id="planGold" x2="0" y2="1">
+                    <stop stopColor="#ffc127" stopOpacity=".22" />
+                    <stop offset="1" stopColor="#ffc127" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d="M8 116 L552 10 V116Z" fill="url(#planGold)" />
+                <path d="M8 116L552 10" stroke="#ffc127" strokeWidth="4" />
+                <path
+                  d="M8 116H552"
+                  stroke="#777"
+                  strokeWidth="3"
+                  strokeDasharray="9 7"
+                />
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <circle
+                    key={i}
+                    cx={8 + 136 * i}
+                    cy={116 - 26.5 * i}
+                    r="5"
+                    fill="#ffc127"
+                  />
+                ))}
+              </svg>
+              <div className="rpRow">
+                <span>Start</span>
+                {[1, 2, 3, 4].map((i) => (
+                  <span key={i}>{settings.minutes * 7 * i} min</span>
+                ))}
+              </div>
+            </div>
+            <small>Last 28 days · green means complete</small>
+            <div className="days">
+              {Array.from({ length: 28 }, (_, i) => {
+                const d = new Date();
+                d.setDate(d.getDate() + i - 27);
+                const key = dayKey(d);
+                return (
+                  <i
+                    title={key}
+                    key={i}
+                    className={
+                      saved.history?.[key]?.complete
+                        ? "hit"
+                        : saved.history?.[key]
+                          ? "part"
+                          : ""
+                    }
+                  />
+                );
+              })}
+            </div>
+            <TaskList {...props} />
+            {!saved.commitment ? (
+              <div className="commit">
+                <span>Slide to commit to {settings.minutes} min a day</span>
+                <input
+                  aria-label="Commit to daily practice"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={slider}
+                  onChange={(e) => {
+                    slide(+e.target.value);
+                    if (+e.target.value >= 98)
+                      save({ ...saved, commitment: date });
+                  }}
+                />
+              </div>
+            ) : (
+              <b>
+                ✓ {settings.minutes} min a day · since {saved.commitment}
+              </b>
+            )}
+            <button className="plain" onClick={() => view("Report")}>
+              {saved.commitment ? "Return to report" : "Skip and see my report"}
+            </button>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
+function TaskList({
+  tasks,
+  done,
+  total,
+  completed,
+  mark,
+  start,
+  settings,
+  plan,
+  full,
+}) {
+  const [reading, read] = state(false);
+  const subject = tasks[0]?.subject || plan.leaks[0]?.subject || "Blunders";
+  return (
+    <section className="routine">
+      <div className="rpRow">
+        <h2>Today’s plan</h2>
+        <b>
+          {completed} / {total} complete · ~{Math.ceil(plan.seconds / 60)} min
+        </b>
+      </div>
+      <div className="taskRows">
+        <button onClick={() => read(!reading)}>
+          <i>{done.includes("lesson") ? "✓" : ""}</i>
+          <SymbolArt name="Overview" />
+          <div>
+            <b>Lesson · {lessons[subject][0]}</b>
+            <span>{done.includes("lesson") ? "1" : "0"}/1 read · 2 min</span>
+          </div>
+          <ChevronRight />
+        </button>
+        {reading && (
+          <div className="reading">
+            <p>{lessons[subject][1]}</p>
+            <p>
+              In your next game, pause before moving and name the best reply for
+              your opponent.
+            </p>
+            <button
+              className="gold"
+              onClick={() => {
+                mark(null);
+                read(false);
+              }}
+            >
+              Mark lesson read
+            </button>
+          </div>
+        )}
+        {tasks.map(({ subject, drills, seconds }) => {
+          const cleared = drills.filter((t) =>
+            done.includes(practiceKey(t)),
+          ).length;
+          const item =
+            drills.find((t) => !done.includes(practiceKey(t))) || drills[0];
+          const tag =
+            subject === "Openings"
+              ? full.find((r) => r.g === item.g)?.opening.split(":")[0]
+              : item.allowed || item.type || item.phase;
+          return (
+            <button key={subject} onClick={() => start(drills, subject)}>
+              <i>{cleared === drills.length ? "✓" : ""}</i>
+              <SymbolArt name={subject} />
+              <div>
+                <b>{lessons[subject][0]}</b>
+                <span>
+                  {cleared}/{drills.length} reps · {Math.ceil(seconds / 60)}{" "}
+                  min　{tag}
+                </span>
+              </div>
+              <ChevronRight />
+            </button>
+          );
+        })}
+      </div>
+      {!tasks.length && (
+        <p>No new positions due. Refresh your report after your next games.</p>
       )}
+      {completed === total && (
+        <p>Session complete. Return tomorrow for your next review.</p>
+      )}
+    </section>
+  );
+}
+function Insight({ rows, tab, all, start, Board, opt }) {
+  const mistakes = all
+    .filter((t) => t.loss >= 3)
+    .sort((a, b) => b.loss - a.loss);
+  const openings = new Map();
+  const measured = rows.filter((r) => r.prepTime !== null);
+  const fraction = pct(
+    measured.reduce((a, r) => a + r.prepTime, 0),
+    measured.reduce((a, r) => a + r.spent, 0),
+  );
+  for (const row of rows) {
+    const family = row.opening.split(":")[0] + " · " + row.side;
+    if (!openings.has(family)) openings.set(family, []);
+    openings.get(family).push(row);
+  }
+  const groups = [...openings].sort((a, b) => b[1].length - a[1].length);
+  const [show, expand] = state(false);
+  const biggest = mistakes[0];
+  const causes = new Map();
+  for (const t of mistakes) {
+    const k = t.allowed
+      ? "Allowed " + t.allowed
+      : t.type
+        ? "Missed " + t.type
+        : t.phase;
+    causes.set(k, (causes.get(k) || 0) + 1);
+  }
+  const common = [...causes].sort((a, b) => b[1] - a[1])[0];
+  return (
+    <>
+      <div className="finding">
+        <div>
+          <small>Review spots</small>
+          <strong>{mistakes.length}</strong>
+          <span>across {new Set(mistakes.map((t) => t.g)).size} games</span>
+        </div>
+        <div>
+          <small>COACH’S NOTE</small>
+          <h2>
+            {tab === "Openings" && measured.length
+              ? fraction + " of recorded thinking time went into the opening"
+              : common
+                ? common[0] + " · " + common[1] + " positions"
+                : "No clear misses in this sample"}
+          </h2>
+          <p>
+            {biggest
+              ? "Against " +
+                biggest.g.h[biggest.m.color === "w" ? "Black" : "White"] +
+                ", " +
+                biggest.m.san +
+                " cost " +
+                biggest.loss.toFixed(1) +
+                " points of winning chances." +
+                (biggest.reply
+                  ? " The reply to check is " + biggest.reply.san + "."
+                  : "")
+              : ""}
+          </p>
+          <div className="tip">{lessons[tab][1]}</div>
+        </div>
+      </div>
+      {tab === "Openings" && (
+        <>
+          <div className="repertoire">
+            <table>
+              <thead>
+                <tr>
+                  <th>Opening</th>
+                  <th>Games</th>
+                  <th>W / D / L</th>
+                  <th>Accuracy</th>
+                  <th title="Engine score from your side after the last named opening">
+                    Exit eval
+                  </th>
+                  <th>Book depth</th>
+                  <th>Study</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups
+                  .slice(0, show ? groups.length : 4)
+                  .map(([name, group]) => {
+                    const reps = mistakes.filter((t) =>
+                      group.some((r) => r.g === t.g),
+                    );
+                    const scores = ["Win", "Draw", "Loss"].map(
+                      (k) => group.filter((r) => r.result === k).length,
+                    );
+                    const exit = mean(
+                      group.filter((r) => r.depth).map((r) => r.exit),
+                    );
+                    const row = group[0];
+                    return (
+                      <tr key={name}>
+                        <td>
+                          <div>
+                            <div style={{ width: 52, flexShrink: 0 }}>
+                              <Board
+                                small
+                                opt={opt}
+                                fen={row.g.fen[row.depth]}
+                                flip={row.side === "Black"}
+                              />
+                            </div>
+                            <b>{name}</b>
+                          </div>
+                        </td>
+                        <td>{group.length}</td>
+                        <td>
+                          <div className="wdl">
+                            {scores.map((n, i) => (
+                              <i key={i} style={{ flex: n }} />
+                            ))}
+                          </div>
+                          {scores.join(" / ")}
+                        </td>
+                        <td>
+                          {avg(
+                            group.flatMap((r) =>
+                              r.turns
+                                .filter((t) => t.tags.includes("Openings"))
+                                .map((t) => t.acc),
+                            ),
+                          )}
+                        </td>
+                        <td>
+                          {exit == null
+                            ? "—"
+                            : (exit > 0 ? "+" : "") + exit.toFixed(2)}
+                        </td>
+                        <td>{avg(group.map((r) => r.depth))} ply</td>
+                        <td>
+                          <button
+                            disabled={!reps.length}
+                            onClick={() => start(reps, tab)}
+                          >
+                            {reps.length} ↗
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+          {groups.length > 4 && (
+            <button onClick={() => expand(!show)}>
+              {show ? "Show less" : "All " + groups.length + " lines"}
+            </button>
+          )}
+          <p>
+            Average book depth <b>{avg(rows.map((r) => r.depth))} ply</b> ·{" "}
+            {groups[0][0]} accounts for{" "}
+            <b>{pct(groups[0][1].length, rows.length)}</b> of your games.
+          </p>
+        </>
+      )}
+      {mistakes.length > 0 && (
+        <button className="gold big" onClick={() => start(mistakes, tab)}>
+          Show me the fix <ArrowRight />
+        </button>
+      )}
+    </>
+  );
+}
+function Practice({ session, Board, opt, close, mark, done, open }) {
+  const { list, subject } = session;
+  const [idx, choose] = state(
+    Math.max(
+      0,
+      list.findIndex((t) => !done.includes(practiceKey(t))),
+    ),
+  );
+  const helped = useRef(new Set());
+  const [ply, setPly] = state(0),
+    [assisted, assist] = state(false),
+    [hint, reveal] = state(0),
+    [message, say] = state(""),
+    [solved, solve] = state(false),
+    [review, compare] = state(false);
+  const t = list[idx],
+    g = t.g;
+  const sequence = line(
+    t.m.before,
+    g.data[t.i].pv.slice(0, subject === "Openings" ? 5 : 3),
+  );
+  const target = sequence[ply],
+    flip = t.m.color === "b";
+  const opponent = g.h[flip ? "White" : "Black"];
+  const gameLine = line(t.m.after, g.data[t.i + 1].pv.slice(0, 3));
+  const [reviewStep, seek] = state(0);
+  const frames = review ? [t.m, ...gameLine] : sequence;
+  const current = frames[reviewStep - 1];
+  function reset(i) {
+    choose(i);
+    setPly(0);
+    assist(helped.current.has(i));
+    reveal(0);
+    say("");
+    solve(false);
+    compare(false);
+    seek(0);
+  }
+  function play(u) {
+    if (solved) return;
+    const attempted = new Chess(target.before).move(u);
+    if (attempted.lan !== target.lan && !attempted.san.endsWith("#")) {
+      helped.current.add(idx);
+      assist(true);
+      if (ply === 0 && u === t.m.lan && t.reply)
+        say(
+          "That repeats your game. After " +
+            t.reply.san +
+            ", " +
+            responseNote(t.reply) +
+            " Try another idea.",
+        );
+      else say(alternative(attempted, target));
+      return;
+    }
+    if (sequence[ply + 2] && !attempted.san.endsWith("#")) {
+      setPly(ply + 2);
+      reveal(0);
+      say(
+        "Good. " +
+          target.san +
+          " was met with " +
+          sequence[ply + 1].san +
+          ". What comes next?",
+      );
+      return;
+    }
+    solve(true);
+    seek(1);
+    mark(t, !assisted);
+    say(
+      assisted
+        ? "Solved with help. Review again tomorrow."
+        : "Correct! You found the line.",
+    );
+  }
+  const fen = solved ? current?.after || t.m.before : target.before;
+  return (
+    <main className="rp guided">
+      <div
+        className="ribbon"
+        style={{ width: (100 * (idx + Number(solved))) / list.length + "%" }}
+      />
+      <div className="practicePane">
+        <div className="rpRow">
+          <button onClick={close}>← Back</button>
+          <b>
+            {subject} · {idx + 1} / {list.length}
+          </b>
+          <button onClick={() => open(g, t.i)}>Full game</button>
+        </div>
+        <div className="position">
+          <div className="rpRow">
+            {["White", "Black"].map((k) => (
+              <b key={k}>
+                {g.h[k]} {g.h[k + "Elo"] || ""}
+              </b>
+            ))}
+          </div>
+          <Board
+            key={idx + "-" + ply}
+            {...{ opt, fen, flip }}
+            play={solved ? undefined : play}
+            move={solved ? current : sequence[ply - 1]}
+            arrows={!solved && hint === 2 ? [[target.lan, "#23bf8d"]] : []}
+          />
+        </div>
+        <Coach>
+          <div role="status">
+            {message || (
+              <>
+                Against {opponent}, you played <b>{t.m.san}</b> on move{" "}
+                {Math.floor(t.i / 2) + 1}.{" "}
+                {t.allowed
+                  ? threat(t)
+                  : t.type
+                    ? "Look for a " + t.type.toLowerCase() + "."
+                    : lessons[subject][0] + "."}{" "}
+                {flip ? "Black" : "White"} to move.
+              </>
+            )}
+          </div>
+          {!solved && hint > 0 && (
+            <p>
+              {hint === 1
+                ? "Start with the piece on " + target.from + "."
+                : "Play " + target.san + ". " + explain(target)}
+            </p>
+          )}
+          {solved && (
+            <>
+              <p className="wrong">
+                Your move {t.m.san} {t.reply ? "allowed " + t.reply.san : ""} ·{" "}
+                {t.loss.toFixed(1)} winning-chance points lost.{" "}
+                {t.reply && responseNote(t.reply)}
+              </p>
+              <p className="right">
+                Stockfish prefers {t.best.san}. {explain(t.best)}{" "}
+                {lessons[subject][1]}
+              </p>
+            </>
+          )}
+        </Coach>
+        {!solved ? (
+          <div className="rpRow">
+            <button
+              disabled={hint === 2}
+              onClick={() => {
+                helped.current.add(idx);
+                assist(true);
+                reveal(hint + 1);
+              }}
+            >
+              {hint ? "Show move" : "Hint"}
+            </button>
+            <button onClick={() => reset((idx + 1) % list.length)}>Skip</button>
+          </div>
+        ) : (
+          <>
+            <div className="rpSwitch">
+              {["Best line", "Game move"].map((name, i) => (
+                <button
+                  key={name}
+                  className={review === !!i ? "selected" : ""}
+                  onClick={() => {
+                    compare(!!i);
+                    seek(1);
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+              <button onClick={() => seek(0)}>Start</button>
+              {frames.map((m, i) => (
+                <button
+                  key={i}
+                  className={reviewStep === i + 1 ? "selected" : ""}
+                  onClick={() => seek(i + 1)}
+                >
+                  {m.san}
+                </button>
+              ))}
+            </div>
+            <button
+              className="gold big"
+              onClick={() => (idx + 1 < list.length ? reset(idx + 1) : close())}
+            >
+              {idx + 1 < list.length ? "Next position" : "Finish practice"}{" "}
+              <ArrowRight />
+            </button>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
+function ImpactChart({ leaks, count }) {
+  if (!leaks[0]?.series) return null;
+  const total = leaks.reduce((n, l) => n + l.impact, 0);
+  const points = Array(count + 1).fill(0);
+  const coords = (arr) =>
+    arr
+      .map((y, i) => [6 + (590 * i) / count, 155 - (y * 141) / total].join(","))
+      .join(" ");
+  return (
+    <div className="impact">
+      <svg
+        viewBox="0 0 660 170"
+        role="img"
+        aria-label="Cumulative share of estimated winning chance losses across the sample, oldest game first"
+      >
+        {[14, 84, 155].map((y) => (
+          <path
+            key={y}
+            d={"M6 " + y + "H596"}
+            stroke="var(--edge)"
+            strokeDasharray="4 5"
+          />
+        ))}
+        {leaks.map((l, i) => {
+          const from = coords(points).split(" ").reverse().join(" ");
+          let accumulated = 0;
+          for (let j = 1; j <= count; j++) {
+            accumulated += l.series[count - j];
+            points[j] += accumulated;
+          }
+          const color = tint[subjects.indexOf(l.subject)];
+          return (
+            <g key={l.subject}>
+              <polygon
+                points={coords(points) + " " + from}
+                fill={color}
+                opacity=".42"
+              >
+                <title>
+                  {l.subject} · {l.share}%
+                </title>
+              </polygon>
+              <polyline
+                points={coords(points)}
+                fill="none"
+                stroke={i === leaks.length - 1 ? "#ffc127" : color}
+                strokeWidth={i === leaks.length - 1 ? 4 : 1}
+              />
+            </g>
+          );
+        })}
+        <circle cx="596" cy="14" r="6" fill="#ffc127" />
+        <text x="613" y="19" fill="#ffc127" fontWeight="800">
+          100%
+        </text>
+      </svg>
+      <div className="rpRow">
+        <span>Oldest game</span>
+        <span>Cumulative · {count} games</span>
+        <span>Latest</span>
+      </div>
     </div>
+  );
+}
+const pieces = {
+  p: "pawn",
+  n: "knight",
+  b: "bishop",
+  r: "rook",
+  q: "queen",
+  k: "king",
+};
+function responseNote(m) {
+  if (m.san.endsWith("#")) return "That ends the game in checkmate.";
+  if (m.captured)
+    return (
+      "They can take your " +
+      pieces[m.captured] +
+      " on " +
+      m.to +
+      (m.san.endsWith("+") ? " with check." : ".")
+    );
+  return explain(m) || "Compare the positions using the two lines below.";
+}
+function threat(t) {
+  if (t.allowed.includes("mate")) return "Find a way to keep your king safe.";
+  if (t.allowed === "Loose piece" || t.allowed === "Favorable capture")
+    return "Which of your pieces would be exposed after that move?";
+  return "Watch for a " + t.allowed.toLowerCase() + ".";
+}
+function alternative(m, target) {
+  const reply = new Chess(m.after)
+    .moves({ verbose: true })
+    .find((x) => x.san.endsWith("#") || (x.captured && x.to === m.to));
+  if (reply)
+    return (
+      "After " +
+      m.san +
+      ", check " +
+      reply.san +
+      ". " +
+      responseNote(reply) +
+      " Compare another move."
+    );
+  if (target.san.includes("+"))
+    return "Try a check first. Which reply would it force?";
+  if (target.captured)
+    return (
+      "Compare " + m.san + " with a capture. Which target can you take safely?"
+    );
+  return (
+    m.san +
+    " is a different line. Try moving the " +
+    pieces[target.piece] +
+    " from " +
+    target.from +
+    " to find the engine continuation."
   );
 }

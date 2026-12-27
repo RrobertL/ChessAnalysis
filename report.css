@@ -418,3 +418,633 @@
     align-items: start;
   }
 }
+.rp {
+  --amber: #ffc027;
+  --grass: #21bd94;
+  --muted: #a7a7a8;
+  --well: #131313;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.light .rp {
+  --well: #ebe9e5;
+  --amber: #ad6900;
+}
+.rp .gold {
+  background: #ffc126;
+  color: #1e1809;
+  box-shadow: 0 6px #936206;
+  border-color: #ffc126;
+}
+.rp .big {
+  width: 100%;
+  min-height: 57px;
+  font-size: 18px;
+  font-weight: 850;
+  margin: 14px 0;
+  border-radius: 14px;
+}
+.rp .amber {
+  color: var(--amber);
+}
+.rp .emblem {
+  font:
+    normal 1.55em/1 "Noto Color Emoji",
+    "Apple Color Emoji",
+    sans-serif;
+  display: inline-block;
+  filter: drop-shadow(0 3px 1px #0005);
+  vertical-align: middle;
+}
+.rp .e1 {
+  color: #ff744b;
+  font-family: serif;
+  font-size: 1.8em;
+  transform: rotate(34deg);
+  text-shadow:
+    0 2px #992d13,
+    1px 3px #631e0c;
+}
+.rp .e5 {
+  color: #77a3ee;
+}
+.rp .e6 {
+  color: #eddac3;
+}
+.rp .rpTabs {
+  order: -1;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 4;
+  padding: 12px 0 18px;
+}
+.rp.loaded {
+  padding-top: 8px;
+}
+.rpTabs button {
+  min-height: 70px;
+  font-weight: 850;
+  border: 1px solid #ffffff12;
+}
+.rp .selected {
+  border: 1px solid var(--amber);
+  box-shadow: 0 6px #ed9814;
+  background: var(--well);
+}
+.rpBox {
+  box-shadow: inset 0 0 0 1px #ffffff06;
+}
+.rp.empty {
+  justify-content: center;
+  max-width: 1150px;
+}
+.rp.empty .rpTabs {
+  position: static;
+  opacity: 0.9;
+}
+.rp.empty .rpTop {
+  display: grid;
+  justify-content: stretch;
+  gap: 24px;
+}
+.rp.empty form {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  padding: 16px;
+  background: var(--tile);
+  border: 1px solid var(--edge);
+}
+.rp.empty form input {
+  width: 100%;
+  background: var(--well);
+}
+.rp.empty .rpIntro {
+  background: linear-gradient(120deg, var(--tile) 45%, #ffbd2115);
+  grid-template-columns: 1fr min(35%, 290px);
+}
+.rp.guided {
+  position: relative;
+  max-width: none;
+  padding: 36px 20px 75px;
+  min-height: 100dvh;
+  justify-content: center;
+}
+.ribbon {
+  position: absolute;
+  height: 5px;
+  left: 0;
+  top: 0;
+  background: var(--amber);
+  transition: width 0.3s;
+}
+.runStatus {
+  align-self: end;
+  border-radius: 22px;
+  padding: 9px 15px;
+  border: 1px solid var(--edge);
+  background: var(--tile);
+  font-size: 14px;
+}
+.runStatus:before {
+  content: "";
+  display: inline-block;
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+  background: var(--amber);
+  margin-right: 10px;
+}
+.steps,
+.practicePane {
+  width: min(100%, 560px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: center;
+}
+.steps.wideSteps {
+  width: min(100%, 740px);
+  text-align: left;
+}
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  text-align: left;
+}
+.voice svg {
+  flex: none;
+  width: clamp(58px, 7vw, 90px);
+}
+.voice > div {
+  flex: 1;
+  padding: 17px 21px;
+  border-radius: 17px;
+  background: #f9f9f8;
+  color: #252525;
+  box-shadow: 0 5px #b8b6b3;
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 700;
+  position: relative;
+}
+.voice > div:before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.rp .voice b {
+  color: #a45905;
+}
+.steps .voice {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 32px;
+  margin-bottom: 8px;
+}
+.playerSeal {
+  width: 100px;
+  height: 100px;
+  line-height: 96px;
+  margin: 12px auto 20px;
+  background: radial-gradient(circle at 65% 20%, #526492, #312845 60%, #171321);
+  border-radius: 50%;
+  border: 3px solid var(--well);
+  box-shadow: 0 0 0 2px var(--amber);
+  font-size: 54px;
+  color: white;
+  text-transform: uppercase;
+  font-weight: 950;
+}
+.identity .rpSwitch {
+  justify-content: center;
+  margin: 24px auto;
+  gap: 14px;
+}
+.identity button {
+  min-height: 52px;
+  font-size: 18px;
+}
+.rp .identity h1 {
+  margin-top: 10px;
+}
+.options,
+.concerns {
+  display: grid;
+  gap: 22px;
+}
+.concerns {
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.options button,
+.concerns button {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  padding: 18px 48px 18px 20px;
+  position: relative;
+  gap: 6px;
+  box-shadow: 0 7px var(--shade);
+  border-radius: 15px;
+}
+.options button {
+  min-height: 100px;
+}
+.rp .options b {
+  font-size: 23px;
+}
+.rp .concerns b {
+  font-size: 18px;
+}
+.options span,
+.concerns span,
+.taskRows span,
+.leak span:not(.emblem) {
+  color: var(--sub);
+  font-weight: 650;
+  display: block;
+}
+.options i,
+.concerns i,
+.taskRows i {
+  width: 26px;
+  height: 26px;
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  border: 2px solid var(--edge);
+  box-shadow: 0 4px var(--shade);
+  border-radius: 7px;
+  color: var(--amber);
+  font-style: normal;
+  text-align: center;
+}
+.options i {
+  border-radius: 50%;
+  top: calc(50% - 12px);
+}
+.options .selected i {
+  border: 8px solid var(--amber);
+}
+.concerns .selected i,
+.taskRows i:not(:empty) {
+  border-color: var(--amber);
+}
+.rp .steps p {
+  margin: 6px 0;
+}
+.rp progress {
+  accent-color: var(--amber);
+  width: 100%;
+}
+.coachGraph,
+.position,
+.taskRows,
+.finding,
+.repertoire {
+  background: var(--well);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  padding: 22px;
+}
+.stack,
+.wdl,
+.days {
+  display: flex;
+  gap: 3px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 24px 0;
+  height: 19px;
+}
+.leak,
+.taskRows > button {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 0;
+  text-align: left;
+}
+.leak div,
+.taskRows > button div {
+  flex: 1;
+}
+.leak strong {
+  font-size: 27px;
+}
+.leak b,
+.taskRows b {
+  font-size: 18px;
+}
+.coachGraph button {
+  width: 100%;
+  margin: 8px 0;
+}
+.coachGraph p {
+  font-size: 14px;
+}
+.taskRows {
+  margin-top: 20px;
+  padding: 0;
+  overflow: hidden;
+}
+.rp .taskRows > button {
+  width: 100%;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  padding: 19px 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.taskRows > button:hover {
+  background: #ffffff09;
+}
+.taskRows > button:hover b {
+  color: var(--amber);
+}
+.taskRows i {
+  position: static;
+  flex-shrink: 0;
+}
+.reading {
+  padding: 16px 22px 25px;
+}
+.days {
+  margin: 0;
+  gap: 4px;
+}
+.days i {
+  flex: 1;
+  background: var(--edge);
+  border-radius: 4px;
+}
+.days .hit {
+  background: var(--grass);
+}
+.days .part {
+  background: var(--amber);
+}
+.commit {
+  position: relative;
+  background: var(--well);
+  border: 1px solid #ffc12780;
+  border-radius: 40px;
+  height: 67px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-weight: 800;
+  padding: 0 56px;
+}
+.commit input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  background: none;
+  border: none;
+  cursor: grab;
+  margin: 0;
+  width: 100%;
+  padding: 5px;
+}
+.commit input::-webkit-slider-thumb {
+  appearance: none;
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  background: var(--amber)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Cpath d='M21 16L30 25L21 34' stroke='%23111' fill='none' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");
+  box-shadow: 0 4px #936206;
+}
+.finding {
+  display: grid;
+  grid-template-columns: 1fr 2.4fr;
+  align-items: center;
+  gap: 24px;
+  margin: 20px 0;
+}
+.finding > div:first-child {
+  display: grid;
+  text-align: center;
+  gap: 6px;
+}
+.finding strong {
+  font-size: 56px;
+  color: var(--amber);
+}
+.tip {
+  padding: 15px;
+  background: #ffc1270d;
+  border: 1px solid #ffc12755;
+  border-radius: 12px;
+  color: var(--ink);
+}
+.repertoire {
+  padding: 0;
+  overflow: auto;
+}
+.repertoire table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.repertoire th {
+  font: 700 12px monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.repertoire :is(th, td) {
+  border-bottom: 1px solid var(--edge);
+  padding: 14px;
+}
+.repertoire td:first-child > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: normal;
+  min-width: 190px;
+}
+.wdl {
+  gap: 0;
+  margin: 0 0 4px;
+  background: var(--edge);
+  height: 9px;
+  min-width: 90px;
+}
+.wdl i:first-child {
+  background: #11b888;
+}
+.wdl i:nth-child(2) {
+  background: #888;
+}
+.wdl i:last-child {
+  background: #d56362;
+}
+.rp .position {
+  padding: 14px;
+  background: var(--tile);
+}
+.position .rpRow {
+  margin-bottom: 12px;
+}
+.position b {
+  font-size: 14px;
+  max-width: 49%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #111;
+  color: #eee;
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+.rp .position b:first-child {
+  background: #eee;
+  color: #222;
+}
+.practicePane {
+  width: min(100%, 520px);
+  gap: 16px;
+}
+.practicePane .voice > div {
+  font-size: 16px;
+}
+.practicePane p {
+  margin: 8px 0;
+}
+.wrong {
+  background: #f7d3d1;
+}
+.right {
+  border-bottom: 2px solid #31a576;
+}
+.rp .segments {
+  margin-bottom: 18px;
+}
+.rpCards > div {
+  border-radius: 16px;
+  background: var(--well);
+  padding: 12px;
+}
+.rpCards button {
+  width: 100%;
+  margin-bottom: 10px;
+}
+@media (max-width: 890px) {
+  .rp.guided {
+    padding-top: 64px;
+  }
+  .rp.loaded {
+    padding-top: 55px;
+  }
+  .rp.loaded .rpTabs {
+    position: static;
+  }
+  .rp.empty {
+    padding-top: 55px;
+  }
+}
+@media (max-width: 620px) {
+  .rp.empty form {
+    grid-template-columns: 1fr 1fr;
+    padding: 10px;
+  }
+  .rp.empty .rpIntro,
+  .finding {
+    grid-template-columns: 1fr;
+  }
+  .rp.guided {
+    padding-inline: 13px;
+  }
+  .concerns button {
+    padding: 14px;
+  }
+  .concerns i {
+    right: 12px;
+    top: 10px;
+  }
+  .rp .voice > div {
+    padding: 12px;
+  }
+  .voice {
+    gap: 11px;
+  }
+  .voice svg {
+    width: 50px;
+  }
+  .rp .taskRows > button {
+    padding: 14px 10px;
+    gap: 10px;
+  }
+  .taskRows b {
+    font-size: 16px;
+  }
+  .taskRows span {
+    font-size: 13px;
+  }
+  .practicePane .rpRow button {
+    padding: 6px;
+  }
+  .rpTabs button {
+    min-height: 60px;
+  }
+  .rp .big {
+    font-size: 16px;
+  }
+  .rp .rpTop .rpSwitch {
+    width: 100%;
+  }
+  .rp .rpTop button {
+    font-size: 14px;
+  }
+}
+.impact,
+.paceChart {
+  margin-top: 16px;
+}
+.impact svg,
+.paceChart svg {
+  width: 100%;
+  display: block;
+}
+.impact .rpRow,
+.paceChart .rpRow {
+  font-size: 14px;
+}
+.rp .e1 {
+  font-family: "DejaVu Sans", sans-serif;
+}
+@media (max-width: 500px) {
+  .impact .rpRow,
+  .paceChart .rpRow {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .coachGraph {
+    padding: 12px;
+  }
+  .identity .rpSwitch {
+    gap: 10px;
+  }
+}
+.goalTrack {
+  height: 7px;
+  border-radius: 7px;
+  background: var(--edge);
+  overflow: hidden;
+}
+.goalTrack span {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+}

@@ -37,7 +37,7 @@ async function visit() {
           },
     }),
   );
-  await p.goto("http://localhost:3000");
+  await p.goto(process.env.TEST_URL || "http://localhost:3000");
 }
 const click = (label) =>
   p.getByRole("button", { name: label, exact: true }).first().click();
@@ -56,44 +56,61 @@ try {
   await p.locator('aside [title="Report"]').click();
   await p.getByLabel("Chess username").fill("Tester");
   await click("Get my report");
-  await p.locator(".rpStats").waitFor({ timeout: 60000 });
-  await p.screenshot({ path: "/tmp/report.png", fullPage: true });
-  assert.equal(await p.locator(".rpResults button").count(), 20);
+  await click("Yes, analyze my games");
+  await p.screenshot({ path: "/tmp/setup.png" });
+  await click("Not sure yet");
+  await click("Next");
+  await click("Show me how");
+  if (await p.getByText("Analyzing…", { exact: true }).count())
+    await p
+      .getByRole("button", { name: "See my report" })
+      .click({ timeout: 60000 });
+  await p.locator(".coachGraph").waitFor();
+  await p.screenshot({ path: "/tmp/guide.png" });
+  await click("Build my daily routine");
+  await p.screenshot({ path: "/tmp/tasks.png" });
+  await p.locator(".taskRows>button").first().click();
   await click("Mark lesson read");
-  await p.locator(".rpLesson [data-square=g2]").click();
-  await p.locator(".rpLesson [data-square=g4]").click();
-  await click("Hint");
-  const move = await p.evaluate(
-    () =>
-      new Promise((resolve, reject) => {
-        const req = indexedDB.open("keyval-store");
-        req.onsuccess = () => {
-          const r = req.result
-            .transaction("keyval")
-            .objectStore("keyval")
-            .getAll();
-          r.onsuccess = () => {
-            const g = r.result.find(
-              (a) => Array.isArray(a) && a.length === 20,
-            )[0];
-            const fen = document.querySelector(
-              '.rpLesson .sq[data-square="f3"] img',
-            )
-              ? 2
-              : 0;
-            resolve(g.data[fen].pv[0]);
-          };
-        };
-      }),
-  );
-  for (const square of [move.slice(0, 2), move.slice(2, 4)])
-    await p.locator(".rpLesson [data-square=" + square + "]").click();
-  await p.getByText(/Correct!/).waitFor();
+  await p.locator(".taskRows>button").nth(1).click();
+  await p.locator(".practicePane").waitFor();
+  await p.screenshot({ path: "/tmp/coach.png" });
+  for (let i = 0; i < 3; i++) {
+    await click("Hint");
+    await click("Show move");
+    const san = (await p.locator(".voice p").first().innerText()).match(
+      /Play (\S+)\./,
+    )[1];
+    const { Chess } = await import("chess.js");
+    const squares = await p
+      .locator(".practicePane .sq")
+      .evaluateAll((nodes) =>
+        nodes.map((x) => [
+          x.dataset.square,
+          x.querySelector("img")?.getAttribute("src"),
+        ]),
+      );
+    const c = new Chess();
+    c.clear();
+    for (const [square, src] of squares) {
+      if (!src) continue;
+      const [, color, type] = src.match(/([wb])([PNBRQK])\.svg/);
+      c.put({ type: type.toLowerCase(), color }, square);
+    }
+    const u = c.move(san).lan;
+    for (const square of [u.slice(0, 2), u.slice(2, 4)])
+      await p.locator(".practicePane [data-square=" + square + "]").click();
+    if (await p.getByText(/Solved with help/).count()) break;
+  }
+  await p.getByText(/Solved with help/).waitFor();
+  await p.locator(".practicePane button").first().click();
+  await click("Skip and see my report");
+  await p.locator(".rpStats").waitFor();
+  assert.equal(await p.locator(".rpResults button").count(), 20);
   await p.getByLabel("Time control").selectOption("Rapid");
   await p.getByLabel("Period").selectOption("7");
   assert.ok((await p.locator(".rpResults button").count()) <= 10);
   await p.getByLabel("Period").selectOption("0");
-  console.log(await p.locator(".rpLesson").innerText());
+
   await click("Tactics");
   await p.setViewportSize({ width: 390, height: 844 });
   await p.screenshot({ path: "/tmp/mobile.png", fullPage: true });
@@ -104,8 +121,8 @@ try {
   await visit();
   await login(false);
   await p.locator('aside [title="Report"]').click();
-  await p.getByText("Lesson complete").waitFor();
-  await p.getByText(/2 \/ 3 complete/).waitFor();
+  await p.getByText(/1\/1 read/).waitFor();
+  await p.getByText(/2 \/ [23] complete/).waitFor();
   assert.equal(await p.locator(".rpResults button").count(), 20);
   console.log("cross-browser report sync passed");
   await p.locator(".profileAccess").click();

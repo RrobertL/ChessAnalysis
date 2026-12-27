@@ -684,9 +684,11 @@ function AccountDialog({ close }) {
 }
 const initialPage = shared
   ? "Analysis"
-  : location.hash === "#supercoach"
-    ? "Super Coach"
-    : "Home";
+  : location.hash === "#report"
+    ? "Progress"
+    : location.hash === "#supercoach"
+      ? "Super Coach"
+      : "Home";
 function App() {
   const [syncIssue, showIssue] = state(syncFailed);
   effect(() => {
@@ -736,9 +738,13 @@ function App() {
     });
   effect(() => {
     if (!window.history || shared) return;
-    if (page === "Super Coach" && location.hash !== "#supercoach")
+    if (page === "Progress") window.history.replaceState(null, "", "#report");
+    else if (page === "Super Coach" && location.hash !== "#supercoach")
       window.history.replaceState(null, "", "#supercoach");
-    else if (page !== "Super Coach" && location.hash === "#supercoach")
+    else if (
+      page !== "Super Coach" &&
+      ["#supercoach", "#report"].includes(location.hash)
+    )
       window.history.replaceState(
         null,
         "",

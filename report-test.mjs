@@ -2,7 +2,7 @@ import { explain } from "./tactics.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parse, grades } from "./engine.js";
-import { collect, summarize, daily, pace } from "./report.js";
+import { collect, summarize, pace } from "./report.js";
 const raw = readFileSync("fixtures/examples.pgn", "utf8");
 const cache = JSON.parse(readFileSync("examples.json"));
 const book = new Map();
@@ -22,9 +22,6 @@ assert.equal(
   white.turns.some((t) => t.clock !== null),
   false,
 );
-const plan = (date) => daily([white, white], date).drills.map((t) => t.i);
-assert.deepEqual(plan("2026-12-01"), plan("2026-12-01"));
-assert.equal(plan("2026-12-01").length, new Set(plan("2026-12-01")).size);
 assert.equal(pace("600"), "Rapid");
 assert.equal(pace("180+2"), "Blitz");
 const signal = new AbortController().signal;
@@ -79,4 +76,81 @@ const scores = g.moves
 assert.equal(grades(g, scores, book).result.at(-1).grade, 2);
 console.log(
   "Report, provider, color, mate, clock, classification and plan tests passed",
+);
+
+import { features, schedule, recordAttempt, dayNumber } from "./coaching.js";
+import handler from "./api/coach.js";
+const day = "2026-12-01",
+  today = dayNumber(day);
+const data = features([white, white], { minutes: 10, focus: ["Tactics"] }, day);
+const result = schedule(data);
+assert.equal(
+  result.groups.flatMap((x) => x.indices).length,
+  new Set(data.moves.map((x) => x.id)).size,
+);
+assert(!JSON.stringify(data).includes("Morphy"));
+assert(result.leaks.some((x) => x.subject === "Tactics" && x.games === 2));
+assert(!result.leaks.some((x) => x.subject === "Clock"));
+assert.deepEqual(result, schedule(data));
+const retry = recordAttempt(null, day, false);
+assert.equal(retry.due, today + 1);
+assert.equal(recordAttempt(null, day, true).due, today + 3);
+assert.equal(recordAttempt({ level: 1 }, day, true).due, today + 7);
+const sample = {
+  ...data,
+  moves: Array.from({ length: 100 }, (_, id) => ({
+    id,
+    loss: 11,
+    game: id % 20,
+    due: null,
+    tactic: id % 2 === 0,
+    opening: id % 2 !== 0,
+  })),
+};
+const count = (p) => p.groups.flatMap((g) => g.indices).length;
+assert(count(schedule(sample)) < count(schedule({ ...sample, minutes: 35 })));
+for (const minutes of [10, 20, 35])
+  assert(schedule({ ...sample, minutes }).seconds <= minutes * 60);
+assert.equal(schedule(sample).groups[0].subject, "Tactics");
+assert.equal(
+  schedule({ ...sample, focus: ["Openings"] }).groups[0].subject,
+  "Openings",
+);
+const waiting = {
+  ...sample,
+  moves: sample.moves.map((m) => ({ ...m, due: today + 1 })),
+};
+assert.equal(count(schedule(waiting)), 0);
+assert(count(schedule({ ...waiting, day: today + 1 })) > 0);
+assert.throws(() => schedule({ ...sample, minutes: 0 }));
+assert.throws(() =>
+  schedule({ ...sample, focus: ["Clock", "Tactics", "Blunders"] }),
+);
+const output = {
+  setHeader() {},
+  status(code) {
+    this.code = code;
+    return this;
+  },
+  json(body) {
+    this.body = body;
+  },
+};
+handler(
+  {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: data,
+  },
+  output,
+);
+assert.equal(output.code, 200);
+assert.deepEqual(output.body, result);
+handler(
+  { method: "POST", headers: { "content-type": "application/json" }, body: {} },
+  output,
+);
+assert.equal(output.code, 400);
+console.log(
+  "Coaching endpoint, duplicate handling, budget, focus, privacy and review intervals passed",
 );
