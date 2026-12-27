@@ -1,3 +1,4 @@
+import { cue } from "./feedback.js";
 import { PlayerReport } from "./PlayerReport.jsx";
 import { SuperCoach } from "./supercoach.jsx";
 import { providers, recent, mergeHistory } from "./history.js";
@@ -216,7 +217,7 @@ const defaults = {
   arrows: true,
   threat: true,
   animate: true,
-  sound: false,
+  sound: true,
   pieces: "tempo",
   palette: 0,
   preset: "Classic",
@@ -842,6 +843,7 @@ function App() {
             ]
           : labels;
   const setOpt = (k, v) => {
+    if (k === "sound" && v) cue("tap");
     let next = { ...opt, [k]: v };
     O(next);
     try {
@@ -851,24 +853,34 @@ function App() {
     }
   };
   let timer = useRef(),
-    card = useRef(),
-    sound = useRef();
+    card = useRef();
   function notify(t) {
     Toast(t);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => Toast(""), 2700);
   }
   function tick() {
-    if (!opt.sound) return;
-    let a = (sound.current ??= new AudioContext()),
-      o = a.createOscillator(),
-      v = a.createGain();
-    o.frequency.value = 390;
-    o.connect(v);
-    v.connect(a.destination);
-    v.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.07);
-    o.start();
-    o.stop(a.currentTime + 0.08);
+    if (opt.sound) cue("move");
+  }
+  function press(e) {
+    const button = e.target.closest("button:enabled");
+    if (!button) return;
+    if (
+      opt.sound &&
+      button.matches(
+        "aside > button, .gold, .rpTabs button, .options button, .concerns button, .rpSwitch button",
+      )
+    )
+      cue("tap");
+    if (
+      opt.animate &&
+      button.animate &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      button.animate(
+        [{ scale: "0.97" }, { scale: "1.008", offset: 0.7 }, { scale: "1" }],
+        { duration: 205, easing: "ease-out" },
+      );
   }
   function store(all) {
     G(all);
@@ -1752,6 +1764,8 @@ function App() {
   );
   return (
     <div
+      onClickCapture={press}
+      data-motion={opt.animate}
       className={
         "app " +
         (opt.light ? "light " : "") +
@@ -1825,7 +1839,7 @@ function App() {
         <footer className="quick">
           <Btn
             title={opt.sound ? "Mute sound" : "Unmute sound"}
-            art="Audio"
+            icon={opt.sound ? Volume2 : VolumeX}
             onClick={() => setOpt("sound", !opt.sound)}
           />
           {!window.packed && (
@@ -1905,6 +1919,9 @@ function App() {
                   </button>
                 </div>
                 <div className="deck">
+                  <span className="drifter" aria-hidden="true">
+                    <ChessPawn />
+                  </span>
                   <section aria-hidden="true">
                     <header>Blunder fix</header>
                     <Board fen={knightMove.before} opt={opt} small />
@@ -2396,7 +2413,7 @@ function App() {
                 arrows: "Show best moves",
                 depth: "Engine depth",
                 opening: "Opening course",
-                animate: "Board animations",
+                animate: "Animations",
                 threat: "Threat arrows",
               }).map(([k, title], i) => {
                 const Icon = [Zap, ArrowRight, Zap, BookOpen, Play, ArrowRight][

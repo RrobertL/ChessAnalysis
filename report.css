@@ -1048,3 +1048,169 @@
   height: 100%;
   background: var(--amber);
 }
+
+/* A small orbit around the two static previews. Live boards stay anchored. */
+.previewPuzzle {
+  position: relative;
+  box-shadow: 0 14px 28px #0003;
+}
+.drifter {
+  position: absolute;
+  pointer-events: none;
+  left: -6%;
+  bottom: 12%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 4vw, 56px);
+  aspect-ratio: 1;
+  border-radius: 32%;
+  rotate: -14deg;
+  color: #352409;
+  background: linear-gradient(135deg, #ffe794, #ffb519 75%);
+  box-shadow:
+    inset 0 2px #fff8,
+    0 4px #aa6708,
+    0 10px 17px #0005;
+}
+.drifter svg.lucide {
+  width: 64%;
+  height: 64%;
+  fill: #fff5d6;
+}
+.drifter::before,
+.drifter::after {
+  content: "✦";
+  position: absolute;
+  left: -29%;
+  top: -50%;
+  color: #ffc743;
+  font-size: 21px;
+}
+.drifter::after {
+  top: -75%;
+  left: 14%;
+  font-size: 12px;
+  color: #56cfb3;
+}
+.previewPuzzle .drifter {
+  bottom: auto;
+  top: -7%;
+  left: -6%;
+  rotate: -14deg;
+  width: 16%;
+}
+.previewPuzzle .drifter::before {
+  top: -6%;
+  left: 122%;
+}
+.previewPuzzle .drifter::after {
+  top: 4%;
+  left: 170%;
+}
+@media (max-width: 760px) {
+  .deck .drifter {
+    display: none;
+  }
+}
+@keyframes tempoFloat {
+  50% {
+    translate: 2px -7px;
+    rotate: -6deg;
+  }
+}
+@keyframes tempoTwinkle {
+  50% {
+    scale: 0.6;
+    opacity: 0.5;
+  }
+}
+@keyframes tempoEnter {
+  from {
+    opacity: 0;
+    translate: 0 7px;
+  }
+}
+@keyframes tempoBlink {
+  0%,
+  92%,
+  98%,
+  100% {
+    scale: 1;
+  }
+  95% {
+    scale: 1 0.09;
+  }
+}
+@keyframes tempoDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tempoRise {
+  from {
+    scale: 1 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-motion="true"] {
+    .drifter {
+      animation: tempoFloat 5.6s ease-in-out infinite;
+    }
+    .drifter::before,
+    .drifter::after {
+      animation: tempoTwinkle 3.6s ease-in-out infinite alternate;
+    }
+    .drifter::after {
+      animation-delay: -1.8s;
+    }
+    .steps,
+    .rpBox,
+    .rpTabs,
+    .finding,
+    .routine {
+      animation: tempoEnter 0.32s ease-out;
+    }
+    .voice svg g {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: tempoBlink 6.8s ease-in-out infinite;
+    }
+    .rpChart polyline[pathLength] {
+      stroke-dasharray: 1;
+      animation: tempoDraw 0.85s ease-out;
+    }
+    .rpBars em {
+      transform-origin: bottom;
+      animation: tempoRise 0.58s ease-out;
+    }
+    .deck section,
+    button > svg.lucide,
+    .dayCount {
+      transition:
+        translate 0.32s ease,
+        rotate 0.32s ease;
+    }
+    @media (hover: hover) {
+      .deck:hover section {
+        translate: 7px -3px;
+        rotate: 3deg;
+      }
+      .deck:hover .dayCount {
+        translate: 0 -5px;
+        rotate: 6deg;
+      }
+      button:hover:enabled > svg.lucide-arrow-right {
+        translate: 3px 0;
+      }
+      aside > button:hover:enabled > svg.lucide,
+      .rpTabs button:hover:enabled > svg.lucide {
+        translate: 0 -2px;
+        rotate: -6deg;
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { celebrate } from "./feedback.js";
 import { Chess } from "chess.js";
 import React, { useState as state, useMemo, useEffect, useRef } from "react";
 import {
@@ -387,6 +388,7 @@ export function PlayerReport({
       />
     );
   const planProps = {
+    opt,
     saved,
     save,
     plan,
@@ -521,7 +523,10 @@ export function PlayerReport({
               completed reviews.
             </p>
           </div>
-          <div>
+          <div className="previewPuzzle">
+            <span className="drifter" aria-hidden="true">
+              <ChessPawn />
+            </span>
             <Board
               opt={opt}
               small
@@ -693,6 +698,7 @@ function Overview({ rows, open, select, notify }) {
                     fill="url(#goldArea)"
                   />
                   <polyline
+                    pathLength="1"
                     points={path}
                     fill="none"
                     stroke="var(--gold)"
@@ -1121,7 +1127,7 @@ function Setup({
           {status} · {progress}%
         </div>
       )}
-      <div className="steps">
+      <div className="steps" key={stage}>
         <Coach>{prompt}</Coach>
         {stage === 1 ? (
           <div className="identity">
@@ -1288,7 +1294,7 @@ function Guide(props) {
     clean = history.reduce((a, [, h]) => a + h.clean, 0);
   return (
     <main className="rp guided">
-      <div className="steps wideSteps">
+      <div className="steps wideSteps" key={mode}>
         <button className="plain" onClick={() => view("Report")}>
           ← Full report
         </button>
@@ -1452,8 +1458,10 @@ function Guide(props) {
                   value={slider}
                   onChange={(e) => {
                     slide(+e.target.value);
-                    if (+e.target.value >= 98)
+                    if (+e.target.value >= 98) {
+                      celebrate(e.target, props.opt);
                       save({ ...saved, commitment: date });
+                    }
                   }}
                 />
               </div>
@@ -1730,6 +1738,7 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
     ),
   );
   const helped = useRef(new Set());
+  const position = useRef(null);
   const [ply, setPly] = state(0),
     [assisted, assist] = state(false),
     [hint, reveal] = state(0),
@@ -1788,6 +1797,7 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
       );
       return;
     }
+    celebrate(position.current, opt);
     solve(true);
     seek(1);
     mark(t, !assisted);
@@ -1812,7 +1822,7 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
           </b>
           <button onClick={() => open(g, t.i)}>Full game</button>
         </div>
-        <div className="position">
+        <div className="position" ref={position}>
           <div className="rpRow">
             {["White", "Black"].map((k) => (
               <b key={k}>
