@@ -1,3 +1,4 @@
+import { PlayerReport } from "./PlayerReport.jsx";
 import { SuperCoach } from "./supercoach.jsx";
 import { providers, recent, mergeHistory } from "./history.js";
 import { Art } from "./art";
@@ -75,6 +76,7 @@ import { worker, parse, names, colors, line, win, grades } from "./engine";
 import "@fontsource-variable/nunito-sans";
 import "./style.css";
 import "./finish.css";
+import "./report.css";
 import { explain } from "./tactics";
 const imageSrc = (path) => window.packed?.[path] || path;
 function download(name, content) {
@@ -88,29 +90,8 @@ function download(name, content) {
 }
 const load = async (path) =>
   window.packed?.[path] ?? (await fetch(path)).text();
-async function connectGoogle() {
-  if (window.packed) return null;
-  try {
-    const config = await (
-      await fetch("/google.json", {
-        cache: "no-store",
-        signal: AbortSignal.timeout(6000),
-      })
-    ).json();
-    if (
-      !config.apiKey ||
-      !config.authDomain ||
-      !config.projectId ||
-      !config.appId
-    )
-      return null;
-    const { googleAccount } = await import("./google.js");
-    return await googleAccount(config, () => location.reload());
-  } catch {
-    return { unavailable: true };
-  }
-}
-const account = await connectGoogle();
+import { connect } from "./account.js";
+const account = await connect();
 const profile = account?.user,
   scoped = (key) => (profile ? "user:" + profile.uid + ":" + key : key);
 const libraryReady = get(scoped("games")).catch(() => []);
@@ -606,65 +587,98 @@ function Graph({ moves, data, result, pos, go }) {
 }
 const partial = new WeakMap();
 function AccountDialog({ close }) {
-  const [busy, Busy] = state(false),
-    [error, ErrorText] = state("");
-  async function authenticate() {
-    Busy(true);
-    ErrorText("");
+  const [create, mode] = state(false),
+    [error, show] = state(""),
+    [busy, wait] = state(false);
+  async function submit(e) {
+    e.preventDefault();
+    wait(true);
+    show("");
     try {
       if (profile) await account.logout();
-      else await account.login();
+      else {
+        const values = new FormData(e.currentTarget);
+        await account.login(values.get("name"), values.get("password"), create);
+      }
     } catch (e) {
-      ErrorText(
-        {
-          "auth/popup-closed-by-user": "Sign-in cancelled.",
-          "auth/popup-blocked": "Allow pop-ups for this site and try again.",
-          "auth/network-request-failed":
-            "Check your internet connection and try again.",
-          "auth/unauthorized-domain":
-            "This site has not been connected to Google yet.",
-        }[e.code] || "Could not connect to Google. Please try again.",
-      );
-    } finally {
-      Busy(false);
+      show(e.message);
+      wait(false);
     }
   }
   return (
-    <Modal title={profile ? "My account" : "Sign in to Tempo"} close={close}>
-      <div className="profileCard">
-        <UserRound />
-        <b>{profile?.displayName || profile?.email || "Guest"}</b>
-        {profile?.displayName && <small>{profile.email}</small>}
-      </div>
-      {account?.unavailable ? (
-        <p>Google sign-in could not load. Reload the page to retry.</p>
-      ) : !account ? (
-        <p>
-          Google sign-in is awaiting setup. You can continue reviewing games as
-          a guest.
-        </p>
-      ) : (
-        <>
-          <p>
-            {profile
-              ? "Completed reviews and chess usernames sync to your Google-linked account. Guest games stay separate."
-              : "Your first Google sign-in creates your Tempo account. Completed reviews and chess usernames sync across devices. Guest games stay separate."}
-          </p>
+    <Modal
+      title={
+        profile
+          ? "My account"
+          : create
+            ? "Create a Tempo account"
+            : "Sign in to Tempo"
+      }
+      close={close}
+    >
+      <form className="tempoAuth" onSubmit={submit}>
+        {profile ? (
+          <>
+            <h2>{profile.displayName}</h2>
+            <p>
+              Your usernames, completed games, latest report and daily plan sync
+              to this account. A local copy stays on this device.
+            </p>
+          </>
+        ) : (
+          <>
+            <label>
+              Tempo username
+              <input
+                name="name"
+                required
+                autoComplete="username"
+                pattern="[A-Za-z0-9_\-]{3,32}"
+                placeholder="3–32 characters"
+              />
+            </label>
+            <label>
+              Password
+              <input
+                name="password"
+                required
+                type="password"
+                autoComplete={create ? "new-password" : "current-password"}
+                minLength={12}
+                maxLength={128}
+                placeholder="At least 12 characters"
+              />
+            </label>
+            <small>
+              {create
+                ? "Use a unique password and save it somewhere safe. Password recovery is not available yet."
+                : "Guest games stay separate from your account."}
+            </small>
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <button className="gold" disabled={busy}>
+          {busy
+            ? "Please wait…"
+            : profile
+              ? "Sign out"
+              : create
+                ? "Create account"
+                : "Sign in"}
+        </button>
+        {!profile && (
           <button
+            type="button"
             disabled={busy}
-            className="googleButton"
-            onClick={authenticate}
+            onClick={() => {
+              mode(!create);
+              show("");
+            }}
           >
-            {busy
-              ? "Please wait…"
-              : profile
-                ? "Sign out"
-                : "Continue with Google"}
+            {create ? "I already have an account" : "Create a Tempo account"}
           </button>
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {!profile && <button onClick={close}>Continue as guest</button>}
+        )}
+      </form>
     </Modal>
   );
 }
@@ -679,6 +693,7 @@ function App() {
     flagFailure = () => showIssue(true);
     if (syncFailed) showIssue(true);
   }, []);
+  const [requestReport, RequestReport] = state(null);
   let [games, G] = state([...(shared ? [shared] : []), ...saved]),
     [g, Game] = state(shared || saved[0] || emptyGame),
     [page, Page] = state(initialPage),
@@ -1316,7 +1331,7 @@ function App() {
       }
       icon={icon}
       className={active ? "selected" : ""}
-      title={title === "Report" ? "Game library" : title}
+      title={title}
       onClick={() => {
         Drawer(false);
         action();
@@ -1771,7 +1786,21 @@ function App() {
           page === "Super Coach",
         )}
         <hr />
-        {control("Report", ChartColumn, () => Page("Games"), page === "Games")}
+        {control(
+          "Report",
+          ChartColumn,
+          () => {
+            RequestReport(null);
+            Page("Progress");
+          },
+          page === "Progress",
+        )}
+        {control(
+          "Game library",
+          LibraryBig,
+          () => Page("Games"),
+          page === "Games",
+        )}
         {control(
           "Train",
           Target,
@@ -1806,7 +1835,7 @@ function App() {
         {account && !window.packed ? (
           <button
             className="gold profileAccess"
-            title={profile ? "My account" : "Sign in with Google"}
+            title={profile ? "My account" : "Sign in to Tempo"}
             onClick={() => M("Account")}
           >
             <UserRound />
@@ -1827,7 +1856,24 @@ function App() {
           />
         </header>
       </aside>
-      {page === "Super Coach" ? (
+      {page === "Progress" ? (
+        <PlayerReport
+          {...{
+            games,
+            store,
+            open,
+            cloud,
+            handles,
+            scoped,
+            remember,
+            notify,
+            book,
+            Board,
+            opt,
+            requestReport,
+          }}
+        />
+      ) : page === "Super Coach" ? (
         <SuperCoach {...{ games, book, Board, opt, scoped }} />
       ) : !review ? (
         <main className={page === "Home" ? "library home" : "library"}>
@@ -1880,6 +1926,10 @@ function App() {
               </section>
               <Importer
                 home
+                launch={(source, user) => {
+                  RequestReport({ source, user });
+                  Page("Progress");
+                }}
                 open={open}
                 {...{ games, store, Page, M, notify }}
               />
@@ -2254,8 +2304,9 @@ function App() {
       {modal === "Account" && <AccountDialog close={() => M("")} />}
       {modal === "Tools" && (
         <Modal title="Tools" close={() => M("")}>
-          {!window.packed &&
-            control(profile ? "My account" : "Google account", UserRound, () =>
+          {account &&
+            !window.packed &&
+            control(profile ? "My account" : "Tempo account", UserRound, () =>
               M("Account"),
             )}
           {control("Game library", LibraryBig, () => {
@@ -2608,7 +2659,16 @@ function Recent({ games, open, Page }) {
     </section>
   );
 }
-function Importer({ home = false, open, games, store, Page, M, notify }) {
+function Importer({
+  home = false,
+  launch,
+  open,
+  games,
+  store,
+  Page,
+  M,
+  notify,
+}) {
   const preferred =
     (handles["Lichess.org"]?.at ?? -1) > (handles["Chess.com"]?.at ?? -1)
       ? "Lichess.org"
@@ -2645,6 +2705,7 @@ function Importer({ home = false, open, games, store, Page, M, notify }) {
     const controller = new AbortController();
     request.current = controller;
     const report = e.nativeEvent?.submitter?.value === "report";
+    if (home && report && !pgn) return launch(source, user.trim());
     A(true);
     try {
       let records;
@@ -2729,7 +2790,7 @@ function Importer({ home = false, open, games, store, Page, M, notify }) {
           } catch {
             continue;
           }
-          if (home && report && records.length) break;
+
           if (i % 8 === 7)
             await new Promise((resolve) => setTimeout(resolve, 0));
         }
@@ -2936,7 +2997,7 @@ function Importer({ home = false, open, games, store, Page, M, notify }) {
             <button
               className="gold"
               value="report"
-              title="Review the latest game"
+              title="Analyze up to 20 recent games"
             >
               <ChartColumn />
               Get free report

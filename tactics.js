@@ -9,6 +9,8 @@ const piece = {
 };
 export function explain(m) {
   if (!m) return "";
+  if (m.san.endsWith("#"))
+    return "Checkmate. The king has no legal escape, capture or block.";
   if (["O-O", "O-O-O"].includes(m.san.replace(/[+#]/, "")))
     return (
       "Castling moves the king to " +

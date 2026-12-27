@@ -1,0 +1,420 @@
+.rp {
+  width: 100%;
+  min-width: 0;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  font-size: 15px;
+  color: var(--sub);
+}
+.rp h1,
+.rp h2,
+.rp h3,
+.rp b,
+.rp button:not(.gold),
+.rp strong,
+.rp select,
+.rp input {
+  color: var(--ink);
+}
+.rp h1,
+.rp h2 {
+  margin: 0;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+}
+.rp h1 {
+  font-size: clamp(28px, 3vw, 40px);
+  overflow-wrap: anywhere;
+}
+.rp h2 {
+  font-size: 22px;
+}
+.rp small {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+  font-weight: 900;
+}
+.rp p {
+  line-height: 1.6;
+}
+.rpTop,
+.rpRow,
+.rpSwitch,
+.rp form {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.rp form {
+  padding: 0;
+  gap: 8px;
+  background: none;
+}
+.rp form input {
+  width: 154px;
+}
+.rp form :is(select, input, button) {
+  height: 46px;
+  border-radius: 12px;
+}
+.rp form :is(select, input),
+.rp select {
+  border: 1px solid var(--edge);
+  background: var(--tile);
+  max-width: 100%;
+}
+.rpTabs {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  padding-bottom: 6px;
+}
+.rpTabs button {
+  padding: 14px 5px;
+  font-size: clamp(13px, 1.2vw, 19px);
+  border-radius: 15px;
+}
+.rpTabs button svg.lucide {
+  width: 1.5em;
+  height: 1.5em;
+  color: var(--gold);
+  stroke-width: 2.2;
+}
+.rpTabs button:first-child svg.lucide {
+  color: #21bf9d;
+}
+.rpTabs button:nth-child(2) svg.lucide {
+  color: #f57a61;
+}
+.rpTabs button:last-child svg.lucide {
+  color: #9bb7ef;
+}
+.rpTabs button:disabled {
+  opacity: 0.75;
+}
+.rpBox {
+  background: var(--tile);
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  padding: clamp(16px, 2vw, 32px);
+  min-width: 0;
+}
+.rpBox button:not(.gold) {
+  background: var(--bg);
+}
+.rpSwitch {
+  gap: 8px;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.rpStats {
+  display: grid;
+  grid-template-columns: 1fr 0.65fr 1.55fr;
+  gap: 5%;
+  align-items: center;
+  margin: 26px 0;
+}
+.rpGauge {
+  position: relative;
+  max-width: 310px;
+  width: 100%;
+  justify-self: center;
+}
+.rpGauge svg {
+  stroke-width: 11;
+  stroke-linecap: round;
+  fill: none;
+  width: 100%;
+  overflow: visible;
+}
+.rpGauge div {
+  position: absolute;
+  inset: 23% 0 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-weight: 800;
+}
+.rpGauge strong {
+  font-size: clamp(38px, 4vw, 80px);
+  line-height: 1.2;
+}
+.rpFacts {
+  display: grid;
+  gap: 15px;
+}
+.rpFacts div + div {
+  border-top: 1px solid var(--edge);
+  padding-top: 10px;
+}
+.rpFacts b {
+  display: block;
+  font-size: 26px;
+}
+.rpChart {
+  padding: 18px;
+  background: var(--bg);
+  border-radius: 16px;
+}
+.rpChart svg {
+  width: 100%;
+}
+.rpChart b {
+  color: var(--gold);
+}
+.rpResults {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(32px, 1fr));
+  gap: 7px;
+  margin-top: 20px;
+}
+.rpResults button {
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+}
+.rpResults .Win,
+.rpTrack div {
+  background: #0da77e !important;
+}
+.rpResults .Loss,
+.rpTrack {
+  background: #df6168 !important;
+}
+.rpResults .Draw {
+  background: #626262 !important;
+}
+.rpResults button:is(.Win, .Loss, .Draw) {
+  color: white;
+}
+.rpSplit,
+.rpIntro,
+.rpLesson {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 20px;
+  align-items: center;
+}
+.rpSplit {
+  align-items: stretch;
+}
+.rpBars {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.rpBars button:not(.gold) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  font-size: 13px;
+  background: none;
+  box-shadow: none;
+  border: none;
+  padding: 2px;
+  text-align: center;
+}
+.rpBars i {
+  display: flex;
+  align-items: end;
+  background: var(--well);
+  height: 110px;
+  width: min(70%, 48px);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.rpBars em {
+  width: 100%;
+  background: linear-gradient(#ffca4c, #b77812);
+  border-radius: 6px;
+}
+.rpHeat {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 20px 0;
+}
+.rpHeat button {
+  aspect-ratio: 1;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 4px;
+  padding: 0;
+  box-shadow: none;
+}
+.rpIntro,
+.rpLesson {
+  grid-template-columns: 1fr min(46%, 390px);
+  gap: 6%;
+  padding: 4%;
+}
+.rpIntro h2 {
+  font-size: clamp(25px, 3vw, 46px);
+  line-height: 1.1;
+  margin: 16px 0;
+}
+.rpLesson h2 {
+  margin-top: 8px;
+}
+.rpLesson p,
+.rpIntro p {
+  font-size: 17px;
+}
+.rpLesson h3 {
+  margin-top: 28px;
+}
+.rpCards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 26px;
+}
+.rpCards > div {
+  min-width: 0;
+}
+.rpTrack {
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+.rpTrack div {
+  height: 10px;
+}
+.rp [role="alert"],
+.tempoAuth [role="alert"] {
+  color: #ff8277;
+}
+.tempoAuth label {
+  display: grid;
+  gap: 6px;
+  background: none;
+  padding: 0;
+}
+.tempoAuth input {
+  width: 100%;
+  border: 1px solid var(--edge);
+}
+.tempoAuth small {
+  color: var(--sub);
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .rpTabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .rpSplit {
+    grid-template-columns: 1fr;
+  }
+  .rpHeat {
+    max-width: 360px;
+  }
+  .rpStats {
+    gap: 3%;
+  }
+}
+@media (max-width: 890px) {
+  .rp {
+    padding-top: 64px;
+  }
+  .rpStats {
+    grid-template-columns: 1.4fr 1fr;
+    gap: 18px;
+  }
+  .rpChart {
+    grid-column: span 2;
+  }
+  .rpCards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .rp {
+    padding-inline: 12px;
+    gap: 16px;
+    font-size: 14px;
+  }
+  .rp form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .rp form input {
+    min-width: 0;
+    width: 100%;
+  }
+  .rp form button {
+    grid-column: span 2;
+  }
+  .rpTabs {
+    gap: 10px 5px;
+  }
+  .rpTabs button {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 0;
+  }
+  .rpCards,
+  .rpLesson,
+  .rpIntro {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .rpBars button:not(.gold) {
+    font-size: 11px;
+  }
+  .rpBox h2 {
+    font-size: 20px;
+  }
+  .rpGauge div {
+    font-size: 12px;
+  }
+  .rpFacts b {
+    font-size: 21px;
+  }
+  .rpLesson {
+    padding: 18px 0;
+  }
+  .rpIntro > div:last-child {
+    max-width: 270px;
+    margin: auto;
+    width: 100%;
+  }
+  .rpChart {
+    padding: 12px;
+  }
+  .rpSwitch {
+    max-width: 100%;
+  }
+}
+.rpLines {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+.rpLines button {
+  justify-content: space-between;
+  text-align: left;
+  box-shadow: none;
+}
+.rpLines span {
+  color: var(--sub);
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .rpLines button {
+    flex-direction: column;
+    align-items: start;
+  }
+}

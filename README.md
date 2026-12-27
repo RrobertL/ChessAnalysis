@@ -1,13 +1,29 @@
 # Tempo
 
-Use Node 24 and run `npm ci`, then `npm run build`. Serve `dist` at the web root with WebAssembly MIME support, or open the self-contained `dist/Tempo.html`. Run `node regression.mjs` and `node render-test.mjs` to check the engine calculations, import formats, shared links and screen rendering.
+## Run the app with accounts
 
-Home opens on game import. A shared link contains the PGN, player names, annotations, position and any selected variation in the URL fragment. Only share games you intend to disclose. Imported games and completed scores stay in this browser. Interrupted reviews resume within the current session.
+Use Node 24. From this directory run `npm ci`, `npm run build`, then `npm start`. Open http://localhost:3000. A prebuilt dist directory only needs Node 24 and `node server.mjs`. A static file host or dist/Tempo.html supports guest mode only. The guest app still needs internet access to fetch public games.
 
-Stockfish 19 Lite uses up to 220 ms per position or depth 15 for a normal review, and 1.8 seconds or depth 20 for deep review. Live analysis runs a separate three-line search. A move's grade uses the engine's preference, change in estimated winning chances, opening database and tactical checks. Accuracy blends arithmetic and harmonic means of move scores, excluding forced replies. Phase boundaries use the opening book and remaining material. Game ratings are heuristic comparisons based on player ratings and accuracy differences. They are hidden for games shorter than 16 plies or without usable ratings. No official rating or external percentile is implied.
+Choose **Sign in → Create a Tempo account**. Pick a unique username and a separate password of 12–128 characters. No email, Google account, final domain or chess provider password is required. There is no password recovery yet. Save the password securely.
 
-## Google accounts
+Sign in before creating a report. Guest history stays separate. From **Report**, enter your Chess.com or Lichess username. Keep the page open for the initial analysis. The report reuses completed reviews. **Update report** refreshes the sample. Speed and period filters affect only the displayed statistics. The daily lesson and up to three drills use the full sample. They rotate on the local calendar day when you visit. There are no scheduled emails or push notifications.
 
-Register the web app in Firebase Authentication, enable only Google, and authorize the deployed hostname. Put the public Firebase web configuration in public/google.json and rebuild. Only apiKey, authDomain, projectId and appId are needed. Never include service-account credentials or OAuth secrets. An empty object keeps guest mode active. The official Firebase browser SDK creates the user on first sign-in. Create the default Cloud Firestore database in production mode. Publish firestore.rules in Firestore → Rules, merging with any existing rules and checking for broader grants. Completed reviews and successful provider usernames sync per UID on save and on return. Imports awaiting review, settings and streaks stay local. Signing out leaves a UID-scoped cache on the device. Guest data stays separate.
+## Accounts and hosting
 
-Run node history-test.mjs with the Firestore emulator listening on 127.0.0.1 port 8617 and firestore.rules loaded. The test uses demo-tempo only.
+The Node server uses a local SQLite database, scrypt with a unique random salt per account, and random seven-day sessions stored as token hashes. Session cookies are HTTP-only and SameSite Strict. Writes are scoped by the authenticated account. The server stores the last successful username for each provider, completed game PGNs and evaluations, the latest report selection, and current daily progress. It reconstructs the report and plan from saved reviews. The latest save wins. Guest data and a per-account cache remain on the device after logout. Clear site data on shared computers.
+
+For a temporary HTTPS host, use a single Node instance behind a TLS reverse proxy with persistent storage. Set PUBLIC_ORIGIN to the exact external origin (e.g. https://tempo.example.org, without a trailing slash), TEMPO_DB to a private persistent file outside dist, and PORT to the assigned port. HOST defaults to 127.0.0.1. Set HOST to 0.0.0.0 only if required by the hosting platform. A different origin requires signing in again. Retain the same database to keep accounts. Serve only through the Node server. Do not expose database files or include them in source control. The previous Firebase integration is inactive.
+
+This build is for private testing. Before public registration, add recovery and account deletion, test backup and restore, set retention and privacy terms, enforce storage quotas and configure proxy rate limits. The built-in attempt limit is per process and uses the socket address, which may be shared by everyone behind a proxy. No public deployment is included.
+
+## How to interpret the report
+
+- The report selects up to 20 completed standard games, newest first. Chess.com archives are searched across months. Lichess requests up to 100 recent standard games. Both providers may limit public requests.
+- Stockfish 19 Lite scans positions at depth 12 or 70 ms. For swings above 8 winning-chance points it revisits both positions at depth 15 or 220 ms. Normal single-game review uses depth 15 or 220 ms. Deep review uses depth 20 or 1.8 seconds. Engine estimates can change with search time.
+- Estimated Elo compares each side’s accuracy against the players’ average rating for games of 16 or more plies. It is an informal estimate. No peer rankings are inferred. The chart runs from oldest to newest and skips missing values.
+- Safe moves exclude blunders over 19 winning-chance points. Tactical counts use recognizable motifs in the top engine line, including forks, pins, promotion, loose pieces, favorable captures and short mates. A missed or allowed tactic needs a loss of at least 3 points. Motif detection is heuristic and may miss alternatives. Conversion measures wins among games reaching +2.5 on the player's turn. Clock pressure uses the previous recorded clock at or below 10% of base time, capped at 60 seconds. Opening accuracy uses the opening book and phase boundary. A dash means insufficient data.
+- The daily plan rotates among up to three topics with the largest summed losses. Positions repeat when the pool is small. Puzzles ask for the stored engine choice. An alternative may also be sound.
+
+## Tests
+
+Run `node regression.mjs`, `node report-test.mjs`, and `node render-test.mjs`. For the browser smoke test, start the server with a disposable database, e.g. `TEMPO_DB=:memory: npm start`, then run `node smoke.mjs` with Chromium installed at /usr/bin/chromium. It creates temporary test accounts and simulates two months of public archives with real Stockfish analysis.

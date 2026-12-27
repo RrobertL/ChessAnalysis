@@ -1,6 +1,7 @@
 {
   "scripts": {
-    "build": "vite build && node offline.mjs"
+    "build": "vite build && node offline.mjs",
+    "start": "node server.mjs"
   },
   "type": "module",
   "dependencies": {

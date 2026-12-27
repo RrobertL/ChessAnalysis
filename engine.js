@@ -182,7 +182,8 @@ export function grades(g, data, book) {
     if (!a || !b) return {};
     let loss = Math.max(0, side * (win(a.score) - win(b.score))),
       best = m.lan === a.pv[0];
-    if (best) loss = 0;
+    // A different forced win is still a win, even when the mate takes longer.
+    if (best || (a.mate * side > 0 && b.mate * side > 0)) loss = 0;
     let cached = evaluations.get(b);
     if (cached?.move === m && cached.before === a && cached.theory === theory)
       return cached.result;
@@ -193,13 +194,18 @@ export function grades(g, data, book) {
       !forced &&
       !theory &&
       side * b.score > 0 &&
+      m.piece !== "p" &&
       !m.san.endsWith("#") &&
       sacrificeCost(m) > 0;
     let grade = m.san.endsWith("#")
       ? 2
       : loss > 19
         ? 9
-        : loss > 9 || (loss > 2.5 && m.captured && side * b.score < -100)
+        : loss > 9 ||
+            (loss > 2.5 &&
+              m.captured &&
+              side * a.score >= -100 &&
+              side * b.score < -100)
           ? 7
           : loss > 5 && a.score * side > 180
             ? 8
@@ -211,7 +217,7 @@ export function grades(g, data, book) {
                   ? 5
                   : best &&
                       !forced &&
-                      (m.san.includes("+") ||
+                      ((a.mate * side > 0 && Math.abs(a.mate) <= 4) ||
                         (i > 0 && resultSwing(data, i, side)))
                     ? 1
                     : best
