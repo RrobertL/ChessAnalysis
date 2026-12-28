@@ -14,7 +14,7 @@ The Node server uses a local SQLite database, scrypt with a unique random salt p
 
 For a temporary HTTPS host, use a single Node instance behind a TLS reverse proxy with persistent storage. Set PUBLIC_ORIGIN to the exact external origin (e.g. https://tempo.example.org, without a trailing slash), TEMPO_DB to a private persistent file outside dist, and PORT to the assigned port. HOST defaults to 127.0.0.1. Set HOST to 0.0.0.0 only if required by the hosting platform. A different origin requires signing in again. Retain the same database to keep accounts. Serve only through the Node server. Do not expose database files or include them in source control. The previous Firebase integration is inactive.
 
-This build is for private testing. Before public registration, add recovery and account deletion, test backup and restore, set retention and privacy terms, enforce storage quotas and configure proxy rate limits. The built-in attempt limit is per process and uses the socket address, which may be shared by everyone behind a proxy. The Vercel deployment runs the guest app and coaching function only.
+This build is for private testing. Before public registration, add recovery and account deletion, test backup and restore, set retention and privacy terms, enforce storage quotas and configure proxy rate limits. The built-in attempt limit is per process and uses the socket address, which may be shared by everyone behind a proxy. Vercel uses api/[route].js with a private Blob store connected via BLOB_READ_WRITE_TOKEN. Each account stores private records, password derivation data and hashed session identifiers. Sessions expire in seven days. Expired records need periodic cleanup. The sign-in throttle is per warm instance. Use only for testing.
 
 ## How to interpret the report
 
@@ -26,10 +26,17 @@ This build is for private testing. Before public registration, add recovery and 
 
 ## Coaching service
 
-The same stateless POST /api/coach runs in api/coach.js on Vercel and in server.mjs locally. Stockfish stays in the browser. The request contains numeric game and position indices, rounded winning-chance loss, situation flags, review due dates and time/focus choices. No usernames, PGNs or raw boards are needed. coaching.js provides the same scheduling logic offline. Browser storage holds guest progress. Accounts still require the separate Node app with persistent storage.
+The same stateless POST /api/coach runs in api/coach.js on Vercel and in server.mjs locally. Stockfish stays in the browser. The request contains numeric game and position indices, rounded winning-chance loss, situation flags, review due dates and time/focus choices. No usernames, PGNs or raw boards are needed. coaching.js provides the same scheduling logic offline. Browser storage holds guest progress. Account sync uses the separate account endpoints.
 
 Each drop of 3 percentage points or more contributes to one training topic, capped at 35 points to limit the effect of a single collapse. Tactical opportunities take precedence, then conversion in unwon games, clock pressure, opening errors, blunders and remaining decisions. These are coaching priorities, not proof of causality or promised Elo gains. The scheduler deduplicates positions by board, turn, castling and en passant, prioritizes due reviews, and weights selected concerns by 1.8. Groups receive practice proportional to the square root of their loss totals. Book depth counts half-moves through the last named line. Opening time uses successive clock readings plus increment and skips games with sparse readings.
 
 ## Tests
 
 Run `node regression.mjs`, `node report-test.mjs`, and `node render-test.mjs`. For the browser smoke test, start the server with a disposable database, e.g. `TEMPO_DB=:memory: npm start`, then run `node smoke.mjs` with Chromium installed at /usr/bin/chromium. It creates temporary test accounts and simulates two months of public archives with real Stockfish analysis.
+
+
+## Training studio
+
+Open #supercoach. Report and studio share the same player, training schedule, scoring rules and daily completions. Additional practice modes have their own scores. A Woodpecker set stays fixed until reset, with the last result, clean best and level saved between rounds. A timed round starts over if interrupted. Progress compares two consecutive equal samples of up to 20 finished analyzed games each at one speed. The two samples are descriptive and cannot establish that training caused a change.
+
+Sparring styles prefer specific moves among five Stockfish candidates within 90 centipawns of its top score. Rival uses the top line. These are heuristics without human rating calibration. Alternative drill moves use a five-line check at up to depth 13 and 1 second, with a 25 centipawn tolerance. Guided notes are deterministic. No language model, payment service or chat subscription is used.

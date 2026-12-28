@@ -1,6 +1,6 @@
 import { cue } from "./feedback.js";
 import { PlayerReport } from "./PlayerReport.jsx";
-import { SuperCoach } from "./supercoach.jsx";
+
 import { providers, recent, mergeHistory } from "./history.js";
 import { Art } from "./art";
 import {
@@ -146,7 +146,7 @@ if (cloud) {
       handles,
       await Promise.race([
         cloud.read(),
-        new Promise((_, reject) => setTimeout(reject, 6000)),
+        new Promise((_, reject) => setTimeout(reject, 30000)),
       ]),
     );
     saved = result.games;
@@ -1876,8 +1876,15 @@ function App() {
           />
         </header>
       </aside>
-      {page === "Progress" ? (
+      {page === "Progress" || page === "Super Coach" ? (
         <PlayerReport
+          key={page}
+          studio={page === "Super Coach"}
+          showReport={() => {
+            RequestReport(null);
+            Page("Progress");
+          }}
+          showCoach={() => Page("Super Coach")}
           {...{
             games,
             store,
@@ -1890,11 +1897,9 @@ function App() {
             book,
             Board,
             opt,
-            requestReport,
+            requestReport: page === "Progress" ? requestReport : null,
           }}
         />
-      ) : page === "Super Coach" ? (
-        <SuperCoach {...{ games, book, Board, opt, scoped }} />
       ) : !review ? (
         <main className={page === "Home" ? "library home" : "library"}>
           {page === "Home" ? (
@@ -1908,6 +1913,9 @@ function App() {
               <Recent games={games} open={open} Page={Page} />
               <section className="hero">
                 <div>
+                  <small className="homeKicker">
+                    TEMPO　 /　 TRAINING STUDIO
+                  </small>
                   <h1>
                     Get better in
                     <br />
@@ -1947,6 +1955,14 @@ function App() {
                   </div>
                 </div>
               </section>
+              <button className="homeCoach" onClick={() => Page("Super Coach")}>
+                <Crown />
+                <span>
+                  <b>Super Coach</b>
+                  <small>Daily plan · Blunder Shield · Sparring</small>
+                </span>
+                <ArrowRight />
+              </button>
               <Importer
                 home
                 launch={(source, user) => {

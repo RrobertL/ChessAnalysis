@@ -1,3 +1,5 @@
+import { SuperCoach } from "./supercoach.jsx";
+import { skillScores, verifyMove } from "./training.js";
 import { celebrate } from "./feedback.js";
 import { Chess } from "chess.js";
 import React, { useState as state, useMemo, useEffect, useRef } from "react";
@@ -60,6 +62,9 @@ function load(key, cloud) {
   }
 }
 export function PlayerReport({
+  studio,
+  showReport,
+  showCoach,
   games,
   store,
   open,
@@ -199,6 +204,7 @@ export function PlayerReport({
       memory,
       done: same && saved.date === date ? saved.done : [],
       history: same ? saved.history || {} : {},
+      cycle: same ? saved.cycle : null,
       commitment: (same && saved.commitment) || null,
     });
     speedTo("All");
@@ -403,6 +409,14 @@ export function PlayerReport({
     view,
     date,
   };
+  if (studio)
+    return (
+      <SuperCoach
+        {...planProps}
+        {...{ games, book, Board, scoped, showReport, error }}
+        daily={<TaskList {...planProps} />}
+      />
+    );
   if (full.length && mode !== "Report")
     return <Guide {...planProps} mode={mode} />;
   return (
@@ -432,6 +446,9 @@ export function PlayerReport({
         </div>
         {saved && !editing ? (
           <div className="rpSwitch">
+            <button onClick={showCoach}>
+              <Crown /> Super Coach
+            </button>
             <button onClick={() => view("Guide")}>My priorities</button>
             <button onClick={run} disabled={busy}>
               <RefreshCw /> Update report
@@ -608,17 +625,9 @@ function Overview({ rows, open, select, notify }) {
     draws = rows.filter((r) => r.result === "Draw").length;
   const acc = avg(rows.map((r) => r.acc)),
     rating = rows.find((r) => r.rating)?.rating;
-  const turns = rows.flatMap((r) => r.turns),
-    tactics = turns.filter((t) => t.type),
-    winning = rows.filter((r) => r.winning),
-    clock = turns.filter((t) => t.clock !== null);
-  const metrics = [
-    pct(turns.filter((t) => t.grade !== "Blunder").length, turns.length),
-    pct(tactics.filter((t) => t.found).length, tactics.length),
-    pct(winning.filter((r) => r.result === "Win").length, winning.length),
-    pct(clock.filter((t) => !t.tags.includes("Clock")).length, clock.length),
-    avg(turns.filter((t) => t.tags.includes("Openings")).map((t) => t.acc)),
-  ];
+  const metrics = skillScores(rows).map((n, i) =>
+    n == null ? "—" : i === 4 ? n.toFixed(1) : Math.round(n) + "%",
+  );
   let streak = 0,
     longest = 0;
   for (const row of rows) {
@@ -1759,6 +1768,7 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
   const frames = review ? [t.m, ...gameLine] : sequence;
   const current = frames[reviewStep - 1];
   function reset(i) {
+    accept(null);
     choose(i);
     setPly(0);
     assist(helped.current.has(i));
@@ -1768,10 +1778,29 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
     compare(false);
     seek(0);
   }
-  function play(u) {
-    if (solved) return;
+  const [checking, check] = state(false);
+  const [accepted, accept] = state(null);
+  async function play(u) {
+    if (solved || checking) return;
     const attempted = new Chess(target.before).move(u);
-    if (attempted.lan !== target.lan && !attempted.san.endsWith("#")) {
+    if (attempted.lan !== target.lan) {
+      check(true);
+      say("Checking your move with Stockfish…");
+      const sound =
+        attempted.san.endsWith("#") ||
+        (await verifyMove(target.before, u).catch(() => false));
+      check(false);
+      if (sound) {
+        accept(attempted);
+        solve(true);
+        mark(t, !assisted);
+        celebrate(position.current, opt);
+        say(
+          attempted.san +
+            " also works. Compare your idea with the original line.",
+        );
+        return;
+      }
       helped.current.add(idx);
       assist(true);
       if (ply === 0 && u === t.m.lan && t.reply)
@@ -1782,7 +1811,11 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
             responseNote(t.reply) +
             " Try another idea.",
         );
-      else say(alternative(attempted, target));
+      else
+        say(
+          "I couldn’t confirm that alternative. " +
+            alternative(attempted, target),
+        );
       return;
     }
     if (sequence[ply + 2] && !attempted.san.endsWith("#")) {
@@ -1807,7 +1840,8 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
         : "Correct! You found the line.",
     );
   }
-  const fen = solved ? current?.after || t.m.before : target.before;
+  const fen =
+    accepted?.after || (solved ? current?.after || t.m.before : target.before);
   return (
     <main className="rp guided">
       <div
@@ -1816,7 +1850,9 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
       />
       <div className="practicePane">
         <div className="rpRow">
-          <button onClick={close}>← Back</button>
+          <button disabled={checking} onClick={close}>
+            ← Back
+          </button>
           <b>
             {subject} · {idx + 1} / {list.length}
           </b>
@@ -1834,7 +1870,7 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
             key={idx + "-" + ply}
             {...{ opt, fen, flip }}
             play={solved ? undefined : play}
-            move={solved ? current : sequence[ply - 1]}
+            move={accepted || (solved ? current : sequence[ply - 1])}
             arrows={!solved && hint === 2 ? [[target.lan, "#23bf8d"]] : []}
           />
         </div>
@@ -1877,7 +1913,7 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
         {!solved ? (
           <div className="rpRow">
             <button
-              disabled={hint === 2}
+              disabled={checking || hint === 2}
               onClick={() => {
                 helped.current.add(idx);
                 assist(true);
@@ -1886,7 +1922,12 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
             >
               {hint ? "Show move" : "Hint"}
             </button>
-            <button onClick={() => reset((idx + 1) % list.length)}>Skip</button>
+            <button
+              disabled={checking}
+              onClick={() => reset((idx + 1) % list.length)}
+            >
+              Skip
+            </button>
           </div>
         ) : (
           <>
@@ -1896,6 +1937,7 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
                   key={name}
                   className={review === !!i ? "selected" : ""}
                   onClick={() => {
+                    accept(null);
                     compare(!!i);
                     seek(1);
                   }}
@@ -1903,12 +1945,22 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
                   {name}
                 </button>
               ))}
-              <button onClick={() => seek(0)}>Start</button>
+              <button
+                onClick={() => {
+                  accept(null);
+                  seek(0);
+                }}
+              >
+                Start
+              </button>
               {frames.map((m, i) => (
                 <button
                   key={i}
                   className={reviewStep === i + 1 ? "selected" : ""}
-                  onClick={() => seek(i + 1)}
+                  onClick={() => {
+                    accept(null);
+                    seek(i + 1);
+                  }}
                 >
                   {m.san}
                 </button>

@@ -208,6 +208,7 @@ function motif(move, row) {
     return "Forced mate";
   if (move.promotion) return "Promotion";
   const detail = explain(move);
+  if (detail.startsWith("Discovered check")) return "Discovered check";
   if (detail.includes(" forks ")) return "Fork";
   if (detail.includes(" pins ")) return "Pin";
   if (move.captured && value[move.captured] >= 3) {

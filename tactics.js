@@ -31,6 +31,25 @@ export function explain(m) {
           t.type !== "p" &&
           c.attackers(t.square, m.color).includes(m.to),
       );
+  if (c.inCheck()) {
+    const king = c
+      .board()
+      .flat()
+      .find((p) => p?.type === "k" && p.color === opp);
+    const from = c.attackers(king.square, m.color).find((s) => s !== m.to);
+    if (from)
+      return (
+        "Discovered check. Moving the " +
+        piece[m.piece] +
+        " opens the " +
+        piece[c.get(from).type] +
+        " on " +
+        from +
+        " against the king on " +
+        king.square +
+        "."
+      );
+  }
   let subject = "The " + piece[m.piece] + " on " + m.to;
   if ("brq".includes(m.piece)) {
     for (const target of targets) {

@@ -16,7 +16,8 @@ export async function connect() {
     const { user } = await api("session");
     if (user === undefined) return null;
     const uid = user?.uid;
-    let report;
+    let report,
+      queue = Promise.resolve();
     const save = (kind, data, source) =>
       api("save", { uid, kind, data, source });
     const channel =
@@ -38,13 +39,20 @@ export async function connect() {
         ? {
             async read() {
               const result = await api("history", { uid });
+              let cursor = result.cursor;
+              while (cursor) {
+                const page = await api("history", { uid, cursor });
+                result.reviews.push(...page.reviews);
+                cursor = page.cursor;
+              }
               report = result.report;
               return result;
             },
             loadReport: () => report,
             saveReport: (r) => {
               report = r;
-              return save("report", r);
+              queue = queue.catch(() => {}).then(() => save("report", r));
+              return queue;
             },
             saveName: (source, name) => save("handle", name, source),
             saveGame: ({ source, user, raw, data, deep, reviewedAt }) =>

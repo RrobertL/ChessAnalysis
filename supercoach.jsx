@@ -1,16 +1,13 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Chess } from "chess.js";
 import {
-  Crown,
   Target,
   ArrowRight,
-  Check,
   ChessKnight,
   MessagesSquare,
-  ChartColumn,
   RotateCw,
 } from "lucide-react";
-import { grades, accuracy, line, worker, names, phases } from "./engine.js";
+import { line, worker } from "./engine.js";
 import { explain } from "./tactics.js";
 import { recent } from "./history.js";
 
@@ -35,473 +32,755 @@ const starters = [
     "The diagonal to e1 is open. The king has no safe square.",
   ],
 ].map(([title, fen, answer, reason]) => ({ title, fen, answer, reason }));
-const pct = (n, d) => (d ? Math.round((100 * n) / d) + "%" : "—");
-function report(games, player, book) {
-  const rows = [],
-    drills = [],
-    leads = [];
-  let blunders = 0,
-    pressure = 0,
-    timed = 0,
-    opening = 0,
-    early = 0,
-    miss = 0,
-    opps = 0;
-  for (const g of games) {
-    const white = g.h.White?.toLowerCase() === player.toLowerCase();
-    if (!white && g.h.Black?.toLowerCase() !== player.toLowerCase()) continue;
-    const color = white ? "w" : "b",
-      sign = white ? 1 : -1;
-    const { result } = grades(g, g.data, book);
-    const boundary = phases(g.moves, book)[0][2];
-    const outcome = g.h.Result;
-    const status =
-      outcome === "1/2-1/2"
-        ? "Draw"
-        : ["1-0", "0-1"].includes(outcome)
-          ? (outcome === "1-0") === white
-            ? "Win"
-            : "Loss"
-          : "Unfinished";
-    const rival = white ? g.h.Black : g.h.White;
-    rows.push({ rival, status, acc: accuracy(g.moves, result, color) });
-    let leading = false;
-    g.moves.forEach((m, i) => {
-      if (m.color !== color || result[i].forced) return;
-      const { grade, loss } = result[i],
-        pv = g.data[i].pv;
-      const best = line(m.before, pv.slice(0, 1))[0];
-      if (!best) return;
-      if (grade === 9) blunders++;
-      if (i < boundary) {
-        opening++;
-        if (grade >= 6) early++;
-      }
-      if (best.captured || /[+#]/.test(best.san)) {
-        opps++;
-        if (grade >= 6) miss++;
-      }
-      if (g.clocks[i]) {
-        timed++;
-        if (g.clocks[i].split(":").reduce((a, b) => 60 * a + Number(b), 0) < 30)
-          pressure++;
-      }
-      const d = {
-        fen: m.before,
-        title:
-          "vs " +
-          rival +
-          " · " +
-          m.before.split(" ")[5] +
-          (white ? "." : "..."),
-        answer: best.lan,
-        loss,
-        played: m.san,
-        grade,
-        reason:
-          explain(best) ||
-          (best.san.endsWith("#")
-            ? "This is checkmate."
-            : "Stockfish continues with " +
-              line(m.before, pv.slice(0, 5))
-                .map((x) => x.san)
-                .join(" ") +
-              "."),
-      };
-      if (!leading && g.data[i].score * sign >= 200) {
-        leads.push({ ...d, status });
-        leading = true;
-      }
-      if (grade >= 6 && m.lan !== best.lan) drills.push(d);
-    });
-    if (rows.length === 20) break;
-  }
-  drills.sort((a, b) => b.loss - a.loss);
-  const finished = rows.filter((x) => x.status !== "Unfinished"),
-    wins = finished.filter((x) => x.status === "Win").length;
-  const acc = rows.map((x) => Number(x.acc)).filter(Number.isFinite);
-  const metrics = [
-    [
-      "Blunders",
-      rows.length ? blunders : "—",
-      "Moves costing over 19 percentage points of winning chances.",
-    ],
-    [
-      "Tactics",
-      pct(opps - miss, opps),
-      "Moves avoiding an error when the top move checks or captures.",
-    ],
-    [
-      "Conversion",
-      pct(
-        leads.filter((x) => x.status === "Win").length,
-        leads.filter((x) => x.status !== "Unfinished").length,
-      ),
-      "Wins in finished games where you had a +2 or greater advantage on your turn.",
-    ],
-    [
-      "Clock",
-      pct(pressure, timed),
-      "Timed moves finished with less than 30 seconds remaining.",
-    ],
-    [
-      "Openings",
-      pct(opening - early, opening),
-      "Opening moves without an inaccuracy, mistake, miss or blunder.",
-    ],
-  ];
-  const focus = !rows.length
-    ? "Start with a forcing move. Before you move, look for checks, captures and threats."
-    : early >= 2 && early >= drills.length / 2
-      ? "Focus on the opening. Before developing, check what your opponent’s last move attacked."
-      : leads.some((x) => ["Draw", "Loss"].includes(x.status))
-        ? "Practice converting a lead. Check for counterplay before simplifying."
-        : blunders
-          ? "Start with blunder prevention. After choosing a move, look for your opponent’s strongest check or capture."
-          : drills.length
-            ? "Revisit your closest decisions. Compare two candidate moves before committing."
-            : "Work on calculation. Try to predict Stockfish’s reply before each move.";
-  return {
-    rows,
-    drills,
-    leads,
-    metrics,
-    focus,
-    rate: pct(wins, finished.length),
-    accuracy: acc.length
-      ? (acc.reduce((a, b) => a + b, 0) / acc.length).toFixed(1) + "%"
-      : "—",
-  };
-}
-const tabs = [
-  ["Overview", ChartColumn],
-  ["Challenges", Target],
-  ["Sparring", ChessKnight],
-  ["Ask coach", MessagesSquare],
+import {
+  ShieldCheck,
+  Repeat2,
+  BookOpen,
+  Swords,
+  ScanEye,
+  ChartNoAxesCombined,
+  MoveRight,
+} from "lucide-react";
+import { keyOf, lessons, summarize, sideOf, pace } from "./report.js";
+import {
+  labels,
+  skillScores,
+  pickReply,
+  verifyMove,
+  nextCycle,
+} from "./training.js";
+import { practiceKey } from "./coaching.js";
+import { celebrate } from "./feedback.js";
+const modes = [
+  ["Blunder Fix", Target, "Replay your decisions"],
+  ["Blunder Shield", ShieldCheck, "Choose the safer move"],
+  ["Punish the mistake", ScanEye, "Find the opponent’s reply"],
+  ["Woodpecker", Repeat2, "Repeat a timed set"],
+  ["Repertoire", BookOpen, "Repair your openings"],
+  ["Sparring", Swords, "Play out a position"],
+  ["Coach notes", MessagesSquare, "Explore a decision"],
+  ["Progress", ChartNoAxesCombined, "Compare real games"],
 ];
-export function SuperCoach({ games, book, Board, opt, scoped }) {
-  const saved = useMemo(() => recent(games), [games]);
-  const players = [
-    ...new Set(
-      [
-        ...saved
-          .map((g) => g.user)
-          .filter(
-            (u) =>
-              u &&
-              saved.some((g) =>
-                [g.h.White, g.h.Black].some(
-                  (n) => n?.toLowerCase() === u.toLowerCase(),
-                ),
-              ),
-          ),
-        ...saved.flatMap((g) => [g.h.White, g.h.Black]),
-      ].filter(Boolean),
-    ),
-  ];
-  const [player, choose] = useState(() => {
-    try {
-      const p = localStorage[scoped("student")];
-      if (players.includes(p)) return p;
-    } catch {}
-    return players[0] || "";
-  });
-  return (
-    <main className="superPage">
-      <div className="scTop">
-        <h1>
-          <Crown /> Super Coach
-        </h1>
-        {players.length > 0 && (
-          <select
-            aria-label="Coach player"
-            value={player}
-            onChange={(e) => {
-              choose(e.target.value);
-              try {
-                localStorage[scoped("student")] = e.target.value;
-              } catch {}
-            }}
-          >
-            {players.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        )}
-      </div>
-      <Studio key={player} {...{ saved, book, Board, opt, player, scoped }} />
-    </main>
-  );
-}
-function Studio({ saved, book, Board, opt, player, scoped }) {
-  const stats = useMemo(
-    () => report(saved, player, book),
-    [saved, player, book],
-  );
-  const { rows, drills, metrics, focus, leads } = stats;
-  const [tab, set] = useState("Overview"),
-    [idx, index] = useState(0),
-    [base, Base] = useState(start),
-    [side, Side] = useState("w");
-  const key = scoped("plan:" + player),
-    day = new Date().toDateString();
-  const [done, mark] = useState(() => {
-    try {
-      const x = JSON.parse(localStorage[key]);
-      if (x.day === day) return x.items;
-    } catch {}
-    return [];
-  });
-  function complete(id) {
-    if (done.includes(id)) return;
-    const items = [...done, id];
-    mark(items);
-    try {
-      localStorage[key] = JSON.stringify({ day, items });
-    } catch {}
-  }
-  const tasks = [
-    ...new Map([...drills, ...starters].map((d) => [d.fen, d])).values(),
-  ];
-  const plan = tasks.slice(0, 3);
-  const spar = (fen) => {
-    Base(fen);
-    Side(new Chess(fen).turn());
-    set("Sparring");
+const demo = starters.map((s, i) => ({
+  ...s,
+  trap: ["e1e2", "b5a3", "b8c6"][i],
+}));
+const format = (n) => (n == null ? "—" : n.toFixed(1) + "%");
+function exercise(t) {
+  return {
+    fen: t.m.before,
+    title: t.type || t.allowed || t.phase,
+    answer: t.best.lan,
+    trap: t.m.lan,
+    reason: explain(t.best) || "Compare the next forcing moves.",
+    reply: t.reply?.san,
+    source:
+      t.g.h[t.m.color === "w" ? "Black" : "White"] +
+      " · move " +
+      (Math.floor(t.i / 2) + 1),
   };
+}
+export function SuperCoach(props) {
+  const {
+    full,
+    saved,
+    save,
+    showReport,
+    Board,
+    opt,
+    daily,
+    done,
+    plan,
+    tasks,
+    completed,
+    total,
+    games,
+    book,
+    scoped,
+    error,
+  } = props;
+  const [mode, set] = useState("Today"),
+    [base, baseTo] = useState(start),
+    [side, playAs] = useState("w");
+  const [local, update] = useState(() => {
+    try {
+      return JSON.parse(localStorage[scoped("tempoCycle")] || "null");
+    } catch {
+      return null;
+    }
+  });
+  const personal = !!full.length;
+  const fallback = useMemo(() => {
+    if (personal) return [];
+    const list = recent(games).filter(
+      (g) =>
+        g.user && sideOf(g) && ["1-0", "0-1", "1/2-1/2"].includes(g.h.Result),
+    );
+    return list
+      .filter(
+        (g) =>
+          g.source === list[0].source &&
+          g.user.toLowerCase() === list[0].user.toLowerCase(),
+      )
+      .slice(0, 20)
+      .map((g) => summarize(g, book));
+  }, [personal, games, book]);
+  const rows = personal ? full : fallback;
+  const turns = useMemo(
+    () =>
+      [
+        ...new Map(
+          rows
+            .flatMap((r) => r.turns)
+            .filter((t) => t.loss >= 3 && t.m.lan !== t.best.lan)
+            .sort((a, b) => a.loss - b.loss)
+            .map((t) => [practiceKey(t), t]),
+        ).values(),
+      ].sort((a, b) => b.loss - a.loss),
+    [rows],
+  );
+  const drills = turns.map(exercise);
+  const list = drills.length ? drills : demo;
+  const cycle = personal ? saved.cycle : local;
+  function persist(cycle) {
+    if (personal) save({ ...saved, cycle });
+    else {
+      update(cycle);
+      try {
+        localStorage[scoped("tempoCycle")] = JSON.stringify(cycle);
+      } catch {}
+    }
+  }
+  function go(k) {
+    set(k);
+    window.scrollTo(0, 0);
+  }
+  function spar(fen) {
+    baseTo(fen);
+    playAs(new Chess(fen).turn());
+    go("Sparring");
+  }
+  const top = plan.leaks[0],
+    topic = top?.subject || "Tactics";
+  const first = tasks.find((group) =>
+    group.drills.some((t) => !done.includes(practiceKey(t))),
+  );
+  const winning = rows
+    .filter((r) => r.winning && r.result !== "Win")
+    .map((r) => r.turns.find((t) => t.tags.includes("Conversion")))
+    .filter(Boolean);
+  const punish = turns
+    .filter((t) => t.reply)
+    .map((t) => ({
+      fen: t.m.after,
+      answer: t.reply.lan,
+      title: "After " + t.m.san,
+      reason:
+        explain(t.reply) || "This is the strongest reply in the saved line.",
+    }));
+  const fixed = turns.filter((t) => t.type || t.allowed).map(exercise);
+  const wood = (fixed.length ? fixed : list).slice(0, 10);
   return (
-    <>
-      <div className="scTabs">
-        {tabs.map(([label, Icon]) => (
-          <button
-            key={label}
-            className={tab === label ? "gold" : ""}
-            onClick={() => set(label)}
-          >
-            <Icon />
-            {label}
-          </button>
-        ))}
+    <main className="rp studio">
+      <div className="rpRow">
+        <div>
+          <small>TRAINING STUDIO</small>
+          <h1>{mode === "Today" ? "Super Coach" : mode}</h1>
+        </div>
+        <button onClick={mode === "Today" ? showReport : () => go("Today")}>
+          {mode === "Today"
+            ? personal
+              ? "View report"
+              : "Analyze my games"
+            : "← Back to studio"}
+        </button>
       </div>
-      {tab === "Overview" ? (
+      {error && <p role="alert">{error}</p>}
+      {mode === "Today" ? (
         <>
-          <div className="scGrid">
-            <div className="scHero">
-              <small>YOUR TRAINING FOCUS</small>
+          <section className="focusBand">
+            <div>
+              <small>
+                {personal
+                  ? saved.user + "　 /　 " + full.length + " GAMES"
+                  : rows.length
+                    ? "FROM YOUR LIBRARY"
+                    : "START HERE"}
+              </small>
               <h2>
-                {player ? "Welcome, " + player : "Build your chess habits"}
+                {personal
+                  ? completed === total
+                    ? "Today’s plan is complete"
+                    : lessons[topic][0]
+                  : "Train the decisions that matter."}
               </h2>
-              <p>{focus}</p>
+              <p>
+                {top
+                  ? topic +
+                    " accounted for " +
+                    top.share +
+                    "% of the measured loss in winning chances across your sample. " +
+                    lessons[topic][1]
+                  : personal
+                    ? "Review your technique or play a training game."
+                    : "Try a short session, or analyze your games to build a personal routine."}
+              </p>
               <button
                 className="gold"
-                onClick={() => {
-                  index(
-                    Math.max(
-                      0,
-                      plan.findIndex((d) => !done.includes(d.fen)),
-                    ),
-                  );
-                  set("Challenges");
-                }}
+                onClick={() =>
+                  personal && first
+                    ? props.start(first.drills, first.subject)
+                    : go("Blunder Fix")
+                }
               >
-                {plan.every((d) => done.includes(d.fen))
-                  ? "Practice again"
+                {personal && first
+                  ? "Practice " + first.subject.toLowerCase()
                   : "Start training"}
                 <ArrowRight />
               </button>
             </div>
-            <div className="scBox">
-              <h2>
-                Today’s plan{" "}
-                <small>
-                  {plan.filter((d) => done.includes(d.fen)).length}/3
-                </small>
-              </h2>
-              {plan.map((d, i) => (
-                <button
-                  className="scRow"
-                  key={d.fen}
-                  onClick={() => {
-                    index(i);
-                    set("Challenges");
-                  }}
-                >
-                  {done.includes(d.fen) ? <Check /> : <Target />}
-                  {d.title}
-                  <ArrowRight />
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="scBox">
-            <h2>
-              Chess health{" "}
-              <small>
-                {rows.length} recent {rows.length === 1 ? "game" : "games"}
-              </small>
-            </h2>
-            {rows.length ? (
-              <p>
-                Win rate <b>{stats.rate}</b> · Average accuracy{" "}
-                <b>{stats.accuracy}</b>
-              </p>
-            ) : (
-              <p>
-                Complete a game analysis to personalize this report. You can
-                start training right away.
-              </p>
-            )}
-            <div className="scStats">
-              {metrics.map(([k, v, desc]) => (
-                <div key={k}>
-                  {k}
-                  <strong>{v}</strong>
-                  <small>{desc}</small>
+            <div
+              className="halo"
+              style={{
+                "--fill": (personal ? (completed / total) * 360 : 0) + "deg",
+              }}
+            >
+              {personal ? (
+                <div>
+                  <strong>
+                    {completed}/{total}
+                  </strong>
+                  <span>Today</span>
                 </div>
-              ))}
-            </div>
-          </div>
-          {leads.length > 0 && (
-            <div className="scBox">
-              <h2>Convert your advantage</h2>
-              <p>Play out a winning position against Stockfish.</p>
-              {leads.slice(0, 3).map((d, i) => (
-                <button className="scRow" key={i} onClick={() => spar(d.fen)}>
-                  {d.title} · {d.status}
-                  <ArrowRight />
-                </button>
-              ))}
-            </div>
-          )}
-          {rows.length > 0 && (
-            <div className="scBox">
-              <h2>Recent form</h2>
-              {rows.map((x, i) => (
-                <div className="scRow" key={i}>
-                  <b>vs {x.rival}</b>
-                  <span>{x.acc} accuracy</span>
-                  <strong>{x.status}</strong>
+              ) : (
+                <div>
+                  <ChessKnight size={68} />
                 </div>
-              ))}
+              )}
             </div>
-          )}
+          </section>
+          {personal && daily}
+          <div className="rpRow">
+            <h2>Practice library</h2>
+            <span>
+              {drills.length
+                ? drills.length + " personal positions"
+                : "Starter positions"}
+            </span>
+          </div>
+          <div className="studioGrid">
+            {modes.map(([name, Icon, desc], i) => (
+              <button
+                key={name}
+                onClick={() => go(name)}
+                style={{
+                  "--accent": ["#ffc451", "#65dfc7", "#f7938f", "#b6a4ff"][
+                    i % 4
+                  ],
+                }}
+              >
+                <Icon />
+                <MoveRight />
+                <b>{name}</b>
+                <span>{desc}</span>
+              </button>
+            ))}
+          </div>
         </>
-      ) : tab === "Challenges" ? (
-        <Challenge
-          key={idx}
-          {...{ Board, opt, idx, tasks, complete, spar, index, done }}
+      ) : mode === "Progress" ? (
+        <Progress {...props} rows={rows} />
+      ) : mode === "Sparring" ? (
+        <>
+          <div className="rpSwitch">
+            {turns.length > 0 && (
+              <button onClick={() => spar(turns[0].m.before)}>
+                Replay biggest mistake
+              </button>
+            )}
+            {winning.length > 0 && (
+              <button onClick={() => spar(winning[0].m.before)}>
+                Convert a missed win
+              </button>
+            )}
+            <button onClick={() => spar(start)}>Starting position</button>
+          </div>
+          <Spar
+            key={base + side}
+            {...{ base, side, Board, opt }}
+            restart={(c) => {
+              baseTo(start);
+              playAs(c);
+            }}
+          />
+        </>
+      ) : mode === "Repertoire" ? (
+        <Repertoire
+          {...{ rows, Board, opt, spar, showReport }}
+          start={props.start}
         />
-      ) : tab === "Sparring" ? (
-        <Spar
-          key={base + side}
-          {...{ base, side, Board, opt }}
-          restart={(color) => {
-            Base(start);
-            Side(color);
-          }}
-        />
+      ) : mode === "Coach notes" ? (
+        <Notes {...{ Board, opt, list, spar }} />
+      ) : mode === "Blunder Fix" && personal && turns.length ? (
+        <>
+          <p>These corrections count toward matching positions in your plan.</p>
+          <button
+            className="gold"
+            onClick={() => props.start(turns, "Blunders")}
+          >
+            Review {turns.length} positions
+          </button>
+          <Notes {...{ Board, opt, list, spar }} />
+        </>
       ) : (
-        <Questions stats={stats} />
+        <Drill
+          key={mode}
+          {...{ mode, Board, opt, cycle, persist, spar }}
+          list={
+            mode === "Woodpecker"
+              ? cycle?.set || wood
+              : mode === "Punish the mistake"
+                ? punish.length
+                  ? punish
+                  : demo
+                : list
+          }
+        />
       )}
-    </>
+    </main>
   );
 }
-function Challenge({ Board, opt, idx, tasks, complete, spar, index, done }) {
-  const d = tasks[idx],
-    flip = new Chess(d.fen).turn() === "b",
-    best = line(d.fen, [d.answer])[0];
-  const [msg, say] = useState(""),
-    [show, reveal] = useState(false),
-    [hint, Hint] = useState(false);
-  function play(u) {
-    const m = line(d.fen, [u])[0];
-    if (u === d.answer || m?.san.endsWith("#")) {
-      complete(d.fen);
-      say("Correct! " + m.san);
-      reveal(m);
-    } else say(m.san + " isn’t the target move. Try another idea.");
+function Drill({ mode, Board, opt, cycle, persist, list, spar }) {
+  const wood = mode === "Woodpecker",
+    shield = mode === "Blunder Shield";
+  const [i, step] = useState(0),
+    [wrong, miss] = useState(false),
+    [clean, score] = useState(0),
+    [msg, say] = useState(""),
+    [busy, wait] = useState(false),
+    [solved, solve] = useState(null),
+    [end, finish] = useState(false),
+    [since, time] = useState(null);
+  const ref = React.useRef(null);
+  const d = list[i],
+    best = new Chess(d.fen).move(d.answer);
+  const choices = useMemo(
+    () => [d.answer, d.trap].sort(() => 0.5 - Math.random()),
+    [i, d.answer, d.trap],
+  );
+  function reset(n) {
+    step(n);
+    miss(false);
+    solve(null);
+    say("");
   }
-  return (
-    <div className="scBoard">
-      <Board
-        key={idx}
-        fen={show?.after || d.fen}
-        move={show || null}
-        flip={flip}
-        opt={opt}
-        play={show ? undefined : play}
-        arrows={hint && !show ? [[d.answer, "#ffa633"]] : []}
-      />
-      <div className="scBox">
-        <small>
-          CHALLENGE {idx + 1} / {tasks.length}{" "}
-          {done.includes(d.fen) ? " · SOLVED" : ""}
-        </small>
-        <h2>{d.title}</h2>
+  async function play(u) {
+    if (solved || busy) return;
+    const m = new Chess(d.fen).move(u);
+    let ok = u === d.answer || m.san.endsWith("#");
+    if (!ok && !shield) {
+      wait(true);
+      say("Checking your idea…");
+      ok = await verifyMove(d.fen, u).catch(() => false);
+      wait(false);
+    }
+    if (!ok) {
+      miss(true);
+      say(
+        shield
+          ? m.san +
+              (d.reply
+                ? " allows " + d.reply + ". "
+                : " misses the stronger continuation. ") +
+              "Compare the other move."
+          : "Try again. Check the opponent’s strongest reply.",
+      );
+      return;
+    }
+    solve(m);
+    celebrate(ref.current, opt);
+    say(
+      (u === d.answer ? "Correct. " : "Another sound move. ") +
+        (u === d.answer ? d.reason : explain(m)) +
+        (shield && d.reply ? " The other choice allows " + d.reply + "." : ""),
+    );
+    const total = clean + Number(!wrong);
+    score(total);
+    if (wood && i === list.length - 1) {
+      const seconds = Math.max(
+        0.1,
+        Math.round((performance.now() - since) / 100) / 10,
+      );
+      persist({
+        ...nextCycle(cycle || {}, seconds, total, list.length),
+        set: list,
+      });
+      finish(true);
+    }
+  }
+  if (wood && (!since || end))
+    return (
+      <section className="rpBox setPanel">
+        <small>WOODPECKER　 /　 ROUND {(cycle?.level || 0) + 1}</small>
+        <h2>{list.length} positions · one fixed set</h2>
         <p>
-          {flip ? "Black" : "White"} to move. Find{" "}
-          {d.played ? "Stockfish’s top move" : "the tactic"}.
+          Find the best move in each position. Solve every position on your
+          first try and beat your best total time to advance.
         </p>
-        <p role="status">{msg}</p>
-        {show ? (
-          <>
-            <p>
-              {d.played &&
-                "In the game you played " +
-                  d.played +
-                  " (" +
-                  names[d.grade] +
-                  "). "}
-              {show.lan === best.lan ? d.reason : "Checkmate."}
-            </p>
-            <button
-              onClick={() => {
-                reveal(false);
-                say("");
-                Hint(false);
-              }}
-            >
-              Retry
-            </button>
-            <button onClick={() => spar(d.fen)}>Spar from here</button>
-          </>
-        ) : (
-          <>
-            <button
-              onClick={() => {
-                Hint(true);
-                say("Look at " + best.from + " → " + best.to + ".");
-              }}
-            >
-              Hint
-            </button>
-            <button
-              onClick={() => {
-                reveal(best);
-                say("Solution · " + best.san);
-              }}
-            >
-              Show solution
-            </button>
-          </>
+        {cycle?.last && (
+          <p>
+            Last round · {cycle.last.clean}/{cycle.last.count} clean ·{" "}
+            {cycle.last.seconds}s ·{" "}
+            {cycle.last.passed ? "Advanced" : "Repeat this round"}
+            <br />
+            Personal best ·{" "}
+            {cycle.best ? cycle.best + "s" : "No clean round yet"}
+          </p>
         )}
         <button
           className="gold"
-          onClick={() => index((idx + 1) % tasks.length)}
+          onClick={() => {
+            reset(0);
+            score(0);
+            finish(false);
+            time(performance.now());
+            if (!cycle) persist({ set: list });
+          }}
         >
-          Next challenge <ArrowRight />
+          Start timed round
         </button>
-        {idx > 0 && (
-          <button onClick={() => index(idx - 1)}>Previous challenge</button>
+        {cycle && (
+          <button
+            onClick={() => {
+              persist(null);
+              finish(false);
+              time(null);
+              reset(0);
+            }}
+          >
+            Reset set and scores
+          </button>
+        )}
+      </section>
+    );
+  return (
+    <div className="scBoard" ref={ref}>
+      <Board
+        key={i}
+        opt={opt}
+        fen={solved?.after || d.fen}
+        flip={best.color === "b"}
+        play={shield || solved || busy ? undefined : play}
+        move={solved}
+      />
+      <div className="scBox">
+        <small>
+          {i + 1} / {list.length}　·　{clean} CLEAN
+        </small>
+        <h2>
+          {shield
+            ? "Which move is safer?"
+            : mode === "Punish the mistake" && d.title.startsWith("After")
+              ? d.title + ", how do you respond?"
+              : "Find the best move"}
+        </h2>
+        <p>
+          {best.color === "w" ? "White" : "Black"} to move ·{" "}
+          {d.source ||
+            (d.title.startsWith("After") ? "Game replay" : "Starter set")}
+        </p>
+        {shield &&
+          choices.map((u) => (
+            <button key={u} disabled={!!solved} onClick={() => play(u)}>
+              {new Chess(d.fen).move(u).san}
+            </button>
+          ))}
+        <p role="status">{msg}</p>
+        {solved ? (
+          <>
+            <button
+              className="gold"
+              onClick={() => {
+                if (i === list.length - 1) score(0);
+                reset((i + 1) % list.length);
+              }}
+            >
+              {i === list.length - 1 ? "Restart set" : "Next position"}
+            </button>
+            {!wood && (
+              <button onClick={() => spar(d.fen)}>Play this out</button>
+            )}
+          </>
+        ) : (
+          !shield && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                miss(true);
+                say("Look at " + best.from + ". Try " + best.san + ".");
+              }}
+            >
+              Show move
+            </button>
+          )
         )}
       </div>
     </div>
   );
 }
+function Notes({ list, Board, opt, spar }) {
+  const [idx, choose] = useState(0),
+    [q, ask] = useState(0);
+  const d = list[idx],
+    best = new Chess(d.fen).move(d.answer),
+    bad = new Chess(d.fen).move(d.trap);
+  const notes = [
+    ["What should I look for?", d.title + ". " + d.reason],
+    ["Why this move?", best.san + " · " + d.reason],
+    [
+      "What if I play " + bad.san + "?",
+      d.reply
+        ? "Stockfish responds with " +
+          d.reply +
+          ". " +
+          explain(new Chess(bad.after).move(d.reply))
+        : "Compare with " + best.san + ". " + d.reason,
+    ],
+  ];
+  return (
+    <div className="scBoard">
+      <Board
+        key={idx}
+        opt={opt}
+        fen={q === 2 ? bad.after : d.fen}
+        flip={best.color === "b"}
+        arrows={
+          q === 1
+            ? [[d.answer, "#1bbd94"]]
+            : q === 2 && d.reply
+              ? [[new Chess(bad.after).move(d.reply).lan, "#ed726c"]]
+              : []
+        }
+      />
+      <div className="scBox">
+        <small>GUIDED ANALYSIS · STOCKFISH</small>
+        <select
+          aria-label="Review position"
+          value={idx}
+          onChange={(e) => {
+            choose(+e.target.value);
+            ask(0);
+          }}
+        >
+          {list.map((item, i) => (
+            <option key={i} value={i}>
+              {item.source || item.title}
+            </option>
+          ))}
+        </select>
+        {notes.map(([title], i) => (
+          <button
+            key={title}
+            className={i === q ? "selected" : ""}
+            onClick={() => ask(i)}
+          >
+            {title}
+          </button>
+        ))}
+        <p>{notes[q][1]}</p>
+        <button className="gold" onClick={() => spar(d.fen)}>
+          Play this position
+        </button>
+      </div>
+    </div>
+  );
+}
+function Repertoire({ rows, Board, opt, spar, showReport, start }) {
+  const groups = new Map();
+  for (const r of rows) {
+    const name = r.opening + " · " + r.side;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(r);
+  }
+  const [name, select] = useState([...groups.keys()][0]),
+    [ply, step] = useState(0);
+  if (!name)
+    return (
+      <button onClick={showReport}>
+        Build a report to import your openings
+      </button>
+    );
+  const group = groups.get(name),
+    spots = group
+      .flatMap((r) =>
+        r.turns.filter(
+          (t) =>
+            t.tags.includes("Openings") &&
+            t.loss >= 3 &&
+            t.m.lan !== t.best.lan,
+        ),
+      )
+      .sort((a, b) => b.loss - a.loss);
+  const r = group.find((r) => r.g === spots[0]?.g) || group[0];
+  const moves = r.g.moves.slice(
+    0,
+    Math.max(1, r.depth, (spots[0]?.i ?? -1) + 1),
+  );
+  const m = moves[ply - 1];
+  return (
+    <div className="scBoard">
+      <Board opt={opt} flip={r.side === "Black"} fen={r.g.fen[ply]} move={m} />
+      <div className="scBox">
+        <small>
+          {group.length} GAMES ·{" "}
+          {group.filter((r) => r.result === "Win").length} WINS
+        </small>
+        <select
+          aria-label="Opening"
+          value={name}
+          onChange={(e) => {
+            select(e.target.value);
+            step(0);
+          }}
+        >
+          {[...groups.keys()].map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+        <h2>{m ? m.san : "Your game line"}</h2>
+        <p>
+          {m
+            ? explain(m) || "Look for changes in control of the center."
+            : "Step through your game against " + r.opponent + "."}
+        </p>
+        <div className="rpRow">
+          <button disabled={!ply} onClick={() => step(ply - 1)}>
+            Previous
+          </button>
+          {ply}/{moves.length}
+          <button disabled={ply === moves.length} onClick={() => step(ply + 1)}>
+            Next
+          </button>
+        </div>
+        {spots.length > 0 && (
+          <>
+            <p>
+              Biggest drop · {spots[0].m.san} instead of {spots[0].best.san}.{" "}
+              {explain(spots[0].best)}
+            </p>
+            <button className="gold" onClick={() => start(spots, "Openings")}>
+              Practice {spots.length} corrections
+            </button>
+          </>
+        )}
+        <button onClick={() => spar(r.g.fen[ply])}>Spar from here</button>
+      </div>
+    </div>
+  );
+}
+function Progress({ rows, games, book, saved }) {
+  const speeds = [...new Set(rows.map((r) => r.pace))];
+  const [speed, change] = useState(speeds[0]);
+  const player = rows[0]?.g.user,
+    source = rows[0]?.g.source;
+  const pool = useMemo(() => {
+    const known = new Map(rows.map((r) => [keyOf(r.g), r]));
+    const library = recent(games).filter(
+      (g) =>
+        player &&
+        g.source === source &&
+        g.user?.toLowerCase() === player.toLowerCase() &&
+        sideOf(g) &&
+        pace(g.h.TimeControl) === speed &&
+        ["1-0", "0-1", "1/2-1/2"].includes(g.h.Result),
+    );
+    const stamp = (g) =>
+      (g.h.UTCDate || g.h.Date || "") +
+      " " +
+      (g.h.UTCTime || g.h.StartTime || "");
+    return [
+      ...new Map(
+        library
+          .sort((a, b) => stamp(b).localeCompare(stamp(a)))
+          .map((g) => [keyOf(g), g]),
+      ).values(),
+    ]
+      .slice(0, 40)
+      .map((g) => known.get(keyOf(g)) || summarize(g, book));
+  }, [games, book, rows, speed]);
+  const n = Math.floor(pool.length / 2),
+    curr = skillScores(pool.slice(0, n)),
+    prev = skillScores(pool.slice(n, n * 2));
+  return (
+    <section className="rpBox">
+      <div className="rpRow">
+        <h2>Are your habits changing?</h2>
+        {speed && (
+          <select
+            aria-label="Time control"
+            value={speed}
+            onChange={(e) => change(e.target.value)}
+          >
+            {speeds.map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        )}
+      </div>
+      {n < 3 ? (
+        <p>
+          Analyze at least six finished games at one time control to compare
+          your play.
+        </p>
+      ) : (
+        <>
+          <p>
+            Previous {n} → latest {n} analyzed games · {player} · {source}.
+            Higher is better. Small samples can swing quickly.
+          </p>
+          {labels.map((label, i) => {
+            const delta =
+              curr[i] == null || prev[i] == null ? null : curr[i] - prev[i];
+            return (
+              <div className="trend" key={label}>
+                <b>{label}</b>
+                <span>
+                  {format(prev[i])} → {format(curr[i])}
+                </span>
+                <strong
+                  style={{
+                    color:
+                      delta == null
+                        ? "inherit"
+                        : delta < 0
+                          ? "#e57871"
+                          : "#29b499",
+                  }}
+                >
+                  {delta == null
+                    ? "—"
+                    : (delta > 0 ? "+" : "") + delta.toFixed(1) + " pp"}
+                </strong>
+              </div>
+            );
+          })}
+          <p>
+            Changes are in percentage points. Missing clock data and games
+            without a winning advantage are excluded from those rates.
+          </p>
+        </>
+      )}
+      <p>
+        {Object.values(saved?.history || {}).filter((h) => h.complete).length}{" "}
+        daily plans completed
+      </p>
+    </section>
+  );
+}
 function Spar({ base, side, Board, opt, restart }) {
   const [history, record] = useState([]),
     [error, fail] = useState(false),
-    [depth, level] = useState(6);
+    [depth, level] = useState(6),
+    [style, personalize] = useState("Strategist");
   const game = new Chess(base);
   for (const m of history) game.move(m.lan);
   const fen = game.fen(),
@@ -514,7 +793,11 @@ function Spar({ base, side, Board, opt, restart }) {
     async function reply() {
       try {
         w = worker();
-        const [r] = await w.run(fen, 1, "depth " + depth + " movetime 800");
+        const r = pickReply(
+          await w.run(fen, 5, "depth " + depth + " movetime 900"),
+          fen,
+          style,
+        );
         if (dead) return;
         const m = line(fen, r?.pv?.slice(0, 1))[0];
         if (!m) throw Error();
@@ -528,7 +811,7 @@ function Spar({ base, side, Board, opt, restart }) {
       dead = true;
       w?.stop();
     };
-  }, [history, depth]);
+  }, [history, depth, style]);
   return (
     <div className="scBoard">
       <Board
@@ -555,6 +838,32 @@ function Spar({ base, side, Board, opt, restart }) {
                 ? "Your move"
                 : "Stockfish is thinking…"}
         </h2>
+        <select
+          aria-label="Playing style"
+          value={style}
+          onChange={(e) => {
+            fail(false);
+            personalize(e.target.value);
+          }}
+        >
+          {["Attacker", "Defender", "Trickster", "Strategist", "Rival"].map(
+            (v) => (
+              <option key={v}>{v}</option>
+            ),
+          )}
+        </select>
+        <p>
+          {
+            {
+              Attacker: "Prefers checks and forcing captures.",
+              Defender: "Favors castling and exchanges.",
+              Trickster: "Looks for checks and knight moves.",
+              Strategist: "Favors the center and piece activity.",
+              Rival:
+                "Plays the strongest engine line. Try replaying your biggest mistake.",
+            }[style]
+          }
+        </p>
         <select
           aria-label="Engine depth"
           value={depth}
@@ -604,60 +913,6 @@ function Spar({ base, side, Board, opt, restart }) {
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-function Questions({ stats }) {
-  const { focus, drills, metrics, rows } = stats;
-  const d = drills[0];
-  const answers = [
-    ["What should I train?", focus],
-    [
-      "What cost me the most?",
-      d
-        ? d.title +
-          " " +
-          d.played +
-          " dropped your estimated winning chances by " +
-          d.loss.toFixed(1) +
-          " percentage points. Try " +
-          line(d.fen, [d.answer])[0].san +
-          ". " +
-          d.reason
-        : rows.length
-          ? "No graded errors with an alternative were found."
-          : "Analyze a game first to find your biggest missed opportunity.",
-    ],
-    ...metrics.map(([k, v, desc], i) => [
-      "How about " + k.toLowerCase() + "?",
-      (v === "—" ? "No matching positions yet." : k + " · " + v + ". " + desc) +
-        " " +
-        [
-          "Before moving, check the opponent’s checks, captures and threats.",
-          "Start with forcing moves. Look for checks that also attack a second target.",
-          "When ahead, trade pieces when safe and keep your king protected.",
-          "Reserve time for critical decisions. Under 30 seconds, favor simple moves.",
-          "Develop knights and bishops, contest the center and castle early.",
-        ][i],
-    ]),
-  ];
-  const [q, ask] = useState(0);
-  return (
-    <div className="scBox">
-      <h2>Ask your coach</h2>
-      <small>Guided answers based on your local report</small>
-      <div className="scAnswers">
-        {answers.map(([title], i) => (
-          <button
-            key={title}
-            className={i === q ? "gold" : ""}
-            onClick={() => ask(i)}
-          >
-            {title}
-          </button>
-        ))}
-      </div>
-      <p role="status">{answers[q][1]}</p>
     </div>
   );
 }
