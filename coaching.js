@@ -12,6 +12,30 @@ export const dayNumber = (date) => Math.floor(Date.parse(date) / 86400000);
 export function practiceKey(t) {
   return t.m.before.split(" ").slice(0, 4).join(" ");
 }
+export const categoryOf = (m) =>
+  m.tactic
+    ? 1
+    : m.conversion
+      ? 2
+      : m.pressure
+        ? 3
+        : m.opening
+          ? 4
+          : m.blunder
+            ? 0
+            : m.middle
+              ? 5
+              : 0;
+export function situation(t) {
+  return {
+    blunder: t.grade === "Blunder",
+    tactic: !!((t.type && !t.found) || t.allowed),
+    opening: t.tags.includes("Openings"),
+    pressure: t.tags.includes("Clock"),
+    conversion: t.tags.includes("Conversion") && t.result !== "Win",
+    middle: t.phase === "Middlegame",
+  };
+}
 export function features(rows, settings, date, memory = {}) {
   const ids = new Map();
   const moves = [];
@@ -25,23 +49,19 @@ export function features(rows, settings, date, memory = {}) {
         id: ids.get(key),
         game,
         loss: Math.round(t.loss * 10) / 10,
-        blunder: t.grade === "Blunder",
-        tactic: !!((t.type && !t.found) || t.allowed),
-        opening: t.tags.includes("Openings"),
-        pressure: t.tags.includes("Clock"),
-        conversion: t.tags.includes("Conversion") && row.result !== "Win",
-        middle: t.phase === "Middlegame",
+        ...situation(t),
         due: old?.due ?? null,
       });
     }
   return {
     moves,
     day: dayNumber(date),
+    priority: settings.priority,
     minutes: settings.minutes || 20,
     focus: settings.focus || [],
   };
 }
-export function schedule({ moves, day, minutes, focus }) {
+export function schedule({ moves, day, minutes, focus, priority }) {
   if (
     !Array.isArray(moves) ||
     moves.length > 8000 ||
@@ -74,19 +94,7 @@ export function schedule({ moves, day, minutes, focus }) {
     )
       throw Error("Invalid move data");
     // Assign a single primary teaching point per loss. Other tags remain visible in chapters.
-    const category = m.tactic
-      ? 1
-      : m.conversion
-        ? 2
-        : m.pressure
-          ? 3
-          : m.opening
-            ? 4
-            : m.blunder
-              ? 0
-              : m.middle
-                ? 5
-                : 0;
+    const category = categoryOf(m);
     const bucket = buckets[category];
     bucket.games.add(m.game);
     bucket.series[m.game] += Math.min(35, m.loss);
@@ -112,7 +120,10 @@ export function schedule({ moves, day, minutes, focus }) {
     .sort((a, b) => b.impact - a.impact);
   const groups = buckets.filter((b) => b.positions.length);
   for (const b of groups) {
-    b.weight = Math.sqrt(b.impact) * (focus.includes(b.subject) ? 1.8 : 1);
+    b.weight =
+      Math.sqrt(b.impact) *
+      (priority === b.subject ? 2 : 1) *
+      (focus.includes(b.subject) ? 1.8 : 1);
     b.positions.sort(
       (a, c) => (a.due ?? Infinity) - (c.due ?? Infinity) || c.loss - a.loss,
     );

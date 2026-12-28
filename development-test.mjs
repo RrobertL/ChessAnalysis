@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import {
+  profile,
+  snapshot,
+  curriculum,
+  checkpoint,
+  critical,
+  patterns,
+} from "./development.js";
+import { ranked } from "./engine.js";
+import { practiceKey } from "./coaching.js";
+
+const turns = Array.from({ length: 8 }, (_, i) => ({
+  m: { lan: "a2a4", before: "position" + i + " w - - 0 1", piece: "p" },
+  best: { lan: "a2a3", san: "a3" },
+  phase: "Middlegame",
+  acc: 84,
+  loss: 4 + i,
+  tags: [],
+  type: "Fork",
+  found: false,
+}));
+const rows = [{ turns }];
+assert.equal(profile(rows)[0].score, 0);
+assert.equal(profile(rows).find((a) => a.name === "Clock").score, null);
+assert.equal(snapshot(rows)[0], 0);
+assert.equal(snapshot([{ turns: turns.slice(1) }])[0], null);
+assert.equal(patterns(rows)[0].title, "Missed fork");
+assert.equal(checkpoint(rows, "Clock").length, 0);
+assert.equal(
+  checkpoint(rows, "Tactics", { [practiceKey(turns[7])]: {} })[0],
+  turns[6],
+);
+assert.equal(checkpoint([...rows, ...rows], "Tactics").length, 5);
+assert.equal(
+  checkpoint([{ turns: [turns[0], turns[0]] }], "Tactics").length,
+  1,
+);
+const leaks = [{ subject: "Tactics" }, { subject: "Clock" }];
+const score = { date: "2026-01-03", clean: 3, count: 5, subject: "Tactics" };
+const road = (results) => curriculum(leaks, { results }, "2026-01-05");
+assert.equal(road([score]).day, 3);
+assert.equal(road([score]).priority, "Tactics");
+assert.equal(road([{ ...score, clean: 4 }]).priority, "Clock");
+assert.equal(road(Array(4).fill(score)).priority, null);
+assert.deepEqual(
+  critical(
+    [{ color: "w" }, { color: "b" }, { color: "w" }],
+    [{ loss: 5 }, { loss: 9 }, { loss: 13, forced: true }],
+    "w",
+  ),
+  [0],
+);
+const line = { d: 12, pv: ["e2e4"], score: 34 };
+assert.equal(ranked([line, { ...line, d: 11 }]).rivals, undefined);
+assert.equal(ranked([line, { ...line, pv: ["d2d4"] }]).rivals[0].lan, "d2d4");
+console.log(
+  "Player DNA, patterns, roadmap, assessment, critical decisions and same-depth comparisons passed",
+);
+import { planKey } from "./development.js";
+assert.notEqual(planKey(rows), planKey([{ turns: turns.slice(1) }]));
+assert.notEqual(
+  planKey(rows),
+  planKey([{ turns: turns.map((t) => ({ ...t, loss: 2 })) }]),
+);

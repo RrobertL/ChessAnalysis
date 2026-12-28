@@ -1,5 +1,6 @@
 import { Chess } from "chess.js";
 import {
+  ranked,
   parse,
   grades,
   accuracy,
@@ -138,9 +139,9 @@ export async function scan(batch, existing, signal, progress) {
   const w = worker(),
     stop = () => w.stop();
   signal.addEventListener("abort", stop);
-  async function evaluate(fen, limit) {
+  async function evaluate(fen, limit, count = 1) {
     signal.throwIfAborted();
-    const [row] = await w.run(fen, 1, limit);
+    const row = ranked(await w.run(fen, count, limit));
     signal.throwIfAborted();
     if (!row) throw Error("Stockfish stopped. Try again with fewer tabs open.");
     return row;
@@ -171,7 +172,7 @@ export async function scan(batch, existing, signal, progress) {
         }
       });
       for (const i of check)
-        data[i] = await evaluate(game.fen[i], "depth 15 movetime 220");
+        data[i] = await evaluate(game.fen[i], "depth 15 movetime 300", 3);
       out.push({ ...game, data, reviewedAt: Date.now() });
     }
     return out;
@@ -295,6 +296,7 @@ export function summarize(g, book) {
       type: found || mark.loss >= 3 ? type : "",
       allowed,
       reply,
+      defending: a.score * sign <= -100 || /[+#]/.test(moves[i - 1]?.san || ""),
       found: !!found,
       tags,
       phase: ranges.find(([, a, b]) => i >= a && i < b)?.[0],

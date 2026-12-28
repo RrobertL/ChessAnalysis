@@ -1,3 +1,6 @@
+import { planKey } from "./development.js";
+import { Growth } from "./Growth.jsx";
+import { curriculum, patterns, snapshot } from "./development.js";
 import { SuperCoach } from "./supercoach.jsx";
 import { skillScores, verifyMove } from "./training.js";
 import { celebrate } from "./feedback.js";
@@ -63,6 +66,8 @@ function load(key, cloud) {
 }
 export function PlayerReport({
   studio,
+  dashboard,
+  children,
   showReport,
   showCoach,
   games,
@@ -176,11 +181,27 @@ export function PlayerReport({
     step(6);
     wait(true);
     const stats = reviewed.map((g) => summarize(g, book));
+    const course =
+      same && saved.settings?.speed === choice && saved.course
+        ? saved.course
+        : { start: date, results: [] };
+    const compatible = same && saved.settings?.speed === choice;
+    const previousDNA =
+      compatible &&
+      full.length &&
+      JSON.stringify(keys) !== JSON.stringify(saved.keys)
+        ? { date: saved.analyzed || saved.date, scores: snapshot(full) }
+        : compatible
+          ? saved.previousDNA
+          : null;
     const input = features(stats, settings, date, memory);
+    input.priority = curriculum(schedule(input).leaks, course, date).priority;
+    const signature = planKey(stats);
     const unchanged =
       same &&
       saved.date === date &&
       saved.plan &&
+      saved.signature === signature &&
       JSON.stringify(saved.keys) === JSON.stringify(keys) &&
       saved.settings?.minutes === minutes &&
       JSON.stringify(saved.settings?.focus) === JSON.stringify(focus);
@@ -199,6 +220,10 @@ export function PlayerReport({
       user: player,
       settings,
       keys,
+      signature,
+      course,
+      previousDNA,
+      analyzed: date,
       date,
       plan,
       memory,
@@ -299,10 +324,68 @@ export function PlayerReport({
   const candidates = full
     .flatMap((r) => r.turns)
     .filter((t) => t.loss >= 3 && t.m.lan !== t.best.lan);
+  const course = saved?.course || {
+    start: saved?.analyzed || saved?.date || date,
+    results: [],
+  };
+  const input = features(full, settings, date, saved?.memory);
+  const basePlan = schedule(input);
+  const road = curriculum(basePlan.leaks, course, date);
+  const groups = useMemo(() => patterns(full), [full]);
+  const signature = planKey(full);
   const plan =
-    saved?.date === date && saved.plan
+    saved?.date === date &&
+    saved.plan &&
+    saved.signature === signature &&
+    saved.keys.length === full.length
       ? saved.plan
-      : schedule(features(full, settings, date, saved?.memory));
+      : schedule({ ...input, priority: road.priority });
+  const [page, set] = state(dashboard ? 0 : 1);
+  const [assessment, assess] = state(null);
+  function test(list, subject) {
+    train({ list, subject, assessment: true });
+    window.scrollTo(0, 0);
+  }
+  function finishTest(clean) {
+    const score = {
+      date,
+      subject: session.subject,
+      clean,
+      count: session.list.length,
+    };
+    const next = { ...course, results: [...road.results, score] };
+    // Keep today's checklist stable. Apply the new emphasis at the next rollover.
+    save({ ...saved, course: next, date, done, signature, plan });
+    assess({ ...score, next: curriculum(basePlan.leaks, next, date).priority });
+    train(null);
+    window.scrollTo(0, 0);
+  }
+  if (assessment)
+    return (
+      <main className="rp guided">
+        <div className="steps growthPanel">
+          <small>
+            WEEK {road.index}　 /　 {assessment.subject}
+          </small>
+          <h1>
+            {assessment.clean} / {assessment.count} clean
+          </h1>
+          <p>
+            {assessment.clean / assessment.count >= 0.8
+              ? "You met the target."
+              : "Practice the positions you needed help with."}{" "}
+            {assessment.next
+              ? "Tomorrow’s plan will prioritize " +
+                assessment.next.toLowerCase() +
+                "."
+              : "You finished the four-week program."}
+          </p>
+          <button className="gold" onClick={() => assess(null)}>
+            Back to training
+          </button>
+        </div>
+      </main>
+    );
   const tasks = plan.groups
     .map((g) => ({
       ...g,
@@ -334,6 +417,8 @@ export function PlayerReport({
     };
     save({
       ...saved,
+      signature,
+      course,
       plan,
       date,
       done: [...done, id],
@@ -354,7 +439,7 @@ export function PlayerReport({
   if (session)
     return (
       <Practice
-        {...{ session, Board, opt, mark, done, open }}
+        {...{ session, Board, opt, mark, done, open, finishTest }}
         close={() => train(null)}
       />
     );
@@ -409,6 +494,40 @@ export function PlayerReport({
     view,
     date,
   };
+  if (dashboard && !full.length) return children;
+  if (dashboard || mode === "DNA") {
+    const content = (
+      <>
+        <Growth
+          page={page}
+          set={set}
+          {...planProps}
+          {...{
+            Board,
+            road,
+            test,
+            groups,
+            showCoach,
+            showReport,
+            dashboard,
+            open,
+            reportError: error,
+          }}
+          restart={() =>
+            save({
+              ...saved,
+              course: { start: date, results: [] },
+              lastCourse: course,
+            })
+          }
+        />
+        {!dashboard && (
+          <button onClick={() => view("Report")}>Back to report</button>
+        )}
+      </>
+    );
+    return dashboard ? content : <main className="growthMain">{content}</main>;
+  }
   if (studio)
     return (
       <SuperCoach
@@ -446,6 +565,7 @@ export function PlayerReport({
         </div>
         {saved && !editing ? (
           <div className="rpSwitch">
+            <button onClick={() => view("DNA")}>Player DNA</button>
             <button onClick={showCoach}>
               <Crown /> Super Coach
             </button>
@@ -1738,12 +1858,29 @@ function Insight({ rows, tab, all, start, Board, opt }) {
     </>
   );
 }
-function Practice({ session, Board, opt, close, mark, done, open }) {
+function Practice({
+  session,
+  Board,
+  opt,
+  close,
+  mark,
+  done,
+  open,
+  finishTest,
+}) {
+  const exam = session.assessment;
+  const correct = useRef(new Set());
+  function credit(t, clean) {
+    if (exam) {
+      if (clean) correct.current.add(idx);
+    } else mark(t, clean);
+  }
+
   const { list, subject } = session;
   const [idx, choose] = state(
     Math.max(
       0,
-      list.findIndex((t) => !done.includes(practiceKey(t))),
+      exam ? 0 : list.findIndex((t) => !done.includes(practiceKey(t))),
     ),
   );
   const helped = useRef(new Set());
@@ -1793,7 +1930,7 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
       if (sound) {
         accept(attempted);
         solve(true);
-        mark(t, !assisted);
+        credit(t, !assisted);
         celebrate(position.current, opt);
         say(
           attempted.san +
@@ -1833,10 +1970,12 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
     celebrate(position.current, opt);
     solve(true);
     seek(1);
-    mark(t, !assisted);
+    credit(t, !assisted);
     say(
       assisted
-        ? "Solved with help. Review again tomorrow."
+        ? exam
+          ? "Solved with help."
+          : "Solved with help. Review again tomorrow."
         : "Correct! You found the line.",
     );
   }
@@ -1854,9 +1993,9 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
             ← Back
           </button>
           <b>
-            {subject} · {idx + 1} / {list.length}
+            {exam ? "Assessment" : subject} · {idx + 1} / {list.length}
           </b>
-          <button onClick={() => open(g, t.i)}>Full game</button>
+          {!exam && <button onClick={() => open(g, t.i)}>Full game</button>}
         </div>
         <div className="position" ref={position}>
           <div className="rpRow">
@@ -1876,18 +2015,22 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
         </div>
         <Coach>
           <div role="status">
-            {message || (
-              <>
-                Against {opponent}, you played <b>{t.m.san}</b> on move{" "}
-                {Math.floor(t.i / 2) + 1}.{" "}
-                {t.allowed
-                  ? threat(t)
-                  : t.type
-                    ? "Look for a " + t.type.toLowerCase() + "."
-                    : lessons[subject][0] + "."}{" "}
-                {flip ? "Black" : "White"} to move.
-              </>
-            )}
+            {message ||
+              (exam ? (
+                (flip ? "Black" : "White") +
+                " to play. Find the best continuation."
+              ) : (
+                <>
+                  Against {opponent}, you played <b>{t.m.san}</b> on move{" "}
+                  {Math.floor(t.i / 2) + 1}.{" "}
+                  {t.allowed
+                    ? threat(t)
+                    : t.type
+                      ? "Look for a " + t.type.toLowerCase() + "."
+                      : lessons[subject][0] + "."}{" "}
+                  {flip ? "Black" : "White"} to move.
+                </>
+              ))}
           </div>
           {!solved && hint > 0 && (
             <p>
@@ -1922,12 +2065,14 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
             >
               {hint ? "Show move" : "Hint"}
             </button>
-            <button
-              disabled={checking}
-              onClick={() => reset((idx + 1) % list.length)}
-            >
-              Skip
-            </button>
+            {!exam && (
+              <button
+                disabled={checking}
+                onClick={() => reset((idx + 1) % list.length)}
+              >
+                Skip
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -1968,9 +2113,19 @@ function Practice({ session, Board, opt, close, mark, done, open }) {
             </div>
             <button
               className="gold big"
-              onClick={() => (idx + 1 < list.length ? reset(idx + 1) : close())}
+              onClick={() =>
+                idx + 1 < list.length
+                  ? reset(idx + 1)
+                  : exam
+                    ? finishTest(correct.current.size)
+                    : close()
+              }
             >
-              {idx + 1 < list.length ? "Next position" : "Finish practice"}{" "}
+              {idx + 1 < list.length
+                ? "Next position"
+                : exam
+                  ? "See results"
+                  : "Finish practice"}{" "}
               <ArrowRight />
             </button>
           </>

@@ -1,9 +1,11 @@
+import { critical, evidence, structure } from "./development.js";
 import { cue } from "./feedback.js";
 import { PlayerReport } from "./PlayerReport.jsx";
 
 import { providers, recent, mergeHistory } from "./history.js";
 import { Art } from "./art";
 import {
+  ranked,
   acceptable,
   describeLine,
   accuracy,
@@ -1180,10 +1182,12 @@ function App() {
     async function scan() {
       let out = [...data];
       for (const f of fen.slice(out.length)) {
-        const [row] = await w.run(
-          f,
-          1,
-          deep ? "depth 20 movetime 1800" : "depth 15 movetime 220",
+        const row = ranked(
+          await w.run(
+            f,
+            3,
+            deep ? "depth 20 movetime 1800" : "depth 15 movetime 320",
+          ),
         );
         if (cancel) return;
         if (!row) {
@@ -1487,6 +1491,7 @@ function App() {
     go(0, "Report");
     M("");
   }
+  const moments = done ? critical(moves, result, scope) : [];
   const report = (
     <>
       <div className="scroll report">
@@ -1531,6 +1536,40 @@ function App() {
           )}
         </div>
         {graph}
+        {moments.length > 0 && (
+          <section className="turning">
+            <header>
+              <b>Critical decisions</b>
+              <small>Win chance lost</small>
+            </header>
+            {moments.map((i) => (
+              <button key={i} onClick={() => go(i + 1)}>
+                <Badge n={result[i].grade} />
+                <span>
+                  <strong>
+                    {Math.floor(i / 2) + 1}
+                    {moves[i].color === "w" ? "." : "…"} {moves[i].san}
+                  </strong>{" "}
+                  · {names[result[i].grade]}
+                  <small>
+                    {result[i].missedMate
+                      ? "Missed a forced mate. "
+                      : structure(moves[i])
+                        ? structure(moves[i]) + ". "
+                        : ""}
+                    {evidence(moves[i], data[i + 1])}
+                  </small>
+                </span>
+                <b>−{result[i].loss.toFixed(1)} pp</b>
+                <ChevronRight />
+              </button>
+            ))}
+            <p>Play an alternative on the board to explore the reply.</p>
+            <button className="gold" onClick={() => go(moments[0])}>
+              What if I played… <ArrowRight />
+            </button>
+          </section>
+        )}
         <div className="triple">
           <b>{h.White}</b>
           <small></small>
@@ -1735,6 +1774,14 @@ function App() {
             <code>{fmt(r)}</code>
           </header>
           <div>
+            {n === 1 &&
+              result[pos - 1]?.gap >= 12 &&
+              "The next engine choice gives up " +
+                result[pos - 1].gap.toFixed(1) +
+                " points of winning chances. "}
+            {n === 8 &&
+              result[pos - 1]?.missedMate &&
+              "A forced mate was available. "}
             {n < 6 && message.includes(" forks the ") ? (
               <>
                 {message.split(" forks the ")[0]}{" "}
@@ -2003,59 +2050,89 @@ function App() {
                   <button onClick={() => location.reload()}>Retry</button>
                 </p>
               )}
-              <Recent games={games} open={open} Page={Page} />
-              <section className="hero">
-                <div>
-                  <small className="homeKicker">
-                    TEMPO　 /　 TRAINING STUDIO
-                  </small>
-                  <h1>
-                    Get better in
-                    <br />
-                    <mark>15 minutes</mark> a day.
-                  </h1>
-                  <button className="gold" onClick={focusImport}>
-                    <ChessKnight />
-                    Review games <ArrowRight />
-                  </button>
-                </div>
-                <div className="deck">
-                  <span className="drifter" aria-hidden="true">
-                    <ChessPawn />
-                  </span>
-                  <section aria-hidden="true">
-                    <header>Blunder fix</header>
-                    <Board fen={knightMove.before} opt={opt} small />
-                  </section>
-                  <button
-                    aria-label="Choose a game to review"
-                    onClick={focusImport}
-                  >
-                    <header>
-                      <Target />
-                      Game review <Check />
-                    </header>
-                    <Board
-                      fen={knightMove.after}
-                      opt={opt}
-                      move={knightMove}
-                      small
-                    />
-                  </button>
-                  <div className="dayCount" title="Day streak">
-                    <Flame />
-                    {reviewStreak(days)}
+              <PlayerReport
+                dashboard
+                showReport={() => {
+                  RequestReport(null);
+                  Page("Progress");
+                }}
+                showCoach={() => Page("Super Coach")}
+                {...{
+                  games,
+                  store,
+                  open,
+                  cloud,
+                  handles,
+                  scoped,
+                  remember,
+                  notify,
+                  book,
+                  Board,
+                  opt,
+                }}
+              >
+                <section className="hero">
+                  <div>
+                    <small className="homeKicker">
+                      TEMPO　 /　 YOUR TRAINING ROOM
+                    </small>
+                    <h1>
+                      Your games. <br />
+                      <mark>Your next lesson.</mark>
+                    </h1>
+                    <button
+                      className="gold"
+                      onClick={() => {
+                        RequestReport(null);
+                        Page("Progress");
+                      }}
+                    >
+                      <ChessKnight />
+                      Build my report <ArrowRight />
+                    </button>
                   </div>
-                </div>
-              </section>
-              <button className="homeCoach" onClick={() => Page("Super Coach")}>
-                <Crown />
-                <span>
-                  <b>Super Coach</b>
-                  <small>Daily plan · Blunder Shield · Sparring</small>
-                </span>
-                <ArrowRight />
-              </button>
+                  <div className="deck">
+                    <span className="drifter" aria-hidden="true">
+                      <ChessPawn />
+                    </span>
+                    <section aria-hidden="true">
+                      <header>Blunder fix</header>
+                      <Board fen={knightMove.before} opt={opt} small />
+                    </section>
+                    <button
+                      aria-label="Choose a game to review"
+                      onClick={focusImport}
+                    >
+                      <header>
+                        <Target />
+                        Game review <Check />
+                      </header>
+                      <Board
+                        fen={knightMove.after}
+                        opt={opt}
+                        move={knightMove}
+                        small
+                      />
+                    </button>
+                    <div className="dayCount" title="Day streak">
+                      <Flame />
+                      {reviewStreak(days)}
+                    </div>
+                  </div>
+                </section>
+                <button
+                  className="homeCoach"
+                  onClick={() => Page("Super Coach")}
+                >
+                  <Crown />
+                  <span>
+                    <b>Super Coach</b>
+                    <small>Daily plan · Blunder Shield · Sparring</small>
+                  </span>
+                  <ArrowRight />
+                </button>
+              </PlayerReport>
+              <Recent games={games} open={open} Page={Page} />
               <Importer
                 home
                 launch={(source, user) => {

@@ -19,7 +19,7 @@ This build is for private testing. Before public registration, add recovery and 
 ## How to interpret the report
 
 - The report selects up to 20 completed standard games, newest first. Chess.com archives are searched across months. Lichess requests up to 100 recent standard games. Both providers may limit public requests.
-- Stockfish 19 Lite scans positions at depth 12 or 70 ms. For swings above 8 winning-chance points it revisits both positions at depth 15 or 220 ms. Normal single-game review uses depth 15 or 220 ms. Deep review uses depth 20 or 1.8 seconds. Engine estimates can change with search time.
+- Stockfish 19 Lite scans positions at depth 12 or 70 ms. For swings above 8 winning-chance points it revisits both positions at depth 15 or 300 ms. Normal single-game review uses depth 15 or 320 ms. Both compare up to three engine lines. Deep review uses depth 20 or 1.8 seconds. Engine estimates can change with search time.
 - Estimated Elo compares each side’s accuracy against the players’ average rating for games of 16 or more plies. It is an informal estimate. No peer rankings are inferred. The chart runs from oldest to newest and skips missing values.
 - Safe moves exclude blunders over 19 winning-chance points. Tactical counts use recognizable motifs in the top engine line, including forks, pins, promotion, loose pieces, favorable captures and short mates. A missed or allowed tactic needs a loss of at least 3 points. Motif detection is heuristic and may miss alternatives. Conversion measures wins among games reaching +2.5 on the player's turn. Clock pressure uses the previous recorded clock at or below 10% of base time, capped at 60 seconds. Opening accuracy uses the opening book and phase boundary. A dash means insufficient data.
 - The plan uses a 10, 20 or 35 minute budget, including two minutes for a lesson. Unassisted solves return after 3, 7, 14 and 28 days. Assisted solves return the next day if the position remains in the sample. Puzzles ask for the stored engine choice. An alternative may also be sound.
@@ -40,3 +40,11 @@ Run `node regression.mjs`, `node report-test.mjs`, and `node render-test.mjs`. F
 Open #supercoach. Report and studio share the same player, training schedule, scoring rules and daily completions. Additional practice modes have their own scores. A Woodpecker set stays fixed until reset, with the last result, clean best and level saved between rounds. A timed round starts over if interrupted. Progress compares two consecutive equal samples of up to 20 finished analyzed games each at one speed. The two samples are descriptive and cannot establish that training caused a change.
 
 Sparring styles prefer specific moves among five Stockfish candidates within 90 centipawns of its top score. Rival uses the top line. These are heuristics without human rating calibration. Alternative drill moves use a five-line check at up to depth 13 and 1 second, with a 25 centipawn tolerance. Guided notes are deterministic. No language model, payment service or chat subscription is used.
+
+## Training progress
+
+Build a report and return Home for Today, Player DNA, Mistake patterns and Roadmap. Player DNA shows seven decision metrics on a 0–100 scale. The radar compares overlapping samples. Each metric needs at least eight decisions for a previous-report comparison. Patterns rank by total winning-chance loss capped at 35 points per decision. The labels describe the position and available replies. They cannot establish why a player made a mistake.
+
+Each of four self-paced weeks ends with up to five distinct positions from that player's games. Unseen positions come first. Hints and incorrect attempts make a solve assisted. An 80% clean score moves the focus to another available topic. Otherwise it repeats if still present. The next day's scheduler doubles the focus weight while keeping spaced reviews first. Small assessments are practice feedback, not evidence of a rating change.
+
+Run `node development-test.mjs` for training metrics, checkpoints, review priorities and same-depth engine comparisons.

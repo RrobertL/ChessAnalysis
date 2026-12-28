@@ -9,7 +9,14 @@ globalThis.window = {
   ),
 };
 globalThis.location = { hash: "" };
-for (const file of ["PlayerReport", "details", "art", "supercoach", "main"]) {
+for (const file of [
+  "Growth",
+  "PlayerReport",
+  "details",
+  "art",
+  "supercoach",
+  "main",
+]) {
   let src = read(file + ".jsx", "utf8")
     .replace(
       "shared.start =",
@@ -22,6 +29,7 @@ for (const file of ["PlayerReport", "details", "art", "supercoach", "main"]) {
       "state(globalThis.page || (location.hash==='#supercoach'?'Super Coach':initialPage))",
     )
     .replace('[modal, M] = state("")', "[modal, M] = state(globalThis.modal)")
+    .replace('from "./Growth.jsx"', 'from "./.Growth.mjs"')
     .replace('from "./PlayerReport.jsx"', 'from "./.PlayerReport.mjs"')
     .replace('import "./report.css";', "")
     .replace('from "./supercoach.jsx"', 'from "./.supercoach.mjs"')

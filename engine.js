@@ -168,6 +168,18 @@ export function sacrificeCost(move) {
   if (!board.isAttacked(move.to, board.turn())) return 0;
   return Math.max(0, exchangeGain(board, move.to, new Map()) - taken);
 }
+// Compare candidate moves at the same depth. Keep just enough evidence for a
+// second-best gap and for recognizing sound alternatives in a saved game.
+export function ranked(rows) {
+  const first = rows[0];
+  if (!first || first.d < 9) return first;
+  const rivals = rows.slice(1).filter((r) => r?.d === first.d && r.pv?.length);
+  if (!rivals.length) return first;
+  return {
+    ...first,
+    rivals: rivals.map(({ score, mate, pv }) => ({ score, mate, lan: pv[0] })),
+  };
+}
 const evaluations = new WeakMap();
 export function grades(g, data, book) {
   let opening = "",
@@ -182,6 +194,23 @@ export function grades(g, data, book) {
     if (!a || !b) return {};
     let loss = Math.max(0, side * (win(a.score) - win(b.score))),
       best = m.lan === a.pv[0];
+    const runner = a.rivals?.[0],
+      played = a.rivals?.find((r) => r.lan === m.lan);
+    if (
+      played &&
+      !a.mate &&
+      !b.mate &&
+      !played.mate &&
+      side * (a.score - played.score) <= 25 &&
+      loss < 9
+    )
+      loss = Math.min(
+        loss,
+        Math.max(0, side * (win(a.score) - win(played.score))),
+      );
+    const gap = runner ? side * (win(a.score) - win(runner.score)) : null;
+    const missedMate =
+      a.mate * side > 0 && Math.abs(a.mate) <= 5 && !(b.mate * side > 0);
     // A different forced win is still a win, even when the mate takes longer.
     if (best || (a.mate * side > 0 && b.mate * side > 0)) loss = 0;
     let cached = evaluations.get(b);
@@ -194,6 +223,7 @@ export function grades(g, data, book) {
       !forced &&
       !theory &&
       side * b.score > 0 &&
+      (side * a.score < 600 || a.mate * side > 0 || (gap ?? 0) > 10) &&
       m.piece !== "p" &&
       !m.san.endsWith("#") &&
       sacrificeCost(m) > 0;
@@ -201,33 +231,42 @@ export function grades(g, data, book) {
       ? 2
       : loss > 19
         ? 9
-        : loss > 9 ||
-            (loss > 2.5 &&
-              m.captured &&
-              side * a.score >= -100 &&
-              side * b.score < -100)
-          ? 7
-          : loss > 5 && a.score * side > 180
-            ? 8
-            : loss > 2.9
-              ? 6
-              : sac
-                ? 0
-                : theory
-                  ? 5
-                  : best &&
-                      !forced &&
-                      ((a.mate * side > 0 && Math.abs(a.mate) <= 4) ||
-                        (i > 0 && resultSwing(data, i, side)))
-                    ? 1
-                    : best
-                      ? 2
-                      : loss < 1
-                        ? 3
-                        : 4;
+        : !forced && !best && missedMate && loss >= 3
+          ? 8
+          : loss > 9 ||
+              (loss > 2.5 &&
+                m.captured &&
+                side * a.score >= -100 &&
+                side * b.score < -100)
+            ? 7
+            : loss > 5 && a.score * side > 180
+              ? 8
+              : loss > 2.9
+                ? 6
+                : sac
+                  ? 0
+                  : theory
+                    ? 5
+                    : best &&
+                        !forced &&
+                        ((gap != null && gap >= 12 && side * a.score >= -100) ||
+                          (gap == null &&
+                            a.mate * side > 0 &&
+                            Math.abs(a.mate) <= 4) ||
+                          ((gap == null || gap >= 5) &&
+                            i > 0 &&
+                            resultSwing(data, i, side)))
+                      ? 1
+                      : best
+                        ? 2
+                        : loss < 1
+                          ? 3
+                          : 4;
     const item = {
       grade,
       forced,
+      gap,
+      missedMate: !!missedMate && !best && !forced,
       acc: Math.max(
         0,
         Math.min(100, 103.1668 * Math.exp(-loss * 0.04354) - 3.1668),
