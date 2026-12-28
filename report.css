@@ -13,7 +13,7 @@
 .rp h1,
 .rp h2,
 .rp h3,
-.rp b,
+.rp b:where(:not(.sq > b)),
 .rp button:not(.gold),
 .rp strong,
 .rp select,
@@ -897,7 +897,7 @@
 .position .rpRow {
   margin-bottom: 12px;
 }
-.position b {
+.position > .rpRow > b {
   font-size: 14px;
   max-width: 49%;
   overflow: hidden;
@@ -908,7 +908,7 @@
   padding: 5px 9px;
   border-radius: 8px;
 }
-.rp .position b:first-child {
+.rp .position > .rpRow > b:first-child {
   background: #eee;
   color: #222;
 }
