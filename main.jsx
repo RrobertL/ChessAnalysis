@@ -287,15 +287,108 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
     .flat()
     .map((p, i) => ({ p, s: "abcdefgh"[i % 8] + (8 - Math.floor(i / 8)) }));
   if (flip) squares.reverse();
+  const drag = useRef(null),
+    suppressClick = useRef(false),
+    dropped = useRef(null);
+  function clearDrag() {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    d.over?.removeAttribute("data-hover");
+    d.node.removeAttribute("data-dragging");
+    d.node.style.removeProperty("--dx");
+    d.node.style.removeProperty("--dy");
+    if (d.node.hasPointerCapture(d.id)) d.node.releasePointerCapture(d.id);
+  }
+  effect(() => {
+    function cancel() {
+      if (drag.current?.moving) S("");
+      clearDrag();
+    }
+    window.addEventListener("blur", cancel);
+    return () => {
+      window.removeEventListener("blur", cancel);
+      clearDrag();
+    };
+  }, [fen, flip, !!play]);
+  function pressPiece(e, s) {
+    if (!e.isPrimary || e.button !== 0 || drag.current) return;
+    suppressClick.current = false;
+    dropped.current = null;
+    if (!play || promotion || c.get(s)?.color !== c.turn()) return;
+    const node = e.currentTarget;
+    node.setPointerCapture(e.pointerId);
+    drag.current = { id: e.pointerId, node, s, x: e.clientX, y: e.clientY };
+  }
+  function slidePiece(e) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.moving) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
+      d.moving = true;
+      suppressClick.current = true;
+      S(d.s);
+      Marks([]);
+      d.node.setAttribute("data-dragging", "");
+    }
+    const box = d.node.getBoundingClientRect();
+    d.node.style.setProperty(
+      "--dx",
+      e.clientX - box.left - box.width / 2 + "px",
+    );
+    d.node.style.setProperty(
+      "--dy",
+      e.clientY - box.top - box.height / 2 + "px",
+    );
+    const over = dropSquare(e, d);
+    if (over !== d.over) {
+      d.over?.removeAttribute("data-hover");
+      d.over = over;
+      over?.setAttribute("data-hover", "");
+    }
+  }
+  function dropSquare(e, d) {
+    const target = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest("[data-square]");
+    return target?.parentElement === d.node.parentElement ? target : null;
+  }
+  function releasePiece(e) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const square =
+      d.moving && e.type === "pointerup" && dropSquare(e, d)?.dataset.square;
+    clearDrag();
+    if (!d.moving) {
+      // Handle a tap on release, even if the browser delays the synthetic click.
+      if (e.type === "pointerup") {
+        click(d.s);
+        suppressClick.current = true;
+      }
+      return;
+    }
+    S("");
+    if (square && play) {
+      const m = c
+        .moves({ square: d.s, verbose: true })
+        .find((m) => m.to === square);
+      if (m) {
+        dropped.current = m.after;
+        commit(m);
+      }
+    }
+  }
+  function commit(m) {
+    if (m.promotion) P(m);
+    else play(m.lan);
+    S("");
+  }
   function click(s) {
-    if (!play) return;
+    if (!play || suppressClick.current) return;
     Marks([]);
     let m = legal.find((x) => x.to === s);
-    if (m) {
-      if (m.promotion) P(m);
-      else play(m.lan);
-      S("");
-    } else S(sel !== s && c.get(s)?.color === c.turn() ? s : "");
+    if (m) commit(m);
+    else S(sel !== s && c.get(s)?.color === c.turn() ? s : "");
   }
   function xy(s) {
     let i = squares.findIndex((x) => x.s === s);
@@ -333,11 +426,12 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
             }}
             onMouseUp={(e) => mark(e, s)}
             onClick={() => click(s)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              click(s);
-            }}
+            data-movable={(play && p?.color === c.turn()) || undefined}
+            onPointerDown={(e) => pressPiece(e, s)}
+            onPointerMove={slidePiece}
+            onPointerUp={releasePiece}
+            onPointerCancel={releasePiece}
+            onLostPointerCapture={releasePiece}
           >
             {active && (
               <span
@@ -358,8 +452,7 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
             {p && (
               <img
                 key={dest ? fen : s}
-                draggable={!!play}
-                onDragStart={() => S(s)}
+                draggable={false}
                 alt={p.color + p.type}
                 src={imageSrc(
                   "/" +
@@ -370,7 +463,7 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
                     ".svg",
                 )}
                 style={
-                  dest && opt.animate && !small
+                  dest && opt.animate && !small && dropped.current !== fen
                     ? {
                         "--x": x - a + "%",
                         "--y": y - b + "%",
