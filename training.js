@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import { acceptable, worker } from "./engine.js";
+import { checkMove } from "./moveFeedback.js";
 import { mean } from "./report.js";
 
 export function skillScores(rows) {
@@ -58,11 +58,6 @@ export function pickReply(rows, fen, style) {
   };
   return usable.sort((a, b) => score(b) - score(a))[0];
 }
-export async function verifyMove(fen, uci, w = worker()) {
-  try {
-    const rows = await w.run(fen, 5, "depth 13 movetime 1000");
-    return acceptable(rows.filter(Boolean), uci, new Chess(fen).turn());
-  } finally {
-    w.stop();
-  }
+export async function verifyMove(fen, uci, w) {
+  return (await checkMove(new Chess(fen).move(uci), w)).ok;
 }

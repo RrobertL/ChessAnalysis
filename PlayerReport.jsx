@@ -2,7 +2,8 @@ import { planKey } from "./development.js";
 import { Growth } from "./Growth.jsx";
 import { curriculum, patterns, snapshot } from "./development.js";
 import { SuperCoach } from "./supercoach.jsx";
-import { skillScores, verifyMove } from "./training.js";
+import { checkMove } from "./moveFeedback.js";
+import { skillScores } from "./training.js";
 import { celebrate } from "./feedback.js";
 import { Chess } from "chess.js";
 import React, { useState as state, useMemo, useEffect, useRef } from "react";
@@ -1923,36 +1924,20 @@ function Practice({
     if (attempted.lan !== target.lan) {
       check(true);
       say("Checking your move with Stockfish…");
-      const sound =
-        attempted.san.endsWith("#") ||
-        (await verifyMove(target.before, u).catch(() => false));
+      const result = await checkMove(attempted);
       check(false);
-      if (sound) {
+      if (result.ok === null) return say(result.message);
+      if (result.ok) {
         accept(attempted);
         solve(true);
         credit(t, !assisted);
         celebrate(position.current, opt);
-        say(
-          attempted.san +
-            " also works. Compare your idea with the original line.",
-        );
+        say(result.message);
         return;
       }
       helped.current.add(idx);
       assist(true);
-      if (ply === 0 && u === t.m.lan && t.reply)
-        say(
-          "That repeats your game. After " +
-            t.reply.san +
-            ", " +
-            responseNote(t.reply) +
-            " Try another idea.",
-        );
-      else
-        say(
-          "I couldn’t confirm that alternative. " +
-            alternative(attempted, target),
-        );
+      say(result.message + " Try another move.");
       return;
     }
     if (sequence[ply + 2] && !attempted.san.endsWith("#")) {
@@ -2008,7 +1993,7 @@ function Practice({
           <Board
             key={idx + "-" + ply}
             {...{ opt, fen, flip }}
-            play={solved ? undefined : play}
+            play={solved || checking ? undefined : play}
             move={accepted || (solved ? current : sequence[ply - 1])}
             arrows={!solved && hint === 2 ? [[target.lan, "#23bf8d"]] : []}
           />
@@ -2047,7 +2032,7 @@ function Practice({
                 {t.reply && responseNote(t.reply)}
               </p>
               <p className="right">
-                Stockfish prefers {t.best.san}. {explain(t.best)}{" "}
+                Original line · {t.best.san}. {explain(t.best)}{" "}
                 {lessons[subject][1]}
               </p>
             </>
@@ -2223,33 +2208,4 @@ function threat(t) {
   if (t.allowed === "Loose piece" || t.allowed === "Favorable capture")
     return "Which of your pieces would be exposed after that move?";
   return "Watch for a " + t.allowed.toLowerCase() + ".";
-}
-function alternative(m, target) {
-  const reply = new Chess(m.after)
-    .moves({ verbose: true })
-    .find((x) => x.san.endsWith("#") || (x.captured && x.to === m.to));
-  if (reply)
-    return (
-      "After " +
-      m.san +
-      ", check " +
-      reply.san +
-      ". " +
-      responseNote(reply) +
-      " Compare another move."
-    );
-  if (target.san.includes("+"))
-    return "Try a check first. Which reply would it force?";
-  if (target.captured)
-    return (
-      "Compare " + m.san + " with a capture. Which target can you take safely?"
-    );
-  return (
-    m.san +
-    " is a different line. Try moving the " +
-    pieces[target.piece] +
-    " from " +
-    target.from +
-    " to find the engine continuation."
-  );
 }

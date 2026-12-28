@@ -1,3 +1,4 @@
+import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import { critical, evidence, structure } from "./development.js";
 import { cue } from "./feedback.js";
 import { PlayerReport } from "./PlayerReport.jsx";
@@ -6,7 +7,6 @@ import { providers, recent, mergeHistory } from "./history.js";
 import { Art } from "./art";
 import {
   ranked,
-  acceptable,
   describeLine,
   accuracy,
   performance as estimatePerformance,
@@ -918,6 +918,9 @@ function App() {
           ? { score: new Chess(current).turn() === "w" ? -2000 : 2000 }
           : null)
       : r || live;
+  const variationFeedback = useMoveFeedback(
+    practice == null && branch?.title === "Variation" ? move : null,
+  );
   let quality =
     opt.preset === "Common"
       ? names
@@ -1075,49 +1078,27 @@ function App() {
     if (practice != null) {
       if (branch) return;
       cancelCheck();
-      let correct = u === r.pv[0];
-      if (!correct) {
-        let candidate = line(current, [u])[0];
+      let verdict = "Correct!";
+      if (u !== r.pv[0]) {
+        const candidate = line(current, [u])[0];
         if (!candidate) return;
-        if (candidate.san.endsWith("#")) correct = true;
-        else if (moves[pos]?.lan !== u) {
-          let check;
-          try {
-            check = worker();
-          } catch {
-            return Msg(
-              "Stockfish is unavailable. Try the hint or show the solution.",
-            );
-          }
-          pending.current = check;
-          Msg("Checking " + candidate.san + "…");
-          const rows = await check.run(current, 3, "depth 16 movetime 1200");
-          if (pending.current !== check) return;
-          cancelCheck();
-          if (!rows.length)
-            return Msg("Stockfish could not check that move. Try again.");
-          correct = acceptable(rows, u, moves[pos].color);
+        let check;
+        try {
+          check = worker();
+        } catch {
+          return Msg("Stockfish is unavailable. Try again.");
         }
-        if (!correct) {
-          const reply = line(
-            candidate.after,
-            data[pos + 1]?.pv && moves[pos]?.lan === u
-              ? data[pos + 1].pv.slice(0, 1)
-              : [],
-          )[0];
-          return Msg(
-            candidate.san +
-              (reply ? " allows " + reply.san + "." : " isn’t the solution.") +
-              " Try again.",
-          );
-        }
+        pending.current = check;
+        Msg("Checking " + candidate.san + "…");
+        const result = await checkMove(candidate, check);
+        if (pending.current !== check) return;
+        pending.current = null;
+        if (result.ok === null) return Msg(result.message);
+        if (!result.ok) return Msg(result.message + " Try another move.");
+        verdict = result.message;
       }
       markAttempt("✓");
-      Msg(
-        u === r.pv[0]
-          ? "Correct!"
-          : "Strong alternative. Stockfish accepts this move.",
-      );
+      Msg(verdict);
     }
     if (!branch && moves[pos]?.lan === u && practice == null)
       return go(pos + 1);
@@ -1702,7 +1683,8 @@ function App() {
             <code>{fmt(score)}</code>
           </header>
           <div>
-            {describeLine(move) ||
+            {variationFeedback ||
+              describeLine(move) ||
               explain(move) ||
               (move
                 ? "Follow the continuation below."
@@ -1791,6 +1773,9 @@ function App() {
             ) : (
               message
             )}
+            {better &&
+              (n === 3 || n === 4) &&
+              " Stockfish prefers " + better + ". " + explain(alternative)}
             {n === 0 &&
               message.endsWith("for ") &&
               (r?.mate ? (
@@ -2305,7 +2290,17 @@ function App() {
                   <div className="coach">
                     <header>
                       <span>
-                        <Badge n={branch ? 2 : result[pos].grade} />{" "}
+                        <Badge
+                          n={
+                            branch
+                              ? move?.lan !== r?.pv[0] &&
+                                branch.title === "Variation" &&
+                                !move?.san.endsWith("#")
+                                ? 4
+                                : 2
+                              : result[pos].grade
+                          }
+                        />{" "}
                         <b>{branch ? move?.san : moves[pos].san}</b>{" "}
                         {branch
                           ? "is a solution"
@@ -2315,7 +2310,7 @@ function App() {
                         {practice + 1} / {errors.length}
                       </small>
                     </header>
-                    <p>
+                    <p role="status">
                       {feedback ||
                         "Find the best move for " +
                           (moves[pos].color === "w" ? "White" : "Black") +

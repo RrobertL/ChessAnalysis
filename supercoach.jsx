@@ -1,3 +1,4 @@
+import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import React, { useState, useMemo, useEffect } from "react";
 import { Chess } from "chess.js";
 import {
@@ -42,13 +43,7 @@ import {
   MoveRight,
 } from "lucide-react";
 import { keyOf, lessons, summarize, sideOf, pace } from "./report.js";
-import {
-  labels,
-  skillScores,
-  pickReply,
-  verifyMove,
-  nextCycle,
-} from "./training.js";
+import { labels, skillScores, pickReply, nextCycle } from "./training.js";
 import { practiceKey } from "./coaching.js";
 import { celebrate } from "./feedback.js";
 const modes = [
@@ -376,33 +371,27 @@ function Drill({ mode, Board, opt, cycle, persist, list, spar }) {
   async function play(u) {
     if (solved || busy) return;
     const m = new Chess(d.fen).move(u);
-    let ok = u === d.answer || m.san.endsWith("#");
-    if (!ok && !shield) {
+    let message = "Correct. " + d.reason;
+    if (u !== d.answer) {
       wait(true);
       say("Checking your idea…");
-      ok = await verifyMove(d.fen, u).catch(() => false);
+      const result = await checkMove(m);
       wait(false);
-    }
-    if (!ok) {
-      miss(true);
-      say(
-        shield
-          ? m.san +
-              (d.reply
-                ? " allows " + d.reply + ". "
-                : " misses the stronger continuation. ") +
-              "Compare the other move."
-          : "Try again. Check the opponent’s strongest reply.",
-      );
-      return;
-    }
+      if (result.ok === null) return say(result.message);
+      if (!result.ok) {
+        miss(true);
+        say(
+          result.message +
+            (shield ? " Compare the other move." : " Try another move."),
+        );
+        return;
+      }
+      message = result.message;
+    } else if (shield && d.reply)
+      message += " The other choice allows " + d.reply + ".";
     solve(m);
     celebrate(ref.current, opt);
-    say(
-      (u === d.answer ? "Correct. " : "Another sound move. ") +
-        (u === d.answer ? d.reason : explain(m)) +
-        (shield && d.reply ? " The other choice allows " + d.reply + "." : ""),
-    );
+    say(message);
     const total = clean + Number(!wrong);
     score(total);
     if (wood && i === list.length - 1) {
@@ -426,6 +415,7 @@ function Drill({ mode, Board, opt, cycle, persist, list, spar }) {
           Find the best move in each position. Solve every position on your
           first try and beat your best total time to advance.
         </p>
+        {end && <p role="status">{msg}</p>}
         {cycle?.last && (
           <p>
             Last round · {cycle.last.clean}/{cycle.last.count} clean ·{" "}
@@ -490,7 +480,7 @@ function Drill({ mode, Board, opt, cycle, persist, list, spar }) {
         </p>
         {shield &&
           choices.map((u) => (
-            <button key={u} disabled={!!solved} onClick={() => play(u)}>
+            <button key={u} disabled={!!solved || busy} onClick={() => play(u)}>
               {new Chess(d.fen).move(u).san}
             </button>
           ))}
@@ -786,6 +776,7 @@ function Spar({ base, side, Board, opt, restart }) {
   const fen = game.fen(),
     over = game.isGameOver(),
     mine = game.turn() === side;
+  const feedback = useMoveFeedback(history.findLast((m) => m.color === side));
   useEffect(() => {
     if (over || mine) return;
     let w,
@@ -838,6 +829,7 @@ function Spar({ base, side, Board, opt, restart }) {
                 ? "Your move"
                 : "Stockfish is thinking…"}
         </h2>
+        {feedback && <p role="status">{feedback}</p>}
         <select
           aria-label="Playing style"
           value={style}
