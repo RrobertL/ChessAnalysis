@@ -34,7 +34,9 @@ const offline = () =>
     503,
   );
 export function mailReady() {
-  return !!(process.env.RESEND_API_KEY && emailOf(process.env.EMAIL_FROM));
+  return !!(
+    process.env.RESEND_API_KEY?.trim() && emailOf(process.env.EMAIL_FROM)
+  );
 }
 async function deliver(email, code, purpose) {
   if (!mailReady()) throw offline();
@@ -46,12 +48,12 @@ async function deliver(email, code, purpose) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + process.env.RESEND_API_KEY,
+      Authorization: "Bearer " + process.env.RESEND_API_KEY.trim(),
       "Content-Type": "application/json",
     },
     signal: AbortSignal.timeout(6500),
     body: JSON.stringify({
-      from: "Chesstempo <" + process.env.EMAIL_FROM + ">",
+      from: "Chesstempo <" + emailOf(process.env.EMAIL_FROM) + ">",
       to: [email],
       subject: "Your Chesstempo verification code",
       text:
@@ -62,7 +64,44 @@ async function deliver(email, code, purpose) {
         " on Chesstempo. This code expires in 10 minutes. Never share it. If you didn’t request it, ignore this message.",
     }),
   });
-  if (!response.ok) throw Error("Email rejected");
+  if (response.ok) return;
+  // Provider error messages can include the account owner's private address.
+  const { status } = response;
+  const detail = await response.json().catch(() => null);
+  const message = typeof detail?.message === "string" ? detail.message : "";
+  const reject = (reason, notice) => {
+    console.warn("Verification delivery", status, reason);
+    throw new AuthError(notice, 503);
+  };
+  if (
+    status === 403 &&
+    /only send testing emails|testing emails to your own|only send emails to your own/i.test(
+      message,
+    )
+  )
+    reject(
+      "test_recipient",
+      "This site uses Resend’s test sender. Only the email address registered with Resend can receive codes until the site owner verifies a sending domain.",
+    );
+  if (status === 401 || /api key|unauthorized/i.test(message))
+    reject(
+      "credentials",
+      "Email delivery is unavailable. The site owner needs to check the Resend API key and its sending permissions.",
+    );
+  if (/domain|sender|from.*address/i.test(message))
+    reject(
+      "sender",
+      "The site owner needs to check the sender address and verify its domain in Resend.",
+    );
+  if (status === 429)
+    reject(
+      "limit",
+      "The email service has reached its sending limit. Try again later.",
+    );
+  reject(
+    "provider",
+    "The email service declined this request. Please try again later.",
+  );
 }
 
 // Both stores enforce create-only writes and compare-and-swap on updates.
@@ -119,7 +158,12 @@ export function emailAuth({ read, write, send = deliver, now = Date.now }) {
       if (allowed)
         try {
           await send(email, code, purpose);
-        } catch {
+        } catch (e) {
+          if (e instanceof AuthError) throw e;
+          console.warn(
+            "Verification delivery",
+            e?.name === "TimeoutError" ? "timeout" : "network",
+          );
           throw new AuthError(
             "Email could not be delivered. Please try again later.",
             503,

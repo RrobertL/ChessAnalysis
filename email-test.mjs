@@ -161,3 +161,25 @@ await api("verify-code", {
 });
 assert.equal((await api("session")).user.uid, "old");
 console.log("Linked email preserves existing account ID");
+
+for (const [i, [status, message, expected]] of [
+  [
+    403,
+    "You can only send testing emails to your own email address (private@example.com).",
+    /test sender/,
+  ],
+  [401, "API key is invalid", /API key/],
+  [403, "The example.com domain is not verified", /verify its domain/],
+  [429, "Too many requests", /sending limit/],
+  [500, "private@example.com", /declined/],
+].entries()) {
+  global.fetch = async () => Response.json({ message }, { status });
+  const response = await api(
+    "send-code",
+    { purpose: "signup", email: "check" + i + "@example.com" },
+    503,
+  );
+  assert.match(response.error, expected);
+  assert(!response.error.includes("@"));
+}
+console.log("Provider errors classified without disclosing email addresses");
