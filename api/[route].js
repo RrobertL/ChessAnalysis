@@ -1,3 +1,4 @@
+import { accountsEnabled } from "../availability.js";
 import { AuthError, emailAuth, emailOf, mailReady } from "../emailAuth.js";
 import { get, put, del, list, BlobPreconditionFailedError } from "@vercel/blob";
 import {
@@ -49,6 +50,7 @@ export default async function account(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   const error = (status, error) => res.status(status).json({ error });
   const ok = (data = {}) => res.status(200).json(data);
+  if (!accountsEnabled) return error(404, "Accounts are paused.");
   if (!process.env.BLOB_READ_WRITE_TOKEN)
     return error(503, "Account service unavailable.");
   if (

@@ -47,6 +47,12 @@ console.log(
 // Exercise the production handler against an isolated conditional Blob store.
 registerHooks({
   resolve(specifier, ctx, next) {
+    // Exercise the launch configuration only within this mocked process.
+    if (specifier === "../availability.js")
+      return {
+        shortCircuit: true,
+        url: "data:text/javascript,export const accountsEnabled=true",
+      };
     if (specifier !== "@vercel/blob") return next(specifier, ctx);
     return {
       shortCircuit: true,

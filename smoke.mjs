@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { once } from "node:events";
+import { accountsEnabled } from "./availability.js";
+const accountRequests = [];
 const inbox = new Map();
 const port = process.env.TEST_PORT || 3057;
 const server = fork("./test-mail.mjs", [], {
@@ -31,6 +33,11 @@ const base = "https://api.chess.com/pub/player/tester/games/";
 let p;
 async function visit() {
   p = await browser.newPage({ viewport: { width: 1420, height: 980 } });
+  p.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith("/api/") && path !== "/api/coach")
+      accountRequests.push(path);
+  });
   p.setDefaultTimeout(10000);
   p.on("pageerror", (e) => console.log("page error", e.message));
   await p.route(base + "**", (r) =>
@@ -73,7 +80,40 @@ async function login(create) {
 }
 try {
   await visit();
-  await login(true);
+  if (accountsEnabled) await login(true);
+  else {
+    assert.equal(await p.locator(".profileAccess").count(), 0);
+    const { default: handler } = await import("./api/[route].js");
+    for (const route of [
+      "session",
+      "register",
+      "login",
+      "send-code",
+      "verify-code",
+      "history",
+      "save",
+      "logout",
+    ]) {
+      const response = await p.request.post(
+        "http://localhost:" + port + "/api/" + route,
+        { data: {} },
+      );
+      assert.equal(response.status(), 404);
+      await handler(
+        { query: { route } },
+        {
+          setHeader() {},
+          status(code) {
+            assert.equal(code, 404);
+            return this;
+          },
+          json(body) {
+            assert.equal(body.error, "Accounts are paused.");
+          },
+        },
+      );
+    }
+  }
   await p.locator('aside [title="Report"]').click();
   await p.getByLabel("Chess username").fill("Tester");
   await click("Get my report");
@@ -139,37 +179,52 @@ try {
     "mobile width",
     await p.evaluate(() => document.body.scrollWidth),
   );
-  await visit();
-  await login(false);
+  if (accountsEnabled) {
+    await visit();
+    await login(false);
+  } else {
+    await p.setViewportSize({ width: 1420, height: 980 });
+    await p.reload();
+  }
   await p.locator('aside [title="Report"]').click();
   await p.getByText(/1\/1 read/).waitFor();
   await p.getByText(/2 \/ [23] complete/).waitFor();
   assert.equal(await p.locator(".rpResults button").count(), 20);
-  console.log("cross-browser report sync passed");
-  await p.locator(".profileAccess").click();
-  await click("Sign out");
-  await p.locator(".profileAccess", { hasText: "Sign in" }).waitFor();
-  await p.locator('aside [title="Settings"]').click();
-  await click("Account settings");
-  await click("Send me a code instead");
-  await p.locator("[name=email]").fill(user + "@example.com");
-  await click("Send verification code");
-  await p.locator("[name=code]").waitFor();
-  await p.locator("[name=code]").fill(inbox.get(user + "@example.com"));
-  await click("Verify code");
-  await p.locator(".profileAccess", { hasText: user }).waitFor();
-  await p.locator(".profileAccess").click();
-  await click("Sign out");
-  await p.locator(".profileAccess", { hasText: "Sign in" }).waitFor();
-  console.log(
-    "Email verification, password login, settings and one-time login passed",
-  );
-  user += "other";
-  await login(true);
-  await p.locator('aside [title="Report"]').click();
-  await p.locator(".rpIntro").waitFor();
-  assert.equal(await p.getByLabel("Chess username").inputValue(), "");
-  console.log("Sign-out and account isolation passed");
+  if (!accountsEnabled) {
+    await p.locator('aside [title="Settings"]').click();
+    await p.getByText(/saved in this browser/).waitFor();
+    assert.equal(await p.getByText("Account settings").count(), 0);
+    assert.deepEqual(accountRequests, []);
+    console.log(
+      "Guest report, local progress and paused account endpoints passed",
+    );
+  } else {
+    console.log("cross-browser report sync passed");
+    await p.locator(".profileAccess").click();
+    await click("Sign out");
+    await p.locator(".profileAccess", { hasText: "Sign in" }).waitFor();
+    await p.locator('aside [title="Settings"]').click();
+    await click("Account settings");
+    await click("Send me a code instead");
+    await p.locator("[name=email]").fill(user + "@example.com");
+    await click("Send verification code");
+    await p.locator("[name=code]").waitFor();
+    await p.locator("[name=code]").fill(inbox.get(user + "@example.com"));
+    await click("Verify code");
+    await p.locator(".profileAccess", { hasText: user }).waitFor();
+    await p.locator(".profileAccess").click();
+    await click("Sign out");
+    await p.locator(".profileAccess", { hasText: "Sign in" }).waitFor();
+    console.log(
+      "Email verification, password login, settings and one-time login passed",
+    );
+    user += "other";
+    await login(true);
+    await p.locator('aside [title="Report"]').click();
+    await p.locator(".rpIntro").waitFor();
+    assert.equal(await p.getByLabel("Chess username").inputValue(), "");
+    console.log("Sign-out and account isolation passed");
+  }
 } finally {
   console.log((await p.locator("body").innerText()).slice(-550));
   server.kill();

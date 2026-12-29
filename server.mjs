@@ -1,3 +1,4 @@
+import { accountsEnabled } from "./availability.js";
 import { AuthError, emailAuth, emailOf, mailReady } from "./emailAuth.js";
 import { schedule } from "./coaching.js";
 import { DatabaseSync } from "node:sqlite";
@@ -18,21 +19,25 @@ const port = Number(process.env.PORT || 3000),
 const secure = new URL(origin).protocol === "https:";
 if (!secure && new URL(origin).hostname !== "localhost")
   throw Error("Set PUBLIC_ORIGIN to your HTTPS origin");
-const db = new DatabaseSync(process.env.TEMPO_DB || "tempo.sqlite");
-db.exec(`PRAGMA journal_mode=WAL;
+const db = accountsEnabled
+  ? new DatabaseSync(process.env.TEMPO_DB || "tempo.sqlite")
+  : null;
+if (db) {
+  db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE, salt TEXT, hash BLOB);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, uid TEXT, expires INTEGER);
 CREATE TABLE IF NOT EXISTS records(uid TEXT,kind TEXT,id TEXT,body TEXT,stamp INTEGER,PRIMARY KEY(uid,kind,id));`);
-if (
-  !db
-    .prepare("PRAGMA table_info(users)")
-    .all()
-    .some((c) => c.name === "email")
-)
-  db.exec("ALTER TABLE users ADD COLUMN email TEXT");
-db.exec(
-  "CREATE UNIQUE INDEX IF NOT EXISTS email_unique ON users(email);CREATE TABLE IF NOT EXISTS codes(path TEXT PRIMARY KEY,data TEXT,version INTEGER);",
-);
+  if (
+    !db
+      .prepare("PRAGMA table_info(users)")
+      .all()
+      .some((c) => c.name === "email")
+  )
+    db.exec("ALTER TABLE users ADD COLUMN email TEXT");
+  db.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS email_unique ON users(email);CREATE TABLE IF NOT EXISTS codes(path TEXT PRIMARY KEY,data TEXT,version INTEGER);",
+  );
+}
 const codes = emailAuth({
   read(path) {
     const row = db.prepare("SELECT * FROM codes WHERE path=?").get(path);
@@ -63,10 +68,11 @@ const derive = (p, s) =>
     maxmem: 64 * 1024 * 1024,
   });
 const attempts = new Map();
-setInterval(() => {
-  attempts.clear();
-  db.prepare("DELETE FROM sessions WHERE expires<?").run(Date.now());
-}, 60000).unref();
+if (db)
+  setInterval(() => {
+    attempts.clear();
+    db.prepare("DELETE FROM sessions WHERE expires<?").run(Date.now());
+  }, 60000).unref();
 const cookie = secure ? "__Host-tempo" : "tempo";
 const mime = {
   ".html": "text/html",
@@ -99,6 +105,8 @@ const server = createServer(async (req, res) => {
       res.setHeader("Content-Type", mime[extname(file)] || "text/plain");
       return res.end(data);
     }
+    if (!accountsEnabled && path !== "/api/coach")
+      return send(404, { error: "Accounts are paused." });
     if (
       req.method !== "POST" ||
       req.headers.origin !== origin ||

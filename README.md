@@ -1,16 +1,22 @@
 # Tempo
 
-## Run the app with accounts
+## Guest testing
+
+Accounts are paused. Games, reports and daily progress stay in the current browser. Existing private account records remain separate and inaccessible. No mail setup is required for guest testing.
+
+For launch, configure email and storage as described below, set `accountsEnabled` to `true` in `availability.js`, then rebuild and redeploy the frontend and backend together.
+
+## Run the app
 
 Use Node 24. From this directory run `npm ci`, `npm run build`, then `npm start`. Open http://localhost:3000. A prebuilt dist directory only needs Node 24 and `node server.mjs`. A static file host or dist/Tempo.html supports guest mode only. The guest app still needs internet access to fetch public games.
 
-Choose **Sign in → Create a Tempo account**. Enter an email, verify the six-digit code and choose a separate password of 12–128 characters. Existing username accounts can keep using their password and add a verified email through **Settings → Account settings**. Use **Send me a code instead** to sign in with a verified email.
+When accounts are enabled, choose **Sign in → Create a Tempo account**. Enter an email, verify the six-digit code and choose a separate password of 12–128 characters. Existing username accounts can keep using their password and add a verified email through **Settings → Account settings**. Use **Send me a code instead** to sign in with a verified email.
 
 ### Email delivery
 
 Both servers use Resend. Set server-side `RESEND_API_KEY` and `EMAIL_FROM` (a bare address on a verified sender domain) in Vercel project settings for Production and redeploy. The sender domain can differ from the website domain. With either variable missing, email signup, linking and passwordless sign-in are unavailable. No verification code is returned by the API. A code expires after ten minutes or five wrong entries. Resend invalidates the previous code. Signup requires a separate single-use verification ticket valid for ten minutes. The address associated with a legacy account is verified while signed in.
 
-Sign in before creating a report. Guest history stays separate. From **Report**, enter your Chess.com or Lichess username. Keep the page open for the initial analysis. The report reuses completed reviews. **Update report** refreshes the sample. Speed and period filters affect only the displayed statistics. The daily lesson and drills use the games selected at setup. They rotate on the local calendar day when you visit. There are no scheduled emails or push notifications.
+For cloud sync, sign in before creating a report when accounts are enabled. Guest history stays separate. From **Report**, enter your Chess.com or Lichess username. Keep the page open for the initial analysis. The report reuses completed reviews. **Update report** refreshes the sample. Speed and period filters affect only the displayed statistics. The daily lesson and drills use the games selected at setup. They rotate on the local calendar day when you visit. There are no scheduled emails or push notifications.
 
 ## Accounts and hosting
 

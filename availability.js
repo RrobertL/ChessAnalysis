@@ -1,0 +1,1 @@
+export const accountsEnabled = false;

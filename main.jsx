@@ -95,7 +95,8 @@ function download(name, content) {
 const load = async (path) =>
   window.packed?.[path] ?? (await fetch(path)).text();
 import { connect } from "./account.js";
-const account = await connect();
+import { accountsEnabled } from "./availability.js";
+const account = accountsEnabled ? await connect() : null;
 const profile = account?.user,
   scoped = (key) => (profile ? "user:" + profile.uid + ":" + key : key);
 const libraryReady = get(scoped("games")).catch(() => []);
@@ -2101,7 +2102,7 @@ function App() {
           )}
         </footer>
         <Daily days={days} />
-        {account && !window.packed ? (
+        {accountsEnabled && account && !window.packed ? (
           <button
             className="gold profileAccess"
             title={profile ? "My account" : "Sign in to Tempo"}
@@ -2563,9 +2564,16 @@ function App() {
       )}
       {modal === "Settings" && (
         <Modal title="Settings" close={() => M("")}>
-          {account &&
+          {accountsEnabled &&
+            account &&
             !window.packed &&
             control("Account settings", UserRound, () => M("Account"))}
+          {!account && (
+            <p>
+              Games, reports and training progress are saved in this browser.
+              Clearing site data removes them.
+            </p>
+          )}
           {control("Board and game settings", Settings, () => M("Game"))}
           {control("Appearance", Sun, () => M("Theme"))}
           {control(
@@ -2575,10 +2583,13 @@ function App() {
           )}
         </Modal>
       )}
-      {modal === "Account" && <AccountDialog close={() => M("")} />}
+      {accountsEnabled && account && modal === "Account" && (
+        <AccountDialog close={() => M("")} />
+      )}
       {modal === "Tools" && (
         <Modal title="Tools" close={() => M("")}>
-          {account &&
+          {accountsEnabled &&
+            account &&
             !window.packed &&
             control(profile ? "My account" : "Tempo account", UserRound, () =>
               M("Account"),
