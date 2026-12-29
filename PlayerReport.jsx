@@ -30,12 +30,14 @@ import {
   pace,
   sideOf,
   lessons,
+  dailyLesson,
   topics,
   mean,
 } from "./report.js";
 import { explain } from "./tactics.js";
 import {
   features,
+  rememberPlan,
   practiceKey,
   recordAttempt,
   requestPlan,
@@ -195,7 +197,13 @@ export function PlayerReport({
         : compatible
           ? saved.previousDNA
           : null;
-    const input = features(stats, settings, date, memory);
+    const input = features(
+      stats,
+      settings,
+      date,
+      memory,
+      same ? saved.shown : {},
+    );
     input.priority = curriculum(schedule(input).leaks, course, date).priority;
     const signature = planKey(stats);
     const unchanged =
@@ -227,6 +235,7 @@ export function PlayerReport({
       analyzed: date,
       date,
       plan,
+      shown: rememberPlan(same ? saved.shown : {}, plan, stats, date),
       memory,
       done: same && saved.date === date ? saved.done : [],
       history: same ? saved.history || {} : {},
@@ -329,7 +338,7 @@ export function PlayerReport({
     start: saved?.analyzed || saved?.date || date,
     results: [],
   };
-  const input = features(full, settings, date, saved?.memory);
+  const input = features(full, settings, date, saved?.memory, saved?.shown);
   const basePlan = schedule(input);
   const road = curriculum(basePlan.leaks, course, date);
   const groups = useMemo(() => patterns(full), [full]);
@@ -341,6 +350,26 @@ export function PlayerReport({
     saved.keys.length === full.length
       ? saved.plan
       : schedule({ ...input, priority: road.priority });
+  // Save what was offered even when no position was attempted.
+  useEffect(() => {
+    if (
+      !full.length ||
+      full.length !== saved?.keys.length ||
+      session ||
+      stage ||
+      (saved.date === date && saved.signature === signature && saved.shown)
+    )
+      return;
+    save({
+      ...saved,
+      course,
+      date,
+      done,
+      plan,
+      signature,
+      shown: rememberPlan(saved.shown, plan, full, date),
+    });
+  }, [date, signature, saved?.date, session, stage]);
   const [page, set] = state(dashboard ? 0 : 1);
   const [assessment, assess] = state(null);
   function test(list, subject) {
@@ -480,6 +509,10 @@ export function PlayerReport({
       />
     );
   const planProps = {
+    lesson: dailyLesson(
+      tasks[0]?.subject || plan.leaks[0]?.subject,
+      dayNumber(date),
+    ),
     opt,
     saved,
     save,
@@ -1610,6 +1643,7 @@ function Guide(props) {
   );
 }
 function TaskList({
+  lesson,
   tasks,
   done,
   total,
@@ -1635,14 +1669,14 @@ function TaskList({
           <i>{done.includes("lesson") ? "✓" : ""}</i>
           <SymbolArt name="Overview" />
           <div>
-            <b>Lesson · {lessons[subject][0]}</b>
+            <b>Lesson · {lesson[0]}</b>
             <span>{done.includes("lesson") ? "1" : "0"}/1 read · 2 min</span>
           </div>
           <ChevronRight />
         </button>
         {reading && (
           <div className="reading">
-            <p>{lessons[subject][1]}</p>
+            <p>{lesson[1]}</p>
             <p>
               In your next game, pause before moving and name the best reply for
               your opponent.
@@ -1962,7 +1996,7 @@ function Practice({
       assisted
         ? exam
           ? "Solved with help."
-          : "Solved with help. Review again tomorrow."
+          : "Solved with help. We’ll revisit this after a break."
         : "Correct! You found the line.",
     );
   }

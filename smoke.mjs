@@ -1,6 +1,17 @@
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { fork } from "node:child_process";
+import { once } from "node:events";
+const inbox = new Map();
+const port = process.env.TEST_PORT || 3057;
+const server = fork("./test-mail.mjs", [], {
+  silent: true,
+  env: { PATH: process.env.PATH, TEMPO_DB: ":memory:", PORT: port },
+});
+server.on("message", (m) => inbox.set(m.email, m.code));
+process.on("exit", () => server.kill());
+await once(server.stdout, "data");
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   args: ["--no-sandbox"],
@@ -37,14 +48,24 @@ async function visit() {
           },
     }),
   );
-  await p.goto(process.env.TEST_URL || "http://localhost:3000");
+  await p.goto("http://localhost:" + port);
 }
 const click = (label) =>
   p.getByRole("button", { name: label, exact: true }).first().click();
 async function login(create) {
   await p.locator(".profileAccess").click();
-  if (create) await click("Create a Tempo account");
-  await p.locator("[name=name]").fill(user);
+  const email = user + "@example.com";
+  if (create) {
+    await click("Create a Tempo account");
+    await p.locator("[name=email]").fill(email);
+    assert.equal(await p.locator("[name=password]").count(), 0);
+    await click("Send verification code");
+    await p.locator("[name=code]").fill("000000");
+    await click("Verify code");
+    await p.locator(".tempoAuth [role=alert]").waitFor();
+    await p.locator("[name=code]").fill(inbox.get(email));
+    await click("Verify code");
+  } else await p.locator("[name=name]").fill(email);
   await p.locator("[name=password]").fill("test-secret-" + user);
   await p.screenshot({ path: "/tmp/auth.png" });
   await p.locator(".tempoAuth .gold").click();
@@ -128,6 +149,21 @@ try {
   await p.locator(".profileAccess").click();
   await click("Sign out");
   await p.locator(".profileAccess", { hasText: "Sign in" }).waitFor();
+  await p.locator('aside [title="Settings"]').click();
+  await click("Account settings");
+  await click("Send me a code instead");
+  await p.locator("[name=email]").fill(user + "@example.com");
+  await click("Send verification code");
+  await p.locator("[name=code]").waitFor();
+  await p.locator("[name=code]").fill(inbox.get(user + "@example.com"));
+  await click("Verify code");
+  await p.locator(".profileAccess", { hasText: user }).waitFor();
+  await p.locator(".profileAccess").click();
+  await click("Sign out");
+  await p.locator(".profileAccess", { hasText: "Sign in" }).waitFor();
+  console.log(
+    "Email verification, password login, settings and one-time login passed",
+  );
   user += "other";
   await login(true);
   await p.locator('aside [title="Report"]').click();
@@ -136,5 +172,6 @@ try {
   console.log("Sign-out and account isolation passed");
 } finally {
   console.log((await p.locator("body").innerText()).slice(-550));
+  server.kill();
   await browser.close();
 }

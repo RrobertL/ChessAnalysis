@@ -13,7 +13,7 @@ export async function connect() {
     return result;
   }
   try {
-    const { user } = await api("session");
+    const { user, mail } = await api("session");
     if (user === undefined) return null;
     const uid = user?.uid;
     let report,
@@ -32,8 +32,18 @@ export async function connect() {
     };
     return {
       user,
-      login: (name, password, create) =>
-        change(create ? "register" : "login", { name, password }),
+      mail,
+      login: (name, password) => change("login", { name, password }),
+      sendCode: (email, purpose) => api("send-code", { email, purpose, uid }),
+      verify: (email, purpose, code) =>
+        (purpose === "signup" ? api : change)("verify-code", {
+          email,
+          purpose,
+          code,
+          uid,
+        }),
+      register: (email, ticket, password) =>
+        change("register", { email, ticket, password }),
       logout: () => change("logout", { uid }),
       history: uid
         ? {

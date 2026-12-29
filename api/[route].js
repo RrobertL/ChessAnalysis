@@ -1,3 +1,4 @@
+import { AuthError, emailAuth, emailOf, mailReady } from "../emailAuth.js";
 import { get, put, del, list, BlobPreconditionFailedError } from "@vercel/blob";
 import {
   randomBytes,
@@ -25,6 +26,14 @@ async function read(path) {
   const blob = await get(path, { access: "private", useCache: false });
   if (!blob) return null;
   return { data: await new Response(blob.stream).json(), etag: blob.blob.etag };
+}
+const codes = emailAuth({ read, write });
+const accountPath = (name) => "accounts/" + hash(name.toLowerCase()) + ".json";
+async function find(name) {
+  const row = (await read(accountPath(name)))?.data;
+  if (!row?.alias) return row;
+  const original = (await read(accountPath(row.alias)))?.data;
+  return original?.user.email === name ? original : null;
 }
 const attempts = new Map();
 function limited(key) {
@@ -59,26 +68,76 @@ export default async function account(req, res) {
         ttl,
     );
   try {
+    const token = req.headers.cookie?.match(
+      /(?:^|; *)__Host-tempo=([a-f0-9]{64})(?:;|$)/,
+    )?.[1];
+    const path = token ? "sessions/" + hash(token) + ".json" : null;
+    const session = path ? (await read(path))?.data : null;
+    const user = session?.expires > Date.now() ? session.user : null;
+    const loginAs = async (person) => {
+      const token = randomBytes(32).toString("hex");
+      await write("sessions/" + hash(token) + ".json", {
+        user: person,
+        expires: Date.now() + 604800000,
+      });
+      cookie(token, 604800);
+      return ok();
+    };
+    if (route === "session") return ok({ user, mail: mailReady() });
+    const verify = () =>
+      codes(
+        route,
+        input,
+        req.headers["x-real-ip"] || "unknown",
+        user,
+        async (name) => (await find(name))?.user,
+      );
+    if (route === "send-code" || route === "verify-code") {
+      const result = await verify();
+      if (result.user) return await loginAs(result.user);
+      if (result.link) {
+        const original = await read(accountPath(user.displayName));
+        if (original?.data.user.uid !== user.uid || original.data.user.email)
+          return error(409, "Account already linked.");
+        const aliasPath = accountPath(result.link);
+        const existing = await read(aliasPath);
+        if (existing && existing.data.alias !== user.displayName)
+          return error(409, "Address unavailable.");
+        if (!existing) await write(aliasPath, { alias: user.displayName });
+        const linked = { ...user, email: result.link };
+        await write(
+          accountPath(user.displayName),
+          { ...original.data, user: linked },
+          original.etag,
+        );
+        return await loginAs(linked);
+      }
+      return ok(result);
+    }
     if (route === "login" || route === "register") {
-      const { name, password } = input;
+      const create = route === "register",
+        name = create
+          ? emailOf(input.email)
+          : emailOf(input.name) || input.name,
+        password = input.password;
       if (
         typeof name !== "string" ||
-        !/^[-_A-Za-z0-9]{3,32}$/.test(name) ||
+        (!emailOf(name) && !/^[-_A-Za-z0-9]{3,32}$/.test(name)) ||
         typeof password !== "string" ||
         password.length < 12 ||
         password.length > 128
       )
         return error(
           400,
-          "Use a 3–32 character username and 12–128 character password.",
+          "Use an email or existing username and a 12–128 character password.",
         );
       if (
         limited("ip:" + req.headers["x-real-ip"]) ||
         limited("user:" + name.toLowerCase())
       )
         return error(429, "Try again in a minute.");
-      const path = "accounts/" + hash(name.toLowerCase()) + ".json";
-      const prior = (await read(path))?.data;
+      if (create) await verify();
+      const prior = await find(name);
       const salt = prior?.salt || randomBytes(16).toString("hex");
       const key = await promisify(scrypt)(password, salt, 64, {
         N: 32768,
@@ -86,31 +145,24 @@ export default async function account(req, res) {
         p: 3,
         maxmem: 64 * 1024 * 1024,
       });
-      let user;
-      if (route === "register") {
-        if (prior) return error(409, "Choose another username.");
-        user = { uid: randomUUID(), displayName: name };
-        await write(path, { user, salt, key: key.toString("hex") });
-      } else {
-        if (!prior || !timingSafeEqual(key, Buffer.from(prior.key, "hex")))
-          return error(401, "Incorrect username or password.");
-        user = prior.user;
+      if (create) {
+        if (prior) return error(409, "Account already exists.");
+        const person = {
+          uid: randomUUID(),
+          email: name,
+          displayName: name.split("@")[0],
+        };
+        await write(accountPath(name), {
+          user: person,
+          salt,
+          key: key.toString("hex"),
+        });
+        return await loginAs(person);
       }
-      const token = randomBytes(32).toString("hex");
-      await write("sessions/" + hash(token) + ".json", {
-        user,
-        expires: Date.now() + 604800000,
-      });
-      cookie(token, 604800);
-      return ok();
+      if (!prior || !timingSafeEqual(key, Buffer.from(prior.key, "hex")))
+        return error(401, "Incorrect sign-in details.");
+      return await loginAs(prior.user);
     }
-    const token = req.headers.cookie?.match(
-      /(?:^|; *)__Host-tempo=([a-f0-9]{64})(?:;|$)/,
-    )?.[1];
-    const path = token ? "sessions/" + hash(token) + ".json" : null;
-    const session = path ? (await read(path))?.data : null;
-    const user = session?.expires > Date.now() ? session.user : null;
-    if (route === "session") return ok({ user });
     if (!user || input.uid !== user.uid) return error(401, "Sign in again.");
     if (route === "logout") {
       await del(path);
@@ -184,6 +236,7 @@ export default async function account(req, res) {
       await write(dest, data, old?.etag);
     return ok();
   } catch (e) {
+    if (e instanceof AuthError) return error(e.status, e.message);
     if (e instanceof BlobPreconditionFailedError)
       return error(
         409,

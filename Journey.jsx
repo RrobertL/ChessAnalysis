@@ -1,4 +1,7 @@
-import React, { useState } from "react";
+import { starter } from "./daily.js";
+import { dayNumber } from "./coaching.js";
+import { dayKey } from "./report.js";
+import React, { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import {
   ArrowRight,
@@ -172,12 +175,17 @@ export function Landscape() {
     </svg>
   );
 }
-const positions = [
-  ["6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1", "White", "e1", "e8", "g7"],
-  ["3r2k1/5ppp/8/8/8/8/PPP5/1K6 b - - 0 1", "Black", "d8", "d1", "b2"],
-];
-export function Welcome({ Board, opt, report, coach, review, scoped }) {
-  const key = scoped("backRankLesson");
+export function Welcome(props) {
+  const [date, day] = useState(dayKey);
+  useEffect(() => {
+    const id = setInterval(() => day(dayKey()), 15000);
+    return () => clearInterval(id);
+  }, []);
+  return <DailyWelcome {...props} key={date} date={date} />;
+}
+function DailyWelcome({ Board, opt, report, coach, review, scoped, date }) {
+  const { name, tip, why, positions } = starter(dayNumber(date));
+  const key = scoped("dailyLesson");
   const [record, save] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(key));
@@ -229,8 +237,10 @@ export function Welcome({ Board, opt, report, coach, review, scoped }) {
           {[
             [
               ChessRook,
-              "Back-rank mate",
-              record ? "Completed · Replay lesson" : "2 min · Guided lesson",
+              name,
+              record?.date === date
+                ? "Completed · Replay lesson"
+                : "2 min · Daily lesson",
               () => open(0),
             ],
             [BookOpen, "Review a game", "Chess.com, Lichess or PGN", review],
@@ -263,14 +273,10 @@ export function Welcome({ Board, opt, report, coach, review, scoped }) {
           <div className="summitText">
             <small>LESSON COMPLETE　 ·　 {clean}/2 FIRST TRY</small>
             <h1>
-              Back rank
-              <br />
+              Lesson <br />
               <em>unlocked.</em>
             </h1>
-            <p>
-              In your next game, check the king’s escape squares before trading
-              rooks. Now find a pattern in your own games.
-            </p>
+            <p>{why} Now find a pattern in your own games.</p>
             <button className="gold" onClick={report}>
               Build my report <ArrowRight />
             </button>
@@ -281,16 +287,13 @@ export function Welcome({ Board, opt, report, coach, review, scoped }) {
         </section>
       </div>
     );
-  const [fen, side, from, to, exit] = positions[step];
+  const [fen, side, from, to] = positions[step];
   function play(u) {
     const c = new Chess(fen),
       m = c.move(u);
     if (!c.isCheckmate()) {
       help(true);
-      say(
-        m.san +
-          " lets the king survive. Look along the rank behind the three pawns.",
-      );
+      say(m.san + " gives the king another turn. " + tip);
       return;
     }
     const score = clean + Number(!hint);
@@ -298,9 +301,9 @@ export function Welcome({ Board, opt, report, coach, review, scoped }) {
     solve(m);
     celebrate(document.querySelector(".lessonRoom .board"), opt);
     if (step === 1) {
-      save({ score });
+      save({ score, date });
       try {
-        localStorage.setItem(key, JSON.stringify({ score }));
+        localStorage.setItem(key, JSON.stringify({ score, date }));
       } catch {}
     }
   }
@@ -319,16 +322,17 @@ export function Welcome({ Board, opt, report, coach, review, scoped }) {
           play={solution ? undefined : play}
         />
         <div>
-          <small>BACK-RANK MATE　 /　 {step + 1} OF 2</small>
+          <small>
+            {name.toUpperCase()}　 /　 {step + 1} OF 2
+          </small>
           <h2>{solution ? "That’s mate." : side + " to move."}</h2>
           <p role="status">
             {solution
-              ? solution.san +
-                " covers the whole back rank. The king’s own pawns block its escape."
+              ? solution.san + " finishes the game. " + why
               : message ||
                 (step
                   ? "Same idea, other side. Can you deliver checkmate in one move?"
-                  : "The king is trapped behind its own pawns. Find a rook move that ends the game in one.")}
+                  : tip + " Find mate in one.")}
           </p>
           {solution ? (
             <button className="gold" onClick={() => open(step + 1)}>
@@ -342,12 +346,8 @@ export function Welcome({ Board, opt, report, coach, review, scoped }) {
                 help(true);
                 say(
                   hint
-                    ? "Play the rook to " + to + "."
-                    : "Start with the rook on " +
-                        from +
-                        ". The pawn on " +
-                        exit +
-                        " blocks the king’s escape.",
+                    ? "Play " + from + " to " + to + "."
+                    : "Start with the piece on " + from + ". " + tip,
                 );
               }}
             >

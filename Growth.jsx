@@ -192,9 +192,11 @@ function Skills({ full, start, saved, compact, more }) {
     </section>
   );
 }
-function Mistakes({ groups, Board, opt, start, compact, more, open }) {
+function Mistakes({ plan, groups, Board, opt, start, compact, more, open }) {
   const [idx, pick] = useState(0);
-  const [example, change] = useState(0);
+  const [example, change] = useState(
+    () => (plan.day || 0) % (groups[0]?.items.length || 1),
+  );
   const group = groups[idx],
     t = group?.items[example];
   return (
@@ -423,7 +425,7 @@ export function Growth(props) {
   const title = complete
     ? "Today’s plan is complete"
     : focus
-      ? lessons[focus][0]
+      ? (task && task !== tasks[0] ? lessons[focus] : props.lesson)[0]
       : "Read today’s lesson";
   const [lesson, read] = useState(false);
   const primary = () => {
@@ -479,8 +481,8 @@ export function Growth(props) {
                       ". " +
                       (t.m.color === "w" ? "White" : "Black") +
                       " to play. " +
-                      lessons[focus][1]
-                    : lessons[focus || "Blunders"][1]}
+                      (task === tasks[0] ? props.lesson : lessons[focus])[1]
+                    : props.lesson[1]}
               </p>
               <div className="sessionMeta">
                 <Clock3 />
@@ -521,8 +523,8 @@ export function Growth(props) {
           </div>
           {lesson && !complete && (
             <section className="growthPanel homeLesson">
-              <h2>{lessons[focus || "Blunders"][0]}</h2>
-              <p>{lessons[focus || "Blunders"][1]}</p>
+              <h2>{props.lesson[0]}</h2>
+              <p>{props.lesson[1]}</p>
               <button onClick={() => props.mark()}>Mark lesson read</button>
             </section>
           )}
@@ -565,7 +567,7 @@ export function Growth(props) {
           <Skills {...settings} more={() => go(1)} />
         )}
         {(page === 0 || page === 2) && (
-          <Mistakes {...settings} more={() => go(2)} />
+          <Mistakes key={props.date} {...settings} more={() => go(2)} />
         )}
         {page === 3 && <Roadmap {...settings} />}
       </div>

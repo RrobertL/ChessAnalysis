@@ -677,96 +677,239 @@ function Graph({ moves, data, result, pos, go }) {
 }
 const partial = new WeakMap();
 function AccountDialog({ close }) {
-  const [create, mode] = state(false),
+  const [step, go] = state(profile ? "profile" : "login"),
+    [purpose, mode] = state("login"),
+    [email, address] = state(""),
     [error, show] = state(""),
-    [busy, wait] = state(false);
-  async function submit(e) {
-    e.preventDefault();
+    [busy, wait] = state(false),
+    [ticket, grant] = state(""),
+    [until, sent] = state(0),
+    [now, tick] = state(Date.now);
+  const seconds = Math.max(0, Math.ceil((until - now) / 1000));
+  effect(() => {
+    if (step !== "code") return;
+    const id = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [step]);
+  function switchTo(next, flow = purpose) {
+    go(next);
+    mode(flow);
+    show("");
+    grant("");
+  }
+  async function send() {
+    await account.sendCode(email, purpose);
+    const n = Date.now();
+    sent(n + 60000);
+    tick(n);
+    go("code");
+  }
+  async function run(action) {
+    if (busy) return;
     wait(true);
     show("");
     try {
-      if (profile) await account.logout();
-      else {
-        const values = new FormData(e.currentTarget);
-        await account.login(values.get("name"), values.get("password"), create);
-      }
+      await action();
     } catch (e) {
       show(e.message);
+    } finally {
       wait(false);
     }
   }
-  return (
-    <Modal
-      title={
-        profile
-          ? "My account"
-          : create
-            ? "Create a Tempo account"
-            : "Sign in to Tempo"
+  function submit(e) {
+    e.preventDefault();
+    const values = new FormData(e.currentTarget);
+    run(async () => {
+      if (step === "profile") return account.logout();
+      if (step === "login")
+        return account.login(values.get("name").trim(), values.get("password"));
+      if (step === "email") return send();
+      if (step === "code") {
+        const result = await account.verify(email, purpose, values.get("code"));
+        if (result?.ticket) {
+          grant(result.ticket);
+          go("password");
+        }
+        return;
       }
-      close={close}
-    >
-      <form className="tempoAuth" onSubmit={submit}>
-        {profile ? (
+      await account.register(email, ticket, values.get("password"));
+    });
+  }
+  const title =
+    step === "profile"
+      ? "My account"
+      : step === "login"
+        ? "Sign in to Tempo"
+        : step === "code"
+          ? "Check your email"
+          : step === "password"
+            ? "Create your password"
+            : purpose === "signup"
+              ? "Create a Tempo account"
+              : purpose === "link"
+                ? "Link your email"
+                : "Sign in by email";
+  const unavailable = step === "email" && account.mail === false;
+  const button = {
+    profile: "Sign out",
+    login: "Sign in",
+    email: "Send verification code",
+    code: "Verify code",
+    password: "Create account",
+  }[step];
+  return (
+    <Modal title={title} close={close}>
+      <form key={step} className="tempoAuth" onSubmit={submit}>
+        {step === "profile" && (
           <>
             <h2>{profile.displayName}</h2>
-            <p>
-              Your usernames, completed games, latest report and daily plan sync
-              to this account. A local copy stays on this device.
-            </p>
-          </>
-        ) : (
-          <>
-            <label>
-              Tempo username
-              <input
-                name="name"
-                required
-                autoComplete="username"
-                pattern="[A-Za-z0-9_\-]{3,32}"
-                placeholder="3–32 characters"
-              />
-            </label>
-            <label>
-              Password
-              <input
-                name="password"
-                required
-                type="password"
-                autoComplete={create ? "new-password" : "current-password"}
-                minLength={12}
-                maxLength={128}
-                placeholder="At least 12 characters"
-              />
-            </label>
+            {profile.email ? (
+              <p>Verified email · {profile.email}</p>
+            ) : (
+              <button type="button" onClick={() => switchTo("email", "link")}>
+                Link an email for code sign-in
+              </button>
+            )}
             <small>
-              {create
-                ? "Use a unique password and save it somewhere safe. Password recovery is not available yet."
-                : "Guest games stay separate from your account."}
+              Your games, report and training plan sync to this account. A local
+              copy stays on this device.
             </small>
           </>
         )}
+        {step === "login" && (
+          <label>
+            Email or existing username
+            <input
+              name="name"
+              autoComplete="username"
+              required
+              maxLength={254}
+              autoCapitalize="none"
+            />
+          </label>
+        )}
+        {step === "email" && (
+          <>
+            <small>
+              {purpose === "signup"
+                ? "Verify your email first. You’ll choose a password next."
+                : purpose === "login"
+                  ? "Enter your account email. We’ll send a one-time code if it matches an account."
+                  : "Verify an email to keep your existing progress and add another way to sign in."}
+            </small>
+            <label>
+              Email address
+              <input
+                name="email"
+                disabled={busy || unavailable}
+                value={email}
+                onChange={(e) => address(e.target.value)}
+                type="email"
+                required
+                autoComplete="email"
+                maxLength={254}
+              />
+            </label>
+          </>
+        )}
+        {step === "code" && (
+          <>
+            <small>
+              {purpose === "login" ? "If an account matches, check " : "Check "}{" "}
+              <b>{email}</b> for a six-digit code. It expires in 10 minutes.
+              {purpose === "signup"
+                ? " Already registered? Sign in instead."
+                : ""}
+            </small>
+            <label>
+              Verification code
+              <input
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                required
+                maxLength={6}
+                placeholder="000000"
+              />
+            </label>
+            <button
+              type="button"
+              className="plain"
+              disabled={busy || seconds > 0}
+              onClick={() => run(send)}
+            >
+              {seconds ? "Resend in " + seconds + "s" : "Resend code"}
+            </button>
+          </>
+        )}
+        {step === "password" && <small>✓ Verified · {email}</small>}
+        {["login", "password"].includes(step) && (
+          <label>
+            Password
+            <input
+              name="password"
+              required
+              type="password"
+              autoComplete={
+                step === "login" ? "current-password" : "new-password"
+              }
+              minLength={12}
+              maxLength={128}
+              placeholder="At least 12 characters"
+            />
+          </label>
+        )}
         {error && <p role="alert">{error}</p>}
-        <button className="gold" disabled={busy}>
-          {busy
-            ? "Please wait…"
-            : profile
-              ? "Sign out"
-              : create
-                ? "Create account"
-                : "Sign in"}
+        {unavailable && (
+          <small role="status">
+            Email codes are temporarily unavailable. You can still practice as a
+            guest or sign in with an existing password.
+          </small>
+        )}
+        <button className="gold" disabled={busy || unavailable}>
+          {busy ? "Please wait…" : button}
         </button>
-        {!profile && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              mode(!create);
-              show("");
-            }}
-          >
-            {create ? "I already have an account" : "Create a Tempo account"}
-          </button>
+        {step === "login" ? (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => switchTo("email", "login")}
+            >
+              Send me a code instead
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="plain"
+              onClick={() => switchTo("email", "signup")}
+            >
+              Create a Tempo account
+            </button>
+          </>
+        ) : (
+          step !== "profile" && (
+            <>
+              {step === "code" && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => switchTo("email")}
+                >
+                  Change email
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                className="plain"
+                onClick={() => switchTo(profile ? "profile" : "login")}
+              >
+                {profile ? "Back to account" : "Back to sign in"}
+              </button>
+            </>
+          )
         )}
       </form>
     </Modal>
@@ -1941,7 +2084,7 @@ function App() {
         {control("Import games", Import, () => M("Import games"))}
 
         <div className="spacer" />
-        {control("Settings", Settings, () => M("Game"))}
+        {control("Settings", Settings, () => M("Settings"))}
         <footer className="quick">
           <Btn
             title={opt.sound ? "Mute sound" : "Unmute sound"}
@@ -2416,6 +2559,20 @@ function App() {
           >
             Game review
           </button>
+        </Modal>
+      )}
+      {modal === "Settings" && (
+        <Modal title="Settings" close={() => M("")}>
+          {account &&
+            !window.packed &&
+            control("Account settings", UserRound, () => M("Account"))}
+          {control("Board and game settings", Settings, () => M("Game"))}
+          {control("Appearance", Sun, () => M("Theme"))}
+          {control(
+            opt.sound ? "Mute sounds" : "Enable sounds",
+            opt.sound ? Volume2 : VolumeX,
+            () => setOpt("sound", !opt.sound),
+          )}
         </Modal>
       )}
       {modal === "Account" && <AccountDialog close={() => M("")} />}

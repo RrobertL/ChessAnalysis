@@ -49,7 +49,11 @@ for (const file of [
 }
 const { default: Fresh } = await import("./.main.mjs?fresh");
 const home = renderToStaticMarkup(createElement(Fresh));
-assert(home.includes("Review a game") && home.includes("Back-rank mate") && !home.includes("Opera Game"));
+assert(
+  home.includes("Review a game") &&
+    home.includes("Daily lesson") &&
+    !home.includes("Opera Game"),
+);
 globalThis.location.hash = "#supercoach";
 assert(renderToStaticMarkup(createElement(Fresh)).includes("Start training"));
 globalThis.location.hash = "";

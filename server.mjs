@@ -1,3 +1,4 @@
+import { AuthError, emailAuth, emailOf, mailReady } from "./emailAuth.js";
 import { schedule } from "./coaching.js";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
@@ -22,6 +23,37 @@ db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE, salt TEXT, hash BLOB);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, uid TEXT, expires INTEGER);
 CREATE TABLE IF NOT EXISTS records(uid TEXT,kind TEXT,id TEXT,body TEXT,stamp INTEGER,PRIMARY KEY(uid,kind,id));`);
+if (
+  !db
+    .prepare("PRAGMA table_info(users)")
+    .all()
+    .some((c) => c.name === "email")
+)
+  db.exec("ALTER TABLE users ADD COLUMN email TEXT");
+db.exec(
+  "CREATE UNIQUE INDEX IF NOT EXISTS email_unique ON users(email);CREATE TABLE IF NOT EXISTS codes(path TEXT PRIMARY KEY,data TEXT,version INTEGER);",
+);
+const codes = emailAuth({
+  read(path) {
+    const row = db.prepare("SELECT * FROM codes WHERE path=?").get(path);
+    return row && { data: JSON.parse(row.data), etag: row.version };
+  },
+  write(path, data, etag) {
+    const text = JSON.stringify(data);
+    const out = etag
+      ? db
+          .prepare(
+            "UPDATE codes SET data=?,version=version+1 WHERE path=? AND version=?",
+          )
+          .run(text, path, etag)
+      : db.prepare("INSERT OR IGNORE INTO codes VALUES(?,?,1)").run(path, text);
+    if (!out.changes) throw new AuthError("Please retry.", 409);
+  },
+});
+const person = (row) =>
+  row
+    ? { uid: row.id, email: row.email, displayName: row.name.split("@")[0] }
+    : null;
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const derive = (p, s) =>
   promisify(scrypt)(p, s, 64, {
@@ -87,11 +119,13 @@ const server = createServer(async (req, res) => {
         .find((x) => x.startsWith(cookie + "="))
         ?.slice(cookie.length + 1) || "",
     );
-    const user = db
-      .prepare(
-        "SELECT id AS uid,name AS displayName FROM users JOIN sessions ON users.id=sessions.uid WHERE token=? AND expires>?",
-      )
-      .get(token, Date.now());
+    const user = person(
+      db
+        .prepare(
+          "SELECT users.* FROM users JOIN sessions ON users.id=sessions.uid WHERE token=? AND expires>?",
+        )
+        .get(token, Date.now()),
+    );
     const setCookie = (value, ttl) =>
       res.setHeader(
         "Set-Cookie",
@@ -102,19 +136,55 @@ const server = createServer(async (req, res) => {
           ttl +
           (secure ? "; Secure" : ""),
       );
-    if (path === "/api/session") return send(200, { user: user || null });
+    const loginAs = (uid) => {
+      const key = randomBytes(32).toString("hex"),
+        ttl = 604800;
+      db.prepare("DELETE FROM sessions WHERE token=?").run(token);
+      db.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
+        digest(key),
+        uid,
+        Date.now() + ttl * 1000,
+      );
+      setCookie(key, ttl);
+      return send(200, {});
+    };
+    const verify = () =>
+      codes(path.slice(5), input, req.socket.remoteAddress, user, (email) =>
+        person(db.prepare("SELECT * FROM users WHERE email=?").get(email)),
+      );
+    if (path === "/api/session") return send(200, { user, mail: mailReady() });
+    if (path === "/api/send-code" || path === "/api/verify-code") {
+      const result = await verify();
+      if (result.user) return loginAs(result.user.uid);
+      if (result.link) {
+        if (
+          !db
+            .prepare(
+              "UPDATE OR IGNORE users SET email=? WHERE id=? AND email IS NULL",
+            )
+            .run(result.link, user.uid).changes
+        )
+          return send(409, { error: "Address unavailable." });
+        return loginAs(user.uid);
+      }
+      return send(200, result);
+    }
     if (["/api/register", "/api/login"].includes(path)) {
-      const { name, password } = input;
+      const create = path === "/api/register",
+        name = create
+          ? emailOf(input.email)
+          : emailOf(input.name) || input.name,
+        password = input.password;
       if (
         typeof name !== "string" ||
-        !/^[-_A-Za-z0-9]{3,32}$/.test(name) ||
+        (!emailOf(name) && !/^[-_A-Za-z0-9]{3,32}$/.test(name)) ||
         typeof password !== "string" ||
         password.length < 12 ||
         password.length > 128
       )
         return send(400, {
           error:
-            "Use 3–32 letters, numbers, underscores or hyphens and a 12–128 character password.",
+            "Use an email or existing username and a 12–128 character password.",
         });
       for (const key of [
         req.socket.remoteAddress,
@@ -122,35 +192,29 @@ const server = createServer(async (req, res) => {
       ]) {
         const n = (attempts.get(key) || 0) + 1;
         attempts.set(key, n);
-        if (n > 15)
-          return send(429, {
-            error: "Please wait a minute before trying again.",
-          });
+        if (n > 15) return send(429, { error: "Try again in a minute." });
       }
-      let row = db.prepare("SELECT * FROM users WHERE name=?").get(name);
+      if (create) await verify();
+      const row = db
+        .prepare("SELECT * FROM users WHERE name=? OR email=?")
+        .get(name, name);
       const salt = row?.salt || randomBytes(16).toString("hex"),
         hash = await derive(password, salt);
-      if (path === "/api/register") {
+      if (create) {
         const id = randomUUID();
         if (
           !db
-            .prepare("INSERT OR IGNORE INTO users VALUES(?,?,?,?)")
-            .run(id, name, salt, hash).changes
+            .prepare(
+              "INSERT OR IGNORE INTO users(id,name,email,salt,hash) VALUES(?,?,?,?,?)",
+            )
+            .run(id, name, name, salt, hash).changes
         )
-          return send(409, { error: "Choose another username." });
-        row = { id };
-      } else if (!row || !timingSafeEqual(row.hash, hash))
-        return send(401, { error: "Incorrect username or password." });
-      const key = randomBytes(32).toString("hex"),
-        ttl = 604800;
-      db.prepare("DELETE FROM sessions WHERE token=?").run(token);
-      db.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
-        digest(key),
-        row.id,
-        Date.now() + ttl * 1000,
-      );
-      setCookie(key, ttl);
-      return send(200, {});
+          return send(409, { error: "Account already exists." });
+        return loginAs(id);
+      }
+      if (!row || !timingSafeEqual(row.hash, hash))
+        return send(401, { error: "Incorrect sign-in details." });
+      return loginAs(row.id);
     }
     if (!user || user.uid !== input.uid)
       return send(401, { error: "Please reload and sign in again." });
@@ -204,7 +268,8 @@ const server = createServer(async (req, res) => {
       "INSERT INTO records VALUES(?,?,?,?,?) ON CONFLICT(uid,kind,id) DO UPDATE SET body=excluded.body, stamp=excluded.stamp WHERE excluded.stamp>=records.stamp",
     ).run(user.uid, kind, id, JSON.stringify(data), stamp);
     send(200, {});
-  } catch {
+  } catch (e) {
+    if (e instanceof AuthError) return send(e.status, { error: e.message });
     send(400, { error: "Request failed." });
   }
 });

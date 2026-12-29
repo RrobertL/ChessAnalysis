@@ -36,7 +36,7 @@ export function situation(t) {
     middle: t.phase === "Middlegame",
   };
 }
-export function features(rows, settings, date, memory = {}) {
+export function features(rows, settings, date, memory = {}, shown = {}) {
   const ids = new Map();
   const moves = [];
   for (const [game, row] of rows.entries())
@@ -51,6 +51,7 @@ export function features(rows, settings, date, memory = {}) {
         loss: Math.round(t.loss * 10) / 10,
         ...situation(t),
         due: old?.due ?? null,
+        seen: Math.max(shown[key] || 0, old?.last ? dayNumber(old.last) : 0),
       });
     }
   return {
@@ -80,6 +81,7 @@ export function schedule({ moves, day, minutes, focus, priority }) {
     series: Array(20).fill(0),
   }));
   const unique = new Map();
+  const lastGame = new Map();
   for (const [index, m] of moves.entries()) {
     if (
       !Number.isInteger(m.id) ||
@@ -99,11 +101,38 @@ export function schedule({ moves, day, minutes, focus, priority }) {
     bucket.games.add(m.game);
     bucket.series[m.game] += Math.min(35, m.loss);
     bucket.impact += Math.min(35, m.loss);
+    if (m.seen && Number.isInteger(m.seen))
+      lastGame.set(m.game, Math.max(lastGame.get(m.game) || 0, m.seen));
     const old = unique.get(m.id);
     if (!old || old.loss < m.loss)
-      unique.set(m.id, { index, category, ...{ loss: m.loss, due: m.due } });
+      unique.set(m.id, {
+        index,
+        category,
+        game: m.game,
+        id: m.id,
+        seen: Number.isInteger(m.seen) ? m.seen : 0,
+        loss: m.loss,
+        due: m.due,
+      });
   }
-  for (const item of unique.values()) {
+  const eligible = [...unique.values()].filter(
+    (x) => (x.due === null || x.due <= day) && (!x.seen || x.seen < day - 1),
+  );
+  const fresh = eligible.filter((x) => (lastGame.get(x.game) || 0) < day - 1);
+  const pool = fresh.length ? fresh : eligible;
+  const gameIds = [...new Set(pool.map((x) => x.game))].sort((a, b) => a - b);
+  // Keep a reserve of other games for tomorrow, even if today's list is skipped.
+  const offset = day % Math.max(1, gameIds.length);
+  const selectedGames = new Set(
+    [...gameIds.slice(offset), ...gameIds.slice(0, offset)].slice(
+      0,
+      gameIds.length > 1 ? Math.ceil(gameIds.length / 2) : 1,
+    ),
+  );
+  const rank = (x) =>
+    (((x.id - day) % unique.size) + unique.size) % unique.size;
+  for (const item of pool) {
+    if (!selectedGames.has(item.game)) continue;
     if (item.due !== null && item.due > day) continue;
     buckets[item.category].positions.push(item);
   }
@@ -125,7 +154,11 @@ export function schedule({ moves, day, minutes, focus, priority }) {
       (priority === b.subject ? 2 : 1) *
       (focus.includes(b.subject) ? 1.8 : 1);
     b.positions.sort(
-      (a, c) => (a.due ?? Infinity) - (c.due ?? Infinity) || c.loss - a.loss,
+      (a, c) =>
+        (a.due ?? Infinity) - (c.due ?? Infinity) ||
+        a.seen - c.seen ||
+        rank(a) - rank(c) ||
+        c.loss - a.loss,
     );
     b.selected = [];
   }
@@ -139,22 +172,39 @@ export function schedule({ moves, day, minutes, focus, priority }) {
     Conversion: 90,
     Middlegame: 80,
   };
-  while (true) {
+  const used = new Map();
+  const reserve=gameIds.length===1 && pool.length===unique.size ? Math.floor(pool.length/2):0
+  let slots=pool.length-reserve
+  while (slots-- > 0) {
+    for (const b of groups) {
+      let idx = 0;
+      for (let j = 1; j < b.positions.length; j++) {
+        const a = b.positions[j],
+          c = b.positions[idx];
+        if ((used.get(a.game) || 0) < (used.get(c.game) || 0)) idx = j;
+      }
+      if (idx) b.positions.unshift(...b.positions.splice(idx, 1));
+    }
     const next = groups
       .filter((b) => b.positions.length && costs[b.subject] <= remaining)
       .sort(
         (a, b) =>
+          (used.get(a.positions[0].game) || 0) -
+            (used.get(b.positions[0].game) || 0) ||
           Number(b.positions[0].due !== null) -
             Number(a.positions[0].due !== null) ||
           b.weight / (b.selected.length + 1) -
             a.weight / (a.selected.length + 1),
       )[0];
     if (!next) break;
-    next.selected.push(next.positions.shift().index);
+    const pick = next.positions.shift();
+    used.set(pick.game, (used.get(pick.game) || 0) + 1);
+    next.selected.push(pick.index);
     remaining -= costs[next.subject];
   }
   return {
     leaks,
+    day,
     groups: groups
       .filter((b) => b.selected.length)
       .sort((a, b) => b.weight - a.weight)
@@ -170,7 +220,7 @@ export function recordAttempt(previous, date, clean) {
   const level = clean ? Math.min((previous?.level || 0) + 1, 4) : 0;
   return {
     level,
-    due: dayNumber(date) + [1, 3, 7, 14, 28][level],
+    due: dayNumber(date) + [2, 3, 7, 14, 28][level],
     last: date,
     clean,
   };
@@ -191,4 +241,19 @@ export async function requestPlan(input) {
       }
     } catch {}
   return schedule(input);
+}
+
+export function rememberPlan(previous, plan, rows, date) {
+  const day = dayNumber(date);
+  const candidates = rows
+    .flatMap((r) => r.turns)
+    .filter((t) => t.loss >= 3 && t.m.lan !== t.best.lan);
+  const recent = Object.fromEntries(
+    Object.entries(previous || {}).filter(([, seen]) => seen >= day - 14),
+  );
+  for (const g of plan.groups)
+    for (const i of g.indices) {
+      if (candidates[i]) recent[practiceKey(candidates[i])] = day;
+    }
+  return recent;
 }

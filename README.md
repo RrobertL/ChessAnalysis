@@ -4,7 +4,11 @@
 
 Use Node 24. From this directory run `npm ci`, `npm run build`, then `npm start`. Open http://localhost:3000. A prebuilt dist directory only needs Node 24 and `node server.mjs`. A static file host or dist/Tempo.html supports guest mode only. The guest app still needs internet access to fetch public games.
 
-Choose **Sign in → Create a Tempo account**. Pick a unique username and a separate password of 12–128 characters. No email, Google account, final domain or chess provider password is required. There is no password recovery yet. Save the password securely.
+Choose **Sign in → Create a Tempo account**. Enter an email, verify the six-digit code and choose a separate password of 12–128 characters. Existing username accounts can keep using their password and add a verified email through **Settings → Account settings**. Use **Send me a code instead** to sign in with a verified email.
+
+### Email delivery
+
+Both servers use Resend. Set server-side `RESEND_API_KEY` and `EMAIL_FROM` (a bare address on a verified sender domain) in Vercel project settings for Production and redeploy. The sender domain can differ from the website domain. With either variable missing, email signup, linking and passwordless sign-in are unavailable. No verification code is returned by the API. A code expires after ten minutes or five wrong entries. Resend invalidates the previous code. Signup requires a separate single-use verification ticket valid for ten minutes. The address associated with a legacy account is verified while signed in.
 
 Sign in before creating a report. Guest history stays separate. From **Report**, enter your Chess.com or Lichess username. Keep the page open for the initial analysis. The report reuses completed reviews. **Update report** refreshes the sample. Speed and period filters affect only the displayed statistics. The daily lesson and drills use the games selected at setup. They rotate on the local calendar day when you visit. There are no scheduled emails or push notifications.
 
@@ -22,7 +26,7 @@ This build is for private testing. Before public registration, add recovery and 
 - Stockfish 19 Lite scans positions at depth 12 or 70 ms. For swings above 8 winning-chance points it revisits both positions at depth 15 or 300 ms. Normal single-game review uses depth 15 or 320 ms. Both compare up to three engine lines. Deep review uses depth 20 or 1.8 seconds. Engine estimates can change with search time.
 - Estimated Elo compares each side’s accuracy against the players’ average rating for games of 16 or more plies. It is an informal estimate. No peer rankings are inferred. The chart runs from oldest to newest and skips missing values.
 - Safe moves exclude blunders over 19 winning-chance points. Tactical counts use recognizable motifs in the top engine line, including forks, pins, promotion, loose pieces, favorable captures and short mates. A missed or allowed tactic needs a loss of at least 3 points. Motif detection is heuristic and may miss alternatives. Conversion measures wins among games reaching +2.5 on the player's turn. Clock pressure uses the previous recorded clock at or below 10% of base time, capped at 60 seconds. Opening accuracy uses the opening book and phase boundary. A dash means insufficient data.
-- The plan uses a 10, 20 or 35 minute budget, including two minutes for a lesson. Unassisted solves return after 3, 7, 14 and 28 days. Assisted solves return the next day if the position remains in the sample. Puzzles ask for the stored engine choice. An alternative may also be sound.
+- The plan uses a 10, 20 or 35 minute budget, including two minutes for a lesson. Unassisted solves return after 3, 7, 14 and 28 days. Assisted solves become eligible after two days. The app remembers positions offered, even when skipped, for up to 14 days. It excludes yesterday’s positions, favors different games and reserves some material for another day. Fixed training sets and manual replays are separate. Starter lessons rotate weekly. Puzzles ask for the stored engine choice. An alternative may also be sound.
 
 ## Coaching service
 
@@ -32,7 +36,7 @@ Each drop of 3 percentage points or more contributes to one training topic, capp
 
 ## Tests
 
-Run `node regression.mjs`, `node report-test.mjs`, and `node render-test.mjs`. For the browser smoke test, start the server with a disposable database, e.g. `TEMPO_DB=:memory: npm start`, then run `node smoke.mjs` with Chromium installed at /usr/bin/chromium. It creates temporary test accounts and simulates two months of public archives with real Stockfish analysis.
+Run `node regression.mjs`, `node report-test.mjs`, and `node render-test.mjs`. Run `node email-test.mjs` and `node rotation-test.mjs` for account and schedule checks. The browser smoke test launches a disposable in-memory server with an isolated test inbox. Run `node smoke.mjs` with Chromium installed at /usr/bin/chromium. It creates temporary test accounts and simulates two months of public archives with real Stockfish analysis.
 
 
 ## Training studio

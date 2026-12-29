@@ -10,6 +10,7 @@ try {
     page.setDefaultTimeout(15000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    await page.clock.setFixedTime(new Date(2026, 0, 1, 12));
     await page.goto(process.env.TEST_URL || "http://localhost:3050");
     const click = (name) => page.getByRole("button", { name }).first().click();
     const shot = async (id) => {

@@ -1,3 +1,5 @@
+import { starter } from "./daily.js";
+import { dayNumber } from "./coaching.js";
 import { Landscape } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import React, { useState, useMemo, useEffect } from "react";
@@ -135,7 +137,20 @@ export function SuperCoach(props) {
       ].sort((a, b) => b.loss - a.loss),
     [rows],
   );
-  const drills = turns.map(exercise);
+  const day = dayNumber(props.date);
+  const lesson = starter(day);
+  const warmup = lesson.positions.map(([fen, , from, to]) => ({
+    fen,
+    title: lesson.name,
+    source: lesson.name,
+    answer: from + to,
+    reason: lesson.why,
+  }));
+  const ordered = [
+    ...turns.slice(day % Math.max(1, turns.length)),
+    ...turns.slice(0, day % Math.max(1, turns.length)),
+  ];
+  const drills = ordered.map(exercise);
   const list = drills.length ? drills : demo;
   const cycle = personal ? saved.cycle : local;
   function persist(cycle) {
@@ -165,7 +180,7 @@ export function SuperCoach(props) {
     .filter((r) => r.winning && r.result !== "Win")
     .map((r) => r.turns.find((t) => t.tags.includes("Conversion")))
     .filter(Boolean);
-  const punish = turns
+  const punish = ordered
     .filter((t) => t.reply)
     .map((t) => ({
       fen: t.m.after,
@@ -207,7 +222,7 @@ export function SuperCoach(props) {
                 {personal
                   ? completed === total
                     ? "Today’s plan is complete"
-                    : lessons[topic][0]
+                    : props.lesson[0]
                   : "Train the decisions that matter."}
               </h2>
               <p>
@@ -216,7 +231,7 @@ export function SuperCoach(props) {
                     " accounted for " +
                     top.share +
                     "% of the measured loss in winning chances across your sample. " +
-                    lessons[topic][1]
+                    props.lesson[1]
                   : personal
                     ? "Review your technique or play a training game."
                     : "Try a short session, or analyze your games to build a personal routine."}
@@ -226,12 +241,14 @@ export function SuperCoach(props) {
                 onClick={() =>
                   personal && first
                     ? props.start(first.drills, first.subject)
-                    : go("Blunder Fix")
+                    : go("Daily warm-up")
                 }
               >
                 {personal && first
                   ? "Practice " + first.subject.toLowerCase()
-                  : "Start training"}
+                  : personal
+                    ? "Daily warm-up"
+                    : "Start training"}
                 <ArrowRight />
               </button>
             </div>
@@ -303,7 +320,7 @@ export function SuperCoach(props) {
           <p>These corrections count toward matching positions in your plan.</p>
           <button
             className="gold"
-            onClick={() => props.start(turns, "Blunders")}
+            onClick={() => props.start(ordered, "Blunders")}
           >
             Review {turns.length} positions
           </button>
@@ -314,13 +331,15 @@ export function SuperCoach(props) {
           key={mode}
           {...{ mode, Board, opt, cycle, persist, spar }}
           list={
-            mode === "Woodpecker"
-              ? cycle?.set || wood
-              : mode === "Punish the mistake"
-                ? punish.length
-                  ? punish
-                  : demo
-                : list
+            mode === "Daily warm-up"
+              ? warmup
+              : mode === "Woodpecker"
+                ? cycle?.set || wood
+                : mode === "Punish the mistake"
+                  ? punish.length
+                    ? punish
+                    : demo
+                  : list
           }
         />
       )}
@@ -450,11 +469,13 @@ function Drill({ mode, Board, opt, cycle, persist, list, spar }) {
           {i + 1} / {list.length}　·　{clean} CLEAN
         </small>
         <h2>
-          {shield
-            ? "Which move is safer?"
-            : mode === "Punish the mistake" && d.title.startsWith("After")
-              ? d.title + ", how do you respond?"
-              : "Find the best move"}
+          {mode === "Daily warm-up"
+            ? "Find mate in one"
+            : shield
+              ? "Which move is safer?"
+              : mode === "Punish the mistake" && d.title.startsWith("After")
+                ? d.title + ", how do you respond?"
+                : "Find the best move"}
         </h2>
         <p>
           {best.color === "w" ? "White" : "Black"} to move ·{" "}

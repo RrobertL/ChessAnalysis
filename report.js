@@ -332,3 +332,94 @@ export const dayKey = (d = new Date()) =>
     String(d.getMonth() + 1).padStart(2, "0"),
     String(d.getDate()).padStart(2, "0"),
   ].join("-");
+
+const practiceIdeas = {
+  Blunders: [
+    [
+      "Scan every loose piece",
+      "Point to your least defended piece. After your intended move, count its attackers and defenders again.",
+    ],
+    [
+      "Think from the other side",
+      "Imagine your move on the board. What would you play against it? Test your opponent’s most forcing reply first.",
+    ],
+    [
+      "Watch the opened line",
+      "Trace the file, rank and diagonal behind the piece you want to move. Does it shield a more valuable target?",
+    ],
+  ],
+  Tactics: [
+    [
+      "Find the second target",
+      "Look for a check that also attacks a loose piece. Calculate your next capture after the king moves.",
+    ],
+    [
+      "Remove a defender",
+      "Find a piece guarding two targets. Can you force it away with a check or a trade?",
+    ],
+    [
+      "Change the move order",
+      "Before recapturing, look for an intermediate check or a stronger threat. Then calculate the recapture.",
+    ],
+  ],
+  Openings: [
+    [
+      "Connect the rooks",
+      "Find a safe path to castling. Which piece still blocks the back rank, and where can it develop with a threat?",
+    ],
+    [
+      "Challenge the center",
+      "Count who controls the central squares. Compare a pawn break with developing a piece toward the center.",
+    ],
+    [
+      "Check the cost of a pawn",
+      "Before grabbing a pawn, count the moves it takes to bring your piece back to safety. Could you castle instead?",
+    ],
+  ],
+  Conversion: [
+    [
+      "Trade with a plan",
+      "Before exchanging, picture the remaining pieces. Can your opponent force a draw in the resulting ending?",
+    ],
+    [
+      "Take away the last threat",
+      "Identify your opponent’s most active piece. Can you trade it or restrict its best square?",
+    ],
+    [
+      "Give your king an exit",
+      "Look for perpetual checks and back-rank threats. Secure an escape square before pushing for a win.",
+    ],
+  ],
+  Clock: [
+    [
+      "Use the opponent’s time",
+      "While waiting, predict their best reply and prepare a response. Recheck what changed before committing.",
+    ],
+    [
+      "Recognize a turning point",
+      "Reserve extra time for irreversible decisions such as pawn breaks and exchanges. Keep routine recaptures short.",
+    ],
+    [
+      "Make a quick safety check",
+      "When short on time, start with checks against your king. Check captures next, then choose a safe active move.",
+    ],
+  ],
+  Middlegame: [
+    [
+      "Create an outpost",
+      "Look for a square no enemy pawn can attack. Can a knight reach it safely?",
+    ],
+    [
+      "Open a file",
+      "Find a file your rook could use. Calculate whether a pawn trade would open it for you or your opponent.",
+    ],
+    [
+      "Find a second weakness",
+      "Identify the target your opponent already defends. Shift a piece toward another target and look for an overload.",
+    ],
+  ],
+};
+export function dailyLesson(subject, day) {
+  const key = practiceIdeas[subject] ? subject : "Blunders";
+  return [lessons[key], ...practiceIdeas[key]][(day || 0) % 4];
+}

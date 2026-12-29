@@ -86,14 +86,33 @@ const data = features([white, white], { minutes: 10, focus: ["Tactics"] }, day);
 const result = schedule(data);
 assert.equal(
   result.groups.flatMap((x) => x.indices).length,
-  new Set(data.moves.map((x) => x.id)).size,
+  Math.ceil(new Set(data.moves.map((x) => x.id)).size / 2),
 );
+const offered = result.groups
+  .flatMap((g) => g.indices)
+  .map((i) => data.moves[i].id);
+const nextDay = schedule({
+  ...data,
+  day: today + 1,
+  moves: data.moves.map((m) => ({
+    ...m,
+    seen: offered.includes(m.id) ? today : 0,
+  })),
+});
+const nextIds = nextDay.groups
+  .flatMap((g) => g.indices)
+  .map((i) => data.moves[i].id);
+assert.deepEqual(
+  new Set([...offered, ...nextIds]),
+  new Set(data.moves.map((m) => m.id)),
+);
+assert(!nextIds.some((i) => offered.includes(i)));
 assert(!JSON.stringify(data).includes("Morphy"));
 assert(result.leaks.some((x) => x.subject === "Tactics" && x.games === 2));
 assert(!result.leaks.some((x) => x.subject === "Clock"));
 assert.deepEqual(result, schedule(data));
 const retry = recordAttempt(null, day, false);
-assert.equal(retry.due, today + 1);
+assert.equal(retry.due, today + 2);
 assert.equal(recordAttempt(null, day, true).due, today + 3);
 assert.equal(recordAttempt({ level: 1 }, day, true).due, today + 7);
 const sample = {
