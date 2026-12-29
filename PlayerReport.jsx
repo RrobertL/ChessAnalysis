@@ -1871,10 +1871,12 @@ function Practice({
 }) {
   const exam = session.assessment;
   const correct = useRef(new Set());
+  const reviewed = useRef(new Set());
+  const [recap, showRecap] = state(false);
   function credit(t, clean) {
-    if (exam) {
-      if (clean) correct.current.add(idx);
-    } else mark(t, clean);
+    if (!reviewed.current.has(idx) && clean) correct.current.add(idx);
+    reviewed.current.add(idx);
+    if (!exam) mark(t, clean);
   }
 
   const { list, subject } = session;
@@ -1962,6 +1964,55 @@ function Practice({
           ? "Solved with help."
           : "Solved with help. Review again tomorrow."
         : "Correct! You found the line.",
+    );
+  }
+  if (recap) {
+    const retry = [...reviewed.current].find((j) => !correct.current.has(j));
+    const count = reviewed.current.size;
+    return (
+      <main className="rp guided">
+        <section className="steps recap">
+          <small>{subject}　 /　 SESSION RECAP</small>
+          <h2>
+            {count === 1 ? "One position solved" : count + " positions solved"}
+          </h2>
+          <div className="reps" aria-hidden="true">
+            {list.map((_, j) => (
+              <i
+                key={j}
+                className={
+                  correct.current.has(j)
+                    ? "clean"
+                    : reviewed.current.has(j)
+                      ? "helped"
+                      : ""
+                }
+              />
+            ))}
+          </div>
+          <p>
+            {correct.current.size} first try · {count - correct.current.size}{" "}
+            with help · {list.length - count} unplayed
+          </p>
+          <h3>In your next game</h3>
+          <p>{lessons[subject]?.[1] || lessons.Blunders[1]}</p>
+          <button className="gold" onClick={close}>
+            Back to training <ArrowRight />
+          </button>
+          {retry != null && (
+            <button
+              className="plain"
+              onClick={() => {
+                showRecap(false);
+                reset(retry);
+              }}
+            >
+              Retry move {Math.floor(list[retry].i / 2) + 1} against{" "}
+              {list[retry].g.h[list[retry].m.color === "w" ? "Black" : "White"]}
+            </button>
+          )}
+        </section>
+      </main>
     );
   }
   const fen =
@@ -2103,7 +2154,7 @@ function Practice({
                   ? reset(idx + 1)
                   : exam
                     ? finishTest(correct.current.size)
-                    : close()
+                    : showRecap(true)
               }
             >
               {idx + 1 < list.length

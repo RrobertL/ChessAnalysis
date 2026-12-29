@@ -10,6 +10,7 @@ globalThis.window = {
 };
 globalThis.location = { hash: "" };
 for (const file of [
+  "Journey",
   "Growth",
   "PlayerReport",
   "details",
@@ -29,6 +30,7 @@ for (const file of [
       "state(globalThis.page || (location.hash==='#supercoach'?'Super Coach':initialPage))",
     )
     .replace('[modal, M] = state("")', "[modal, M] = state(globalThis.modal)")
+    .replace('from "./Journey.jsx"', 'from "./.Journey.mjs"')
     .replace('from "./Growth.jsx"', 'from "./.Growth.mjs"')
     .replace('from "./PlayerReport.jsx"', 'from "./.PlayerReport.mjs"')
     .replace('import "./report.css";', "")
@@ -47,7 +49,7 @@ for (const file of [
 }
 const { default: Fresh } = await import("./.main.mjs?fresh");
 const home = renderToStaticMarkup(createElement(Fresh));
-assert(home.includes("Review Games") && !home.includes("Opera Game"));
+assert(home.includes("Review a game") && home.includes("Back-rank mate") && !home.includes("Opera Game"));
 globalThis.location.hash = "#supercoach";
 assert(renderToStaticMarkup(createElement(Fresh)).includes("Start training"));
 globalThis.location.hash = "";
@@ -89,7 +91,7 @@ for (let page of ["Home", "Games", "Analysis", "Insights", "Report"]) {
     : [""]) {
     globalThis.modal = modal;
     const markup = renderToStaticMarkup(createElement(App));
-    assert(markup.includes("TEMPO"));
+    assert(markup.includes("Tempo"));
     if (page === "Analysis") assert(markup.includes("Qb8+"));
     if (page === "Insights") assert(markup.includes("Accuracy per move"));
     if (page === "Report") assert(markup.includes("Start review"));

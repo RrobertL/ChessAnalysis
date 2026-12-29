@@ -8,3 +8,4 @@ node_modules
 .live.mjs
 tempo.sqlite*
 .Growth.mjs
+.Journey.mjs

@@ -1,3 +1,4 @@
+import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import { critical, evidence, structure } from "./development.js";
 import { cue } from "./feedback.js";
@@ -113,13 +114,6 @@ const emptyGame = {
   fen: [new Chess().fen()],
   h: { White: "White", Black: "Black" },
 };
-const demoBoard = new Chess("6rk/pp3ppp/2p5/6N1/8/1Q6/PP3PBP/6K1 w - - 0 1");
-const knightMove = demoBoard.move("Nxf7+");
-function focusImport() {
-  const field = document.querySelector(".home form input");
-  field?.scrollIntoView({ block: "center" });
-  field?.focus({ preventScroll: true });
-}
 let saved = (await libraryReady) || [],
   shared;
 saved = saved.filter((x) => x.source !== "Examples");
@@ -1412,19 +1406,6 @@ function App() {
   const control = (title, icon, action, active = false) => (
     <Btn
       key={title}
-      art={
-        [
-          "Home",
-          "Report",
-          "Game Review",
-          "Import games",
-          "Train",
-          "Tools",
-          "Settings",
-        ].includes(title)
-          ? title
-          : null
-      }
       icon={icon}
       className={active ? "selected" : ""}
       title={title}
@@ -1908,7 +1889,9 @@ function App() {
       />
       <aside>
         <header>
-          <strong>TEMPO</strong>
+          <strong>
+            <ChessKnight /> Tempo
+          </strong>
           <Btn
             title="Toggle sidebar"
             icon={compact ? ChevronsRight : ChevronsLeft}
@@ -1956,9 +1939,7 @@ function App() {
         <hr />
         {control("Game Review", LibraryBig, () => go(pos, "Report"), false)}
         {control("Import games", Import, () => M("Import games"))}
-        <button className="plain more" onClick={() => M("Tools")}>
-          More <ChevronDown />
-        </button>
+
         <div className="spacer" />
         {control("Settings", Settings, () => M("Game"))}
         <footer className="quick">
@@ -2056,87 +2037,19 @@ function App() {
                   opt,
                 }}
               >
-                <section className="hero">
-                  <div>
-                    <small className="homeKicker">
-                      TEMPO　 /　 YOUR TRAINING ROOM
-                    </small>
-                    <h1>
-                      Your games. <br />
-                      <mark>Your next lesson.</mark>
-                    </h1>
-                    <button
-                      className="gold"
-                      onClick={() => {
-                        RequestReport(null);
-                        Page("Progress");
-                      }}
-                    >
-                      <ChessKnight />
-                      Build my report <ArrowRight />
-                    </button>
-                  </div>
-                  <div className="deck">
-                    <span className="drifter" aria-hidden="true">
-                      <ChessPawn />
-                    </span>
-                    <section aria-hidden="true">
-                      <header>Blunder fix</header>
-                      <Board fen={knightMove.before} opt={opt} small />
-                    </section>
-                    <button
-                      aria-label="Choose a game to review"
-                      onClick={focusImport}
-                    >
-                      <header>
-                        <Target />
-                        Game review <Check />
-                      </header>
-                      <Board
-                        fen={knightMove.after}
-                        opt={opt}
-                        move={knightMove}
-                        small
-                      />
-                    </button>
-                    <div className="dayCount" title="Day streak">
-                      <Flame />
-                      {reviewStreak(days)}
-                    </div>
-                  </div>
-                </section>
-                <button
-                  className="homeCoach"
-                  onClick={() => Page("Super Coach")}
-                >
-                  <Crown />
-                  <span>
-                    <b>Super Coach</b>
-                    <small>Daily plan · Blunder Shield · Sparring</small>
-                  </span>
-                  <ArrowRight />
-                </button>
+                <Welcome
+                  Board={Board}
+                  opt={opt}
+                  scoped={scoped}
+                  review={() => M("Import games")}
+                  coach={() => Page("Super Coach")}
+                  report={() => {
+                    RequestReport(null);
+                    Page("Progress");
+                  }}
+                />
               </PlayerReport>
               <Recent games={games} open={open} Page={Page} />
-              <Importer
-                home
-                launch={(source, user) => {
-                  RequestReport({ source, user });
-                  Page("Progress");
-                }}
-                open={open}
-                {...{ games, store, Page, M, notify }}
-              />
-              <div className="intro">
-                <h2>Free Chess Analysis for Every Game</h2>
-                <p>
-                  Import your games from Chess.com or Lichess, or paste a PGN.
-                  Stockfish runs on your device.{" "}
-                  {profile
-                    ? "Your completed reviews sync across devices."
-                    : "Guest reviews stay in this browser."}
-                </p>
-              </div>
             </>
           ) : games.length ? (
             <Library

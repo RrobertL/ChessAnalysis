@@ -1,3 +1,4 @@
+import { Landscape } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import React, { useState, useMemo, useEffect } from "react";
 import { Chess } from "chess.js";
@@ -234,25 +235,7 @@ export function SuperCoach(props) {
                 <ArrowRight />
               </button>
             </div>
-            <div
-              className="halo"
-              style={{
-                "--fill": (personal ? (completed / total) * 360 : 0) + "deg",
-              }}
-            >
-              {personal ? (
-                <div>
-                  <strong>
-                    {completed}/{total}
-                  </strong>
-                  <span>Today</span>
-                </div>
-              ) : (
-                <div>
-                  <ChessKnight size={68} />
-                </div>
-              )}
-            </div>
+            <Landscape />
           </section>
           {personal && daily}
           <div className="rpRow">

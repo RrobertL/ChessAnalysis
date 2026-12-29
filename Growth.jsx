@@ -426,7 +426,16 @@ export function Growth(props) {
       ? lessons[focus][0]
       : "Read today’s lesson";
   const [lesson, read] = useState(false);
-  const primary = () => (t ? start(due, focus) : complete ? go(3) : read(true));
+  const primary = () => {
+    if (t) return start(due, focus);
+    if (complete) return go(3);
+    read(true);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".homeLesson")
+        ?.scrollIntoView({ block: "center" }),
+    );
+  };
   const settings = { ...props, compact: page === 0 };
   return (
     <div className="growth">
@@ -511,12 +520,13 @@ export function Growth(props) {
             )}
           </div>
           {lesson && !complete && (
-            <section className="growthPanel">
+            <section className="growthPanel homeLesson">
               <h2>{lessons[focus || "Blunders"][0]}</h2>
               <p>{lessons[focus || "Blunders"][1]}</p>
               <button onClick={() => props.mark()}>Mark lesson read</button>
             </section>
           )}
+          <GameTrend full={full} open={props.open} />
           <button className="roadLink" onClick={() => go(3)}>
             <Route />
             <div>
@@ -560,5 +570,73 @@ export function Growth(props) {
         {page === 3 && <Roadmap {...settings} />}
       </div>
     </div>
+  );
+}
+
+// Keep the two samples disjoint and compare games at a single pace.
+function GameTrend({ full, open }) {
+  const bySpeed = new Map();
+  for (const r of full) {
+    if (!bySpeed.has(r.pace)) bySpeed.set(r.pace, []);
+    bySpeed.get(r.pace).push(r);
+  }
+  const pool = [...bySpeed.values()].sort((a, b) => b.length - a.length)[0];
+  const [picked, pick] = useState(null);
+  if (!pool || pool.length < 8) return null;
+  const n = Math.floor(pool.length / 2);
+  const ordered = pool.slice(0, 2 * n).reverse();
+  const counts = ordered.map(
+    (r) => r.turns.filter((t) => t.grade === "Blunder").length,
+  );
+  const avg = (items) => items.reduce((a, b) => a + b, 0) / n;
+  const prev = avg(counts.slice(0, n)),
+    now = avg(counts.slice(n));
+  const index = ordered.indexOf(picked);
+  const max = Math.max(1, ...counts);
+  return (
+    <section className="gameTrend">
+      <div>
+        <small>IN YOUR GAMES　 /　 {pool[0].pace}</small>
+        <h2>
+          {prev === now
+            ? "A steady blunder rate"
+            : now < prev
+              ? "Fewer blunders per game"
+              : "More blunders per game"}
+        </h2>
+        <p>
+          {prev.toFixed(2)} in the previous {n} games → {now.toFixed(2)} in the
+          latest {n}. Small samples can change quickly.
+        </p>
+      </div>
+      <div>
+        <div className="gameBars">
+          {ordered.map((r, i) => (
+            <button
+              key={i}
+              aria-pressed={i === index}
+              aria-label={
+                r.opponent + ", " + counts[i] + " blunders, game " + (i + 1)
+              }
+              onClick={() => pick(r)}
+            >
+              <i
+                style={{ height: Math.max(5, (counts[i] / max) * 100) + "%" }}
+              />
+            </button>
+          ))}
+        </div>
+        {index < 0 ? (
+          <div className="barLabels">
+            <span>Earlier</span>Choose a game<span>Latest</span>
+          </div>
+        ) : (
+          <button className="plain trendGame" onClick={() => open(picked.g)}>
+            vs {picked.opponent} · {counts[index]}{" "}
+            {counts[index] === 1 ? "blunder" : "blunders"} <ArrowUpRight />
+          </button>
+        )}
+      </div>
+    </section>
   );
 }

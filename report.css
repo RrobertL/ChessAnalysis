@@ -2095,3 +2095,649 @@
     rotate: 0deg;
   }
 }
+
+/* Tempo training room */
+.app:not(.light) {
+  --bg: #101717;
+  --tile: #192323;
+  --edge: #2a3836;
+  --well: #0c1313;
+  --sub: #abbcb6;
+  --ink: #f6f5eb;
+  --gold: #ffcf7e;
+  background:
+    radial-gradient(ellipse at 82% 2%, #1a2b29, transparent 59%), var(--bg);
+}
+.app.light {
+  --bg: #f7f6ef;
+  --gold: #f1b95a;
+  --ink: #132f29;
+  --sub: #54665e;
+}
+.app:not(.light) aside {
+  background: #101818;
+}
+.app aside header strong {
+  font:
+    900 24px "Nunito Sans Variable",
+    sans-serif;
+  letter-spacing: -1px;
+}
+.app aside header strong svg {
+  vertical-align: middle;
+  width: 29px;
+  height: 29px;
+  color: var(--gold);
+  margin-right: 3px;
+}
+.app aside button:not(.gold),
+.app:not(.compact) aside button[title="Import games"] {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--sub);
+  font-weight: 700;
+}
+.app:not(.compact) aside button[title="Import games"]:after {
+  display: none;
+}
+.app aside button:not(.gold):hover,
+.app aside > button.selected:not(.gold) {
+  background: #65d8ad16;
+  color: var(--ink);
+}
+.app aside > button.selected:not(.gold) {
+  color: #92e8bf;
+}
+.app.light aside > button.selected:not(.gold) {
+  color: #156448;
+}
+.app aside > button:not(.gold) svg.lucide {
+  color: inherit;
+  fill: none;
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.8;
+  filter: none;
+}
+.app aside hr {
+  border: none;
+  border-top: 1px solid var(--edge);
+  width: 90%;
+}
+.app:not(.compact) aside {
+  gap: 6px;
+}
+.app:not(.compact) aside header:first-child {
+  margin: 6px 0 20px;
+}
+.app :is(aside, .home, .rp) button.gold {
+  border: 0;
+  box-shadow:
+    inset 0 1px #ffffff47,
+    0 3px 9px #0001;
+  background: linear-gradient(110deg, #ffda90, #fac06a);
+  color: #221909;
+  border-radius: 50px;
+}
+.app button.gold:hover {
+  filter: brightness(1.05);
+}
+.app button:focus-visible {
+  outline: 3px solid #62bba1;
+  outline-offset: 3px;
+}
+.app .library.home {
+  width: min(1100px, calc(100% - var(--rail) - 7vw));
+  margin: clamp(30px, 4.6vw, 78px) auto;
+  gap: 30px;
+}
+.welcome,
+.lessonRoom {
+  width: 100%;
+  text-align: left;
+}
+.summit,
+.app .focusBand {
+  position: relative;
+  isolation: isolate;
+  background: #112e2b;
+  overflow: hidden;
+  padding: 5.4%;
+  border-radius: 30px;
+  color: #faffee;
+  border: 1px solid #ffffff15;
+  box-shadow: 0 22px 60px -34px #0007;
+}
+.landscape {
+  position: absolute;
+  height: 100%;
+  width: 76%;
+  right: 0;
+  top: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+.summit:after,
+.app .focusBand:after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #112e2b 26%,
+    #112e2bd6 34%,
+    transparent 60%
+  );
+  transform: none;
+  z-index: -1;
+}
+.summit .summitText,
+.app .focusBand > div:first-child {
+  width: 48%;
+  max-width: 480px;
+}
+.summit small,
+.lessonGrid small,
+.app .focusBand small {
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  font-weight: 850;
+  color: #abdfc8;
+}
+.summit small .beacon {
+  margin-right: 9px;
+}
+.summit h1,
+.lessonGrid h2,
+.app .focusBand h2,
+.app .growth .growthHero h2,
+.pathTitle h2 {
+  font:
+    400 clamp(48px, 5.8vw, 84px)/0.99 Georgia,
+    serif;
+  letter-spacing: -0.049em;
+  margin: 24px 0 18px;
+  color: inherit;
+}
+.summit h1 em {
+  color: #ffda97;
+}
+.summit p,
+.lessonGrid p,
+.app .focusBand p {
+  font-weight: 550;
+  font-size: clamp(16px, 1.28vw, 19px);
+  line-height: 1.55;
+  color: #d6e6dd;
+  max-width: 36ch;
+  margin: 0 0 28px;
+}
+.app :is(.summit, .lessonGrid, .focusBand) button.gold {
+  padding: 15px 25px;
+  gap: 18px;
+  font-size: 16px;
+}
+.summit button.plain {
+  margin: 10px;
+}
+.pathTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 15px;
+  border-bottom: 1px solid var(--edge);
+  margin-top: 22px;
+}
+.pathTitle h2 {
+  font-size: 34px;
+  letter-spacing: -0.035em;
+}
+.pathTitle span,
+.paths span small {
+  color: var(--sub);
+  font-weight: 600;
+  font-size: 14px;
+}
+.paths {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2%;
+}
+.paths button {
+  justify-content: start;
+  background: transparent;
+  padding: 24px 0;
+  text-align: left;
+  box-shadow: none;
+  border: 0;
+  gap: 13px;
+}
+.paths span {
+  display: grid;
+  gap: 3px;
+}
+.paths b {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+.paths i {
+  width: 48px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #65dfbf1c;
+  display: grid;
+  place-items: center;
+  color: #65dfbf;
+  flex: none;
+}
+.paths button:nth-child(2) i {
+  background: #ffcb761a;
+  color: #ffc570;
+}
+.paths button:nth-child(3) i {
+  background: #b09afa21;
+  color: #c9b3ff;
+}
+.light .paths button i,
+.light .lessonGrid small {
+  color: #246956;
+}
+.paths i svg.lucide {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.7;
+}
+.paths button > svg {
+  margin-left: auto;
+  color: var(--sub);
+  width: 16px;
+  transition: transform 0.2s;
+}
+.paths button:hover > svg {
+  transform: translate(3px, -3px);
+}
+.lessonGrid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  align-items: center;
+  gap: 6%;
+  margin-top: 28px;
+}
+.lessonGrid h2,
+.app .focusBand h2,
+.app .growth .growthHero h2 {
+  font-size: clamp(38px, 4vw, 58px);
+}
+.lessonGrid p {
+  color: var(--sub);
+}
+.lessonGrid .board {
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 6px #7994802e,
+    0 18px 52px #0003;
+}
+.home:has(.lessonRoom) .recentGames {
+  display: none;
+}
+.app .growthHero {
+  border: none;
+  background:
+    radial-gradient(ellipse at 80% 20%, #315e51, transparent 50%), #12312b;
+  padding: 4.6% 6%;
+}
+.app .growthHero:before {
+  inset: 0;
+  transform: none;
+  background: repeating-radial-gradient(
+    circle at 80% 50%,
+    transparent 0px 34px,
+    #e7fabe23 35px 36px
+  );
+  mask-image: linear-gradient(90deg, transparent 28%, #000);
+}
+.app .growth .growthHero h2 {
+  color: #fffbe9;
+}
+.app .growthPanel,
+.app .rpBox {
+  box-shadow: none;
+  border-radius: 22px;
+}
+.app .growthPair > .growthPanel {
+  border: 0;
+  background: none;
+  padding: 12px 0;
+}
+.app .growthPair {
+  gap: 4%;
+}
+.app .growth .roadLink {
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--edge);
+}
+.app .studio .studioGrid button {
+  box-shadow: none;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--accent) 8%, var(--tile)),
+    var(--tile)
+  );
+  border: 0;
+  border-radius: 20px;
+}
+.app[data-motion="true"] .flight {
+  animation: soar 11s ease-in-out alternate infinite;
+}
+.app[data-motion="true"]
+  :is(.summitText, .lessonGrid > div:last-child, .growthHero, .gameTrend) {
+  animation: riseIn 0.4s ease-out;
+}
+@keyframes soar {
+  to {
+    transform: translate(32px, -14px);
+  }
+}
+@keyframes riseIn {
+  from {
+    opacity: 0.2;
+    transform: translateY(8px);
+  }
+}
+@media (max-width: 1130px) {
+  .paths button > svg {
+    display: none;
+  }
+  .paths i {
+    width: 38px;
+  }
+  .paths b {
+    font-size: 15px;
+  }
+  .paths span small {
+    font-size: 12px;
+  }
+  .landscape {
+    width: 74%;
+  }
+}
+@media (max-width: 890px) {
+  .app .library.home {
+    width: 92%;
+    margin: 56px auto 25px;
+  }
+  .app .growthPair {
+    gap: 14px;
+  }
+}
+@media (max-width: 740px) {
+  .summit,
+  .app .focusBand {
+    padding: 26px 24px 0;
+    border-radius: 23px;
+    display: block;
+  }
+  .summit .summitText,
+  .app .focusBand > div:first-child {
+    width: 100%;
+    max-width: none;
+  }
+  .summit h1 {
+    font-size: clamp(45px, 11vw, 62px);
+    margin: 18px 0 14px;
+  }
+  .summit p,
+  .app .focusBand p {
+    margin-bottom: 18px;
+    max-width: 42ch;
+  }
+  .landscape {
+    position: relative;
+    display: block;
+    width: 135%;
+    height: auto;
+    margin: -22px 0 0 -25%;
+    left: auto;
+    mask-image: linear-gradient(transparent, #000 29%);
+  }
+  .summit .landscape {
+    order: 2;
+  }
+  .summit {
+    display: flex;
+    flex-direction: column;
+  }
+  .summit:after,
+  .app .focusBand:after {
+    display: none;
+  }
+  .pathTitle span {
+    display: none;
+  }
+  .pathTitle {
+    margin-top: 6px;
+  }
+  .pathTitle h2 {
+    font-size: 29px;
+  }
+  .paths,
+  .lessonGrid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .paths button {
+    border-bottom: 1px solid var(--edge);
+    border-radius: 0;
+    padding: 16px 3px;
+  }
+  .paths button > svg {
+    display: block;
+  }
+  .paths i {
+    width: 44px;
+  }
+  .paths b {
+    font-size: 17px;
+  }
+  .paths span small {
+    font-size: 14px;
+  }
+  .lessonGrid {
+    gap: 25px;
+    margin-top: 18px;
+  }
+  .lessonGrid h2 {
+    margin: 12px 0;
+  }
+  .lessonGrid p {
+    margin-bottom: 15px;
+  }
+  .app .growthHero {
+    padding: 25px 20px;
+  }
+  .app .growthHero:before {
+    opacity: 0.4;
+  }
+  .app .growth nav {
+    display: flex;
+    overflow: auto;
+  }
+  .app .growth nav button {
+    background: none;
+    white-space: nowrap;
+    gap: 5px;
+    padding: 9px;
+  }
+  .app .growth nav button[aria-pressed="true"] {
+    box-shadow: inset 0 -2px currentColor;
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app[data-motion] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.app aside button[title="Import games"]:before {
+  display: none;
+}
+.app aside > button:not(.gold) svg.lucide {
+  color: inherit !important;
+  fill: none !important;
+}
+.app .paths button i {
+  height: 48px;
+}
+.growth .gameTrend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 6%;
+  padding: 18px 1% 22px;
+  border-bottom: 1px solid var(--edge);
+}
+.gameTrend h2 {
+  margin: 9px 0 4px;
+}
+.gameTrend p {
+  margin: 0;
+  max-width: 45ch;
+}
+.gameBars,
+.reps,
+.barLabels {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+  align-items: end;
+}
+.gameBars button {
+  flex: 1;
+  min-width: 0;
+  height: 85px;
+  padding: 0 1%;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  align-items: end;
+}
+.gameBars i,
+.reps i {
+  width: 100%;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--jade);
+  display: block;
+}
+.gameBars button[aria-pressed="true"] i {
+  background: var(--honey);
+}
+.barLabels,
+.gameTrend button.trendGame {
+  font-size: 13px;
+  margin-top: 10px;
+  min-height: 22px;
+  padding: 0;
+}
+.reps {
+  max-width: 390px;
+  width: 100%;
+  margin: auto;
+  justify-content: center;
+}
+.reps i {
+  height: 10px;
+  max-width: 60px;
+  border-radius: 10px;
+  background: var(--edge);
+}
+.reps i.clean {
+  background: #45cca2;
+}
+.reps i.helped {
+  background: var(--amber);
+}
+.recap h2 {
+  font:
+    normal clamp(40px, 5vw, 64px)/1 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 6px 0;
+}
+.recap small {
+  color: var(--grass);
+  letter-spacing: 0.12em;
+  font-weight: 850;
+}
+.recap p {
+  margin: 0;
+  color: var(--sub);
+  line-height: 1.55;
+}
+.recap h3 {
+  margin: 15px 0 -10px;
+}
+.recap button.gold {
+  padding: 14px 20px;
+  margin-top: 10px;
+}
+.app .home > .rp.guided {
+  min-height: 0;
+  padding: 25px 0 30px;
+}
+.app .practicePane > .rpRow button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--sub);
+}
+.app .practicePane .position {
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+@media (max-width: 1130px) {
+  .app .paths button i {
+    height: 38px;
+  }
+}
+@media (max-width: 740px) {
+  .app .paths button i {
+    height: 44px;
+  }
+  .growth .gameTrend {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+  .gameBars button {
+    height: 62px;
+  }
+  .app .home > .rp.guided {
+    padding: 12px 0;
+  }
+  .practicePane .voice {
+    gap: 8px;
+  }
+  .practicePane .voice > div {
+    font-size: 15px;
+  }
+}
+@media (max-width: 890px) {
+  .app:has(.home) .menu:after {
+    content: "Tempo";
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+  .app:has(.home) .menu {
+    box-shadow: none;
+    background: none;
+    border: 0;
+    left: 4%;
+    top: 9px;
+  }
+}
