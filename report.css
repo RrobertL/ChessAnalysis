@@ -3158,3 +3158,142 @@
     padding: 10px;
   }
 }
+
+/* Returning players get their next unfinished position on the overview. */
+.reportFocus {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: clamp(24px, 3vw, 44px) 7% clamp(24px, 3vw, 44px) 4%;
+  border: 1px solid color-mix(in srgb, var(--mint) 20%, transparent);
+  border-radius: 26px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 90% 55%, #65e7c22b, transparent 54%),
+    linear-gradient(110deg, var(--tile), var(--well));
+}
+.focusCopy {
+  z-index: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app .reportFocus small {
+  color: var(--mint);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.app .reportFocus h2 {
+  font-size: clamp(32px, 3.5vw, 54px);
+  letter-spacing: -0.052em;
+  line-height: 1.06;
+  margin: 15px 0 10px;
+  text-wrap: balance;
+}
+.reportFocus p {
+  margin: 0;
+  font-size: 16px;
+}
+.focusActions,
+.reviewScope {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.focusActions {
+  margin-top: 24px;
+}
+.focusActions button {
+  min-height: 46px;
+  padding: 0 20px;
+}
+.focusActions span {
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+}
+.focusActions .gold span {
+  color: inherit;
+}
+.focusBoard {
+  position: relative;
+  flex: none;
+  width: clamp(170px, 21%, 248px);
+  transform: rotate(6deg);
+  pointer-events: none;
+}
+.focusBoard:before,
+.focusBoard:after {
+  content: "";
+  position: absolute;
+  inset: -16%;
+  border: 1px solid #70cfb537;
+  border-radius: 50%;
+}
+.focusBoard:after {
+  inset: -39%;
+  border-color: #70cfb519;
+}
+.focusBoard .board {
+  width: 100%;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 5px var(--tile),
+    0 18px 40px #0004;
+  z-index: 1;
+}
+.reviewScope {
+  justify-content: space-between;
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+.reviewScope button {
+  background: transparent;
+  color: var(--gold);
+  font-size: 14px;
+  box-shadow: none;
+  padding: 6px;
+}
+.reviewScope button svg {
+  width: 17px;
+}
+@media (max-width: 740px) {
+  .reportFocus {
+    padding: 21px 18px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+  }
+  .focusCopy {
+    display: contents;
+  }
+  .reportFocus small,
+  .focusActions {
+    grid-column: 1/-1;
+  }
+  .app .reportFocus h2 {
+    font-size: 29px;
+  }
+  .focusBoard {
+    width: clamp(80px, 22vw, 120px);
+    grid-area: 2/2/4/3;
+    margin: 14px 3px 0 18px;
+  }
+  .focusBoard .board {
+    border-radius: 6px;
+  }
+  .reportFocus p {
+    font-size: 14px;
+  }
+  .focusActions {
+    margin-top: 17px;
+    gap: 5px;
+  }
+  .focusActions button {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 6px;
+  }
+}

@@ -731,6 +731,21 @@ export function PlayerReport({
         </>
       ) : (
         <>
+          {tab === "Overview" && (
+            <ReportFocus
+              {...{
+                tasks,
+                done,
+                completed,
+                total,
+                view,
+                start,
+                Board,
+                opt,
+                lesson: planProps.lesson,
+              }}
+            />
+          )}
           <nav className="rpTabs" aria-label="Report sections">
             {tabs.map((k) => (
               <button
@@ -775,9 +790,11 @@ export function PlayerReport({
                 {rows.length} of {full.length} games
               </span>
             </div>
-            <button className="gold" onClick={() => view("Plan")}>
-              Today’s plan · {completed}/{total} <ArrowRight />
-            </button>
+            {tab !== "Overview" && (
+              <button className="gold" onClick={() => view("Plan")}>
+                Today’s plan · {completed}/{total} <ArrowRight />
+              </button>
+            )}
           </div>
           {!rows.length ? (
             <p>
@@ -796,6 +813,82 @@ export function PlayerReport({
         </>
       )}
     </main>
+  );
+}
+function ReportFocus({
+  tasks,
+  done,
+  completed,
+  total,
+  view,
+  start,
+  Board,
+  opt,
+  lesson,
+}) {
+  const pending = (t) => !done.includes(practiceKey(t));
+  const group = tasks.find((task) => task.drills.some(pending));
+  const next = group?.drills.find(pending);
+  const complete = completed === total;
+  const side = next?.m.color === "w" ? "White" : "Black";
+  const opponent = next?.g.h[side === "White" ? "Black" : "White"];
+  return (
+    <section className="reportFocus">
+      <div className="focusCopy">
+        <small>
+          <Target />{" "}
+          {next
+            ? "Today’s focus · " + group.subject
+            : complete
+              ? "Daily plan complete"
+              : "Today’s lesson"}
+        </small>
+        <h2>
+          {next
+            ? lessons[group.subject][0]
+            : complete
+              ? "You’re all caught up."
+              : lesson[0]}
+        </h2>
+        <p>
+          {next ? (
+            <>
+              {side} to move{opponent ? " against " + opponent : ""} on move{" "}
+              {Math.floor(next.i / 2) + 1}. Can you improve on{" "}
+              <b>{next.m.san}</b>?
+            </>
+          ) : complete ? (
+            "Review your results below or update your report after your next game."
+          ) : (
+            "Read your lesson and try the idea in your next game."
+          )}
+        </p>
+        <div className="focusActions">
+          {next && (
+            <button
+              className="gold"
+              onClick={() => start(group.drills, group.subject)}
+            >
+              Practice this position <ArrowRight />
+            </button>
+          )}
+          <button
+            className={next ? "plain" : "gold"}
+            onClick={() => view("Plan")}
+          >
+            Today’s plan{" "}
+            <span>
+              {completed}/{total}
+            </span>
+          </button>
+        </div>
+      </div>
+      {next && (
+        <div className="focusBoard" aria-hidden="true">
+          <Board small opt={opt} flip={side === "Black"} fen={next.m.before} />
+        </div>
+      )}
+    </section>
   );
 }
 function Overview({ rows, open, select, notify }) {

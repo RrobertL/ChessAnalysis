@@ -1591,6 +1591,18 @@ function App() {
   const report = (
     <>
       <div className="scroll report">
+        <div className="reviewScope">
+          <b>Game summary</b>
+          <button
+            onClick={() => {
+              RequestReport(null);
+              Page("Progress");
+            }}
+          >
+            <ChartColumn />
+            Player report <ArrowRight />
+          </button>
+        </div>
         <div className="coach">
           {highlight >= 0 ? (
             <>
