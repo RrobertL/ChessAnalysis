@@ -1,25 +1,24 @@
 // Short, softly damped taps. Create audio only in response to interaction.
 let context,
   lastTap = -Infinity;
-export function cue(kind) {
+export function moveSound() {
   try {
     const audio = (context ??= new AudioContext());
     if (audio.state === "suspended") audio.resume().catch(() => {});
     const now = audio.currentTime;
-    if (kind !== "reward" && now - lastTap < 0.1) return;
+    if (now - lastTap < 0.1) return;
     lastTap = now;
-    const reward = kind === "reward";
-    const duration = reward ? 0.32 : 0.085;
+    const duration = 0.085;
     const tone = audio.createOscillator();
     const gain = audio.createGain();
-    const pitch = reward ? 720 : kind === "move" ? 320 : 480;
+    const pitch = 320;
     tone.frequency.setValueAtTime(pitch, now);
     tone.frequency.exponentialRampToValueAtTime(
-      reward ? 750 : pitch * 0.53,
+      pitch * 0.53,
       now + duration * 0.6,
     );
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(reward ? 0.045 : 0.032, now + 0.005);
+    gain.gain.linearRampToValueAtTime(0.032, now + 0.005);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     tone.connect(gain).connect(audio.destination);
     tone.start(now);
@@ -30,7 +29,6 @@ export function cue(kind) {
 }
 
 export function celebrate(anchor, opt) {
-  if (opt.sound) cue("reward");
   if (
     !anchor ||
     !opt.animate ||

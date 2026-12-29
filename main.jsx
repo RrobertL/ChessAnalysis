@@ -1,7 +1,7 @@
 import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import { critical, evidence, structure } from "./development.js";
-import { cue } from "./feedback.js";
+import { moveSound } from "./feedback.js";
 import { PlayerReport } from "./PlayerReport.jsx";
 
 import { providers, recent, mergeHistory } from "./history.js";
@@ -375,9 +375,13 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
       }
     }
   }
+  function submitMove(uci) {
+    if (opt.sound) moveSound();
+    play(uci);
+  }
   function commit(m) {
     if (m.promotion) P(m);
-    else play(m.lan);
+    else submitMove(m.lan);
     S("");
   }
   function click(s) {
@@ -554,7 +558,7 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
             <button
               key={t}
               onClick={() => {
-                play(promotion.from + promotion.to + t);
+                submitMove(promotion.from + promotion.to + t);
                 P(null);
               }}
             >
@@ -1079,7 +1083,6 @@ function App() {
             ]
           : labels;
   const setOpt = (k, v) => {
-    if (k === "sound" && v) cue("tap");
     let next = { ...opt, [k]: v };
     O(next);
     try {
@@ -1095,19 +1098,9 @@ function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => Toast(""), 2700);
   }
-  function tick() {
-    if (opt.sound) cue("move");
-  }
   function press(e) {
     const button = e.target.closest("button:enabled");
     if (!button) return;
-    if (
-      opt.sound &&
-      button.matches(
-        "aside > button, .gold, .rpTabs button, .options button, .concerns button, .rpSwitch button",
-      )
-    )
-      cue("tap");
     if (
       opt.animate &&
       button.animate &&
@@ -1167,7 +1160,6 @@ function App() {
     B(null);
     T(null);
     Page(tab);
-    tick();
   }
   function step(delta, manual = true) {
     if (manual) Auto(false);
@@ -1176,7 +1168,6 @@ function App() {
         ...branch,
         at: Math.max(0, Math.min(branch.moves.length, branch.at + delta)),
       });
-      tick();
     } else go(pos + delta);
   }
   function explore(base, pv, at = 1, title = "Variation") {
@@ -1192,7 +1183,6 @@ function App() {
           branch && branch.at < branch.moves.length ? branch : branch?.previous,
       });
       Preview("");
-      tick();
     }
   }
   function train(i) {
@@ -2088,7 +2078,7 @@ function App() {
         {control("Settings", Settings, () => M("Settings"))}
         <footer className="quick">
           <Btn
-            title={opt.sound ? "Mute sound" : "Unmute sound"}
+            title={opt.sound ? "Mute piece sounds" : "Unmute piece sounds"}
             icon={opt.sound ? Volume2 : VolumeX}
             onClick={() => setOpt("sound", !opt.sound)}
           />
@@ -2577,7 +2567,7 @@ function App() {
           {control("Board and game settings", Settings, () => M("Game"))}
           {control("Appearance", Sun, () => M("Theme"))}
           {control(
-            opt.sound ? "Mute sounds" : "Enable sounds",
+            opt.sound ? "Mute piece sounds" : "Enable piece sounds",
             opt.sound ? Volume2 : VolumeX,
             () => setOpt("sound", !opt.sound),
           )}
@@ -2660,7 +2650,7 @@ function App() {
             <>
               {control("Flip board", FlipVertical2, () => F(!flip))}
               {control(
-                opt.sound ? "Mute sound" : "Unmute sound",
+                opt.sound ? "Mute piece sounds" : "Unmute piece sounds",
                 opt.sound ? VolumeX : Volume2,
                 () => setOpt("sound", !opt.sound),
               )}

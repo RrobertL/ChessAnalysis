@@ -8,6 +8,10 @@ import { celebrate } from "./feedback.js";
 import { Chess } from "chess.js";
 import React, { useState as state, useMemo, useEffect, useRef } from "react";
 import {
+  ScanLine,
+  Target,
+  ChessKnight,
+  Pencil,
   ChartNoAxesColumn,
   ChessPawn,
   Puzzle,
@@ -109,6 +113,9 @@ export function PlayerReport({
     [progress, advance] = state(0),
     [session, train] = state(null);
   const [mode, view] = state("Report");
+  useEffect(() => {
+    if (!dashboard) window.scrollTo(0, 0);
+  }, [mode, stage, dashboard]);
   const [finished, finish] = state(null);
   const [editing, edit] = state(false);
   const speeds = [...new Set(batch.map((g) => pace(g.h.TimeControl)))].sort(
@@ -576,17 +583,27 @@ export function PlayerReport({
     <main className={"rp " + (full.length ? "loaded" : "empty")}>
       <div className="rpTop">
         <div>
-          <small>PLAYER REPORT</small>
+          <small className="reportLabel">
+            <ChartNoAxesColumn /> Player report
+          </small>
           {saved && (
             <button
               aria-label="Change player"
               className="plain"
               onClick={() => edit(!editing)}
             >
-              ✎
+              <Pencil size={16} />
             </button>
           )}
-          <h1>{saved?.user || "How are you playing?"}</h1>
+          <h1>
+            {saved?.user || (
+              <>
+                Your game,
+                <br />
+                <em>in focus.</em>
+              </>
+            )}
+          </h1>
           <span>
             {saved
               ? saved.source +
@@ -594,7 +611,7 @@ export function PlayerReport({
                 full.length +
                 " games · " +
                 (cloud ? "Tempo account" : "Saved on this device")
-              : "Find recurring mistakes and train on positions from your last 20 games."}
+              : "See where your games turn and what to practice next. Start with your last 20 games on Chess.com or Lichess."}
           </span>
         </div>
         {saved && !editing ? (
@@ -642,8 +659,15 @@ export function PlayerReport({
               </button>
             ) : (
               <button className="gold">
-                <RefreshCw />
-                {saved ? "Update report" : "Get my report"}
+                {saved ? (
+                  <>
+                    <RefreshCw /> Update report
+                  </>
+                ) : (
+                  <>
+                    Get my report <ArrowRight />
+                  </>
+                )}
               </button>
             )}
           </form>
@@ -660,54 +684,69 @@ export function PlayerReport({
           Some saved reviews are missing. Update the report to restore them.
         </p>
       )}
-      <div className="rpTabs">
-        {tabs.map((k, i) => {
-          const Icon = icons[i];
-          return (
-            <button
-              key={k}
-              disabled={!full.length}
-              className={k === tab ? "selected" : ""}
-              onClick={() => {
-                select(k);
-                window.scrollTo(0, 0);
-              }}
-            >
-              <SymbolArt name={k} />
-              {k}
-            </button>
-          );
-        })}
-      </div>
       {!full.length ? (
-        <div className="rpIntro rpBox">
-          <div>
-            <small>YOUR DAILY PLAN</small>
-            <h2>What cost you the game?</h2>
-            <p>
-              Enter your public chess username above. Stockfish reviews your
-              moves, then builds daily lessons and practice positions around
-              your mistakes and available time.
-            </p>
-            <p>
-              First analysis can take a few minutes. Returning players reuse
-              completed reviews.
-            </p>
+        <>
+          <div className="rpIntro" aria-hidden="true">
+            <div className="sampleBoard">
+              <Board
+                opt={opt}
+                small
+                fen="6rk/pp3ppp/2p5/6N1/8/1Q6/PP3PBP/6K1 w - - 0 1"
+                arrows={[["g5f7", "#f9b928"]]}
+              />
+              <div className="sampleTag">
+                <ChessKnight />
+                <div>
+                  <small>Example · Mate in one</small>
+                  <b>Nxf7#</b>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="previewPuzzle">
-            <span className="drifter" aria-hidden="true">
-              <ChessPawn />
-            </span>
-            <Board
-              opt={opt}
-              small
-              fen="6rk/pp3ppp/2p5/6N1/8/1Q6/PP3PBP/6K1 w - - 0 1"
-              arrows={[["g5f7", "#f9b928"]]}
-            />
+          <div className="reportSteps">
+            <div>
+              <ScanLine />
+              <b>Review your games</b>
+              <span>
+                Stockfish checks your moves. The first review can take a few
+                minutes.
+              </span>
+            </div>
+            <div>
+              <ChartNoAxesColumn />
+              <b>Spot patterns</b>
+              <span>
+                Compare openings, tactics, blunders, conversion and clock use.
+              </span>
+            </div>
+            <div>
+              <Target />
+              <b>Train daily</b>
+              <span>
+                Replay critical positions with a lesson and a plan that fits
+                your schedule.
+              </span>
+            </div>
           </div>
-        </div>
+        </>
       ) : (
         <>
+          <nav className="rpTabs" aria-label="Report sections">
+            {tabs.map((k) => (
+              <button
+                key={k}
+                aria-current={k === tab ? "page" : undefined}
+                className={k === tab ? "selected" : ""}
+                onClick={() => {
+                  select(k);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                <SymbolArt name={k} />
+                {k}
+              </button>
+            ))}
+          </nav>
           <div className="rpRow">
             <div className="rpSwitch">
               <select
@@ -799,7 +838,7 @@ function Overview({ rows, open, select, notify }) {
     <>
       <section className="rpBox">
         <div className="rpRow">
-          <h2>How you are playing</h2>
+          <h2>Performance</h2>
           <div className="rpSwitch">
             {["elo", "rating"].map((k) => (
               <button
@@ -844,6 +883,7 @@ function Overview({ rows, open, select, notify }) {
             </div>
           </div>
           <div className="rpChart">
+            <small>{metric === "elo" ? "Estimated Elo" : "Rating"} trend</small>
             {points.length ? (
               <>
                 <svg viewBox="0 0 400 160">
@@ -1069,7 +1109,7 @@ function Collection({ rows, tab, Board, opt, open, start }) {
     )
     .sort((a, b) => b.loss - a.loss);
   return (
-    <section className="rpBox">
+    <section className="rpBox collection">
       <h2>
         <SymbolArt name={tab} /> {tab} collection
       </h2>
@@ -1191,13 +1231,14 @@ function Collection({ rows, tab, Board, opt, open, start }) {
     </section>
   );
 }
-const art = ["📊", "♟", "🧩", "👑", "⏳", "📖", "♞"];
+
 const tint = ["#20c798", "#ef7068", "#b898ff", "#f7a835", "#edbf3b", "#77a3ee"];
 function SymbolArt({ name }) {
   const i = ["Overview", ...subjects].indexOf(name);
+  const Icon = icons[i] || ChessKnight;
   return (
-    <span aria-hidden className={"emblem e" + i}>
-      {art[i]}
+    <span aria-hidden className="reportIcon" style={{ color: tint[i] }}>
+      <Icon />
     </span>
   );
 }
@@ -1291,6 +1332,19 @@ function Setup({
         </div>
       )}
       <div className="steps" key={stage}>
+        <small className="setupLabel">
+          {
+            [
+              "",
+              "Choose your games",
+              "Training focus",
+              "Daily routine",
+              "Rating goal",
+              "Analysis",
+              "Report ready",
+            ][stage]
+          }
+        </small>
         <Coach>{prompt}</Coach>
         {stage === 1 ? (
           <div className="identity">

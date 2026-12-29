@@ -12,6 +12,15 @@ try {
         ? { width: 390, height: 844 }
         : { width: 1400, height: 900 },
     });
+    await p.addInitScript(() => {
+      window.tones = 0;
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        window.tones++;
+        return start.apply(this, args);
+      };
+    });
+    const tones = () => p.evaluate(() => window.tones);
     p.setDefaultTimeout(5000);
     p.on("pageerror", (e) => console.error(e.message));
     const cdp = await p.context().newCDPSession(p);
@@ -59,13 +68,25 @@ try {
     await drag("e1", "d2");
     if (touch) await drag("e1", "e8", true);
     assert.equal(await sq("e1").locator("img").count(), 1);
+    assert.equal(
+      await tones(),
+      0,
+      "Navigation and invalid drops should be silent",
+    );
     await drag("e1", "e8");
+    assert.equal(await tones(), 1, "One sound for a legal drop");
     await p.getByText("Next position").click();
     await click("b5");
+    assert.equal(
+      await tones(),
+      1,
+      "No sound on reward, next or piece selection",
+    );
     await click("d6");
     await p.getByText("Next position").click();
     await drag("d8", "h4");
     await p.getByText(/3\/3 clean/).waitFor();
+    assert.equal(await tones(), 3, "One sound per piece move");
     console.log(
       touch ? "Touch" : "Mouse",
       "passed, including illegal drop, tap, and flipped board",

@@ -77,29 +77,6 @@
   gap: 10px;
   padding-bottom: 6px;
 }
-.rpTabs button {
-  padding: 14px 5px;
-  font-size: clamp(13px, 1.2vw, 19px);
-  border-radius: 15px;
-}
-.rpTabs button svg.lucide {
-  width: 1.5em;
-  height: 1.5em;
-  color: var(--gold);
-  stroke-width: 2.2;
-}
-.rpTabs button:first-child svg.lucide {
-  color: #21bf9d;
-}
-.rpTabs button:nth-child(2) svg.lucide {
-  color: #f57a61;
-}
-.rpTabs button:last-child svg.lucide {
-  color: #9bb7ef;
-}
-.rpTabs button:disabled {
-  opacity: 0.75;
-}
 .rpBox {
   background: var(--tile);
   border: 1px solid var(--edge);
@@ -259,11 +236,6 @@
   grid-template-columns: 1fr min(46%, 390px);
   gap: 6%;
   padding: 4%;
-}
-.rpIntro h2 {
-  font-size: clamp(25px, 3vw, 46px);
-  line-height: 1.1;
-  margin: 16px 0;
 }
 .rpLesson h2 {
   margin-top: 8px;
@@ -447,32 +419,7 @@
 .rp .amber {
   color: var(--amber);
 }
-.rp .emblem {
-  font:
-    normal 1.55em/1 "Noto Color Emoji",
-    "Apple Color Emoji",
-    sans-serif;
-  display: inline-block;
-  filter: drop-shadow(0 3px 1px #0005);
-  vertical-align: middle;
-}
-.rp .e1 {
-  color: #ff744b;
-  font-family: serif;
-  font-size: 1.8em;
-  transform: rotate(34deg);
-  text-shadow:
-    0 2px #992d13,
-    1px 3px #631e0c;
-}
-.rp .e5 {
-  color: #77a3ee;
-}
-.rp .e6 {
-  color: #eddac3;
-}
 .rp .rpTabs {
-  order: -1;
   position: sticky;
   top: 0;
   background: var(--bg);
@@ -499,29 +446,10 @@
   justify-content: center;
   max-width: 1150px;
 }
-.rp.empty .rpTabs {
-  position: static;
-  opacity: 0.9;
-}
 .rp.empty .rpTop {
   display: grid;
   justify-content: stretch;
   gap: 24px;
-}
-.rp.empty form {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  padding: 16px;
-  background: var(--tile);
-  border: 1px solid var(--edge);
-}
-.rp.empty form input {
-  width: 100%;
-  background: var(--well);
-}
-.rp.empty .rpIntro {
-  background: linear-gradient(120deg, var(--tile) 45%, #ffbd2115);
-  grid-template-columns: 1fr min(35%, 290px);
 }
 .rp.guided {
   position: relative;
@@ -666,7 +594,7 @@
 .options span,
 .concerns span,
 .taskRows span,
-.leak span:not(.emblem) {
+.leak span:not(.reportIcon) {
   color: var(--sub);
   font-weight: 650;
   display: block;
@@ -1021,9 +949,6 @@
 .paceChart .rpRow {
   font-size: 14px;
 }
-.rp .e1 {
-  font-family: "DejaVu Sans", sans-serif;
-}
 @media (max-width: 500px) {
   .impact .rpRow,
   .paceChart .rpRow {
@@ -1049,11 +974,6 @@
   background: var(--amber);
 }
 
-/* A small orbit around the two static previews. Live boards stay anchored. */
-.previewPuzzle {
-  position: relative;
-  box-shadow: 0 14px 28px #0003;
-}
 .drifter {
   position: absolute;
   pointer-events: none;
@@ -1092,21 +1012,6 @@
   left: 14%;
   font-size: 12px;
   color: #56cfb3;
-}
-.previewPuzzle .drifter {
-  bottom: auto;
-  top: -7%;
-  left: -6%;
-  rotate: -14deg;
-  width: 16%;
-}
-.previewPuzzle .drifter::before {
-  top: -6%;
-  left: 122%;
-}
-.previewPuzzle .drifter::after {
-  top: 4%;
-  left: 170%;
 }
 @media (max-width: 760px) {
   .deck .drifter {
@@ -2775,4 +2680,481 @@
 }
 .tempoAuth small {
   line-height: 1.55;
+}
+
+/* Player report */
+.app .rp:is(.empty, .guided, .loaded) {
+  --well: color-mix(in srgb, var(--bg), black 12%);
+  --mint: #86dfc4;
+  --accent: var(--gold);
+  --glass: color-mix(in srgb, var(--tile), transparent 35%);
+  font-variant-numeric: tabular-nums;
+}
+.app.light .rp:is(.empty, .guided, .loaded) {
+  --well: #f2f0e8;
+  --mint: #14775c;
+  --accent: #935806;
+}
+.rp:is(.empty, .guided, .loaded) small {
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.app .rp:is(.empty, .guided, .loaded) button:not(.gold) {
+  box-shadow: none;
+}
+.app
+  .rp:is(.loaded, .guided)
+  button:not(.gold, .plain, .selected, .Win, .Loss, .Draw):hover:enabled {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.rp .reportLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.rp .reportLabel svg {
+  width: 19px;
+}
+.app .rp.empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  max-width: 1180px;
+  align-content: center;
+  align-items: center;
+  gap: clamp(44px, 6vw, 84px) 6%;
+  padding-inline: clamp(22px, 5vw, 80px);
+}
+.rp.empty .rpTop {
+  grid-area: 1/1;
+  min-width: 0;
+  gap: 30px;
+}
+.rp.empty .rpTop h1 {
+  font-size: clamp(52px, 5.5vw, 84px);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1.03;
+  margin: 20px 0;
+}
+.rp.empty h1 em {
+  color: var(--accent);
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.055em;
+}
+.rp.empty .rpTop span {
+  display: block;
+  font-size: 17px;
+  line-height: 1.55;
+  max-width: 42ch;
+}
+.app .rp.empty form {
+  background: none;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.rp.empty form :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding-inline: 14px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.rp.empty form :is(input, select):focus {
+  outline: 2px solid var(--mint);
+}
+.rp.empty form button {
+  grid-column: 1/-1;
+  height: 52px;
+  font-size: 17px;
+}
+.rp.empty :is([role="alert"], [role="status"]) {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.app .rp.empty .rpIntro {
+  grid-area: 1/2;
+  display: grid;
+  place-items: center;
+  grid-template-columns: 1fr;
+  position: relative;
+  isolation: isolate;
+  background: none;
+  padding: 0;
+  aspect-ratio: 1;
+}
+.rpIntro:before,
+.rpIntro:after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--mint) 16%, transparent);
+  border-radius: 50%;
+  z-index: -1;
+}
+.rpIntro:after {
+  inset: 7%;
+  background: #6cf6bf0a;
+  box-shadow: 0 0 75px #5af5be12;
+}
+.rpIntro .sampleBoard {
+  position: relative;
+  width: 77%;
+  transform: rotate(7deg);
+  border: 6px solid var(--tile);
+  border-radius: 17px;
+  background: var(--tile);
+  box-shadow:
+    0 25px 44px #0004,
+    0 0 0 1px var(--edge);
+}
+.sampleBoard .board {
+  width: 100%;
+  border-radius: 11px;
+  overflow: hidden;
+}
+.sampleTag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  bottom: 2%;
+  left: -12%;
+  transform: rotate(-7deg);
+  padding: 12px 16px;
+  background: var(--tile);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow: 0 14px 36px #0003;
+  z-index: 3;
+}
+.sampleTag svg,
+.reportSteps svg {
+  height: 42px;
+  width: 42px;
+  padding: 9px;
+  background: #60d3b218;
+  color: var(--mint);
+  border-radius: 14px;
+}
+.rp .sampleTag small {
+  font-size: 9px;
+  color: var(--sub);
+  display: block;
+}
+.sampleTag b {
+  font-size: 20px;
+}
+.reportSteps {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5%;
+  border-top: 1px solid var(--edge);
+  padding-top: 32px;
+}
+.reportSteps div {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.reportSteps div:nth-child(2) svg {
+  background: #fabc6618;
+  color: var(--accent);
+}
+.reportSteps div:last-child svg {
+  background: #aaa1f818;
+  color: #a99bee;
+}
+.reportSteps b {
+  font-size: 17px;
+  margin-top: 6px;
+  letter-spacing: -0.025em;
+}
+.app .rp.loaded {
+  max-width: 1320px;
+  padding-top: 36px;
+  gap: 20px;
+}
+.rp.loaded .rpTop h1 {
+  font-size: 34px;
+  letter-spacing: -0.04em;
+}
+.rp.loaded .rpTop .plain {
+  display: inline-flex;
+  padding: 4px;
+  min-height: 0;
+  margin-left: 7px;
+}
+.rp.loaded .rpTop .rpSwitch button {
+  background: transparent;
+  font-size: 14px;
+  color: var(--sub);
+  padding: 10px;
+}
+.rp.loaded .rpTop .rpSwitch button:last-child {
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  border-radius: 30px;
+}
+.app .rp.loaded .rpTabs {
+  background: var(--bg);
+  padding: 0;
+  gap: 2px;
+  border-bottom: 1px solid var(--edge);
+}
+.app .rp.loaded .rpTabs button {
+  min-height: 54px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--sub);
+  font-size: 15px;
+  gap: 8px;
+  padding: 6px;
+  font-weight: 750;
+}
+.reportIcon {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  flex: none;
+}
+.rp .reportIcon svg.lucide {
+  color: inherit;
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.85;
+}
+.light .rp .reportIcon {
+  filter: brightness(0.65);
+}
+.app .rp.loaded .rpTabs button.selected {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--accent);
+  background: linear-gradient(transparent, #f9c36d0d);
+}
+.rp.loaded .rpSwitch :is(button, select),
+.rp.guided .rpSwitch button {
+  border-radius: 12px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.app .rp :is(.rpSwitch, .options, .concerns) button.selected {
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--tile));
+  color: var(--accent);
+  box-shadow: none;
+}
+.rp.loaded .rpBox {
+  background: var(--glass);
+  padding: clamp(18px, 2.3vw, 32px);
+  border-radius: 24px;
+  box-shadow: none;
+}
+.rp.loaded h2 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.rp.loaded .rpStats {
+  grid-template-columns: 1fr 0.76fr 2fr;
+  gap: 4%;
+}
+.rp.loaded .rpGauge svg {
+  stroke-width: 8;
+}
+.rp.loaded .rpGauge strong,
+.rpFacts b {
+  letter-spacing: -0.05em;
+}
+.rp.loaded .rpChart {
+  background: none;
+  padding: 0;
+}
+.rp.loaded .rpChart small {
+  color: var(--sub);
+}
+.rp.loaded .rpChart svg {
+  margin-block: 8px;
+}
+.rp.loaded .rpFacts div {
+  font-size: 14px;
+}
+.rp.loaded .rpResults button {
+  font-size: 13px;
+  height: 34px;
+}
+.rp.loaded .rpResults .Win {
+  background: #26c39724 !important;
+  color: var(--mint);
+}
+.rp.loaded .rpResults .Loss {
+  background: #f1777724 !important;
+  color: #ff9898;
+}
+.light .rp.loaded .rpResults .Loss {
+  color: #9b2424;
+}
+.rp.loaded .rpResults button:hover {
+  outline: 1px solid currentColor;
+}
+.rp.loaded .rpCards > div {
+  background: var(--well);
+  padding: 14px;
+  border-radius: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rp.loaded .rpCards button {
+  width: 100%;
+  margin: 4px 0;
+}
+.rp.loaded .finding,
+.rp.guided :is(.routine, .coachGraph, .taskRows) {
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: none;
+}
+.rp.loaded .tip {
+  color: var(--ink);
+  background: #60d3b20f;
+  border: 1px solid #60d3b237;
+  border-radius: 14px;
+}
+.rp.guided .ribbon {
+  height: 3px;
+  background: linear-gradient(90deg, var(--mint), var(--gold));
+}
+.rp.guided .setupLabel {
+  color: var(--mint);
+}
+.rp.guided .voice > div {
+  background: var(--tile);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  box-shadow: none;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.rp.guided .voice > div:before {
+  display: none;
+}
+.rp.guided .voice b {
+  color: var(--accent);
+}
+.rp.guided .voice svg {
+  width: 64px;
+}
+.rp.guided :is(.options, .concerns) button {
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--glass);
+}
+.rp.guided :is(.options, .concerns, .taskRows) i {
+  border-radius: 50%;
+  box-shadow: none;
+}
+.rp.guided .taskRows > button {
+  border-radius: 0;
+}
+.rp.guided .taskRows > button:first-child {
+  border-radius: 20px 20px 0 0;
+}
+.rp.guided .taskRows > button:last-child {
+  border-radius: 0 0 20px 20px;
+}
+@media (max-width: 1100px) {
+  .rp.loaded .rpTabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .rp.loaded .rpTabs button {
+    min-height: 42px;
+  }
+}
+@media (max-width: 890px) {
+  .app .rp.loaded {
+    padding-top: 68px;
+  }
+  .rp.loaded .rpStats {
+    grid-template-columns: 1.4fr 1fr;
+    gap: 24px;
+  }
+  .app .rp.empty {
+    padding-top: 76px;
+  }
+}
+@media (max-width: 740px) {
+  .app .rp.empty {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    max-width: 540px;
+  }
+  .app .rp.empty .rpIntro {
+    grid-area: auto;
+    order: 1;
+    width: 90%;
+    max-width: 320px;
+    margin: auto;
+  }
+  .rp.empty .rpTop h1 {
+    margin: 12px 0;
+    font-size: 48px;
+  }
+  .rp.empty .rpTop span {
+    font-size: 16px;
+  }
+  .rp.empty .rpTop {
+    gap: 20px;
+  }
+  .rp.empty form :is(input, select) {
+    padding-inline: 9px;
+  }
+  .rp.empty .rpIntro .sampleBoard {
+    width: 77%;
+  }
+  .reportSteps {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding-top: 24px;
+  }
+  .reportSteps div {
+    grid-template-columns: auto 1fr;
+    gap: 3px 16px;
+  }
+  .reportSteps svg {
+    grid-row: span 2;
+  }
+  .reportSteps b {
+    margin: 0;
+  }
+  .app .rp.loaded .rpTabs button {
+    font-size: 13px;
+    gap: 5px;
+    min-height: 48px;
+  }
+  .rp.loaded .rpTop .rpSwitch {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    gap: 6px;
+  }
+  .rp.loaded .rpTop .rpSwitch button {
+    background: var(--tile);
+    padding: 8px;
+  }
+  .rp.loaded > .rpRow > button.gold {
+    width: 100%;
+  }
+  .rp.loaded .rpCards > div {
+    padding: 10px;
+  }
 }
