@@ -60,7 +60,7 @@ try {
   await shot("lightcoach");
   await nav("Home");
   await shot("light");
-  await nav("Train");
+  await nav("Daily lesson");
   await p.waitForURL("**/#lesson");
   await p.reload();
   await p.locator(".lessonRoom").waitFor();

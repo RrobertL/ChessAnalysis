@@ -58,3 +58,11 @@ Build a report and return Home for Today, Player DNA, Mistake patterns and Roadm
 Each of four self-paced weeks ends with up to five distinct positions from that player's games. Unseen positions come first. Hints and incorrect attempts make a solve assisted. An 80% clean score moves the focus to another available topic. Otherwise it repeats if still present. The next day's scheduler doubles the focus weight while keeping spaced reviews first. Small assessments are practice feedback, not evidence of a rating change.
 
 Run `node development-test.mjs` for training metrics, checkpoints, review priorities and same-depth engine comparisons.
+
+## Puzzle library
+
+The 12,000 positions in `public/puzzles.json` come from the [Lichess puzzle database](https://database.lichess.org/#puzzles), CC0, December 2026 snapshot. Each ID links back to its source. We apply the opponent's setup move before presenting the board. Run `node build-puzzles.mjs path/to/first-100000-lines.csv` to regenerate from the uncompressed database. The script partitions by primary motif and rejects duplicate games and playable positions. Preserve existing puzzle IDs when refreshing the library.
+
+Daily lessons use five positions from a rotating skill. Mixed sets include five different skills. The selector prefers unseen positions, then the oldest entries within the eligible pool. Difficulty adjusts from first-try outcomes. This training target is unrelated to player ratings. Practice, daily sets, errors and bookmarks are stored in this browser. Woodpecker deliberately repeats one timed set until reset. The short mate basics course remains available separately.
+
+Run `node puzzle-test.mjs` and, with the local server running on port 3050, `node puzzle-browser-test.mjs`.

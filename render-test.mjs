@@ -10,6 +10,7 @@ globalThis.window = {
 };
 globalThis.location = { hash: "" };
 for (const file of [
+  "PuzzleLab",
   "Journey",
   "Growth",
   "PlayerReport",
@@ -33,6 +34,7 @@ for (const file of [
       '[modal, M] = state(location.hash === "#import" ? "Import games" : "")',
       "[modal, M] = state(globalThis.modal)",
     )
+    .replace('from "./PuzzleLab.jsx"', 'from "./.PuzzleLab.mjs"')
     .replace('from "./Journey.jsx"', 'from "./.Journey.mjs"')
     .replace('from "./Growth.jsx"', 'from "./.Growth.mjs"')
     .replace('from "./PlayerReport.jsx"', 'from "./.PlayerReport.mjs"')
@@ -61,9 +63,7 @@ globalThis.location.hash = "#supercoach";
 assert(renderToStaticMarkup(createElement(Fresh)).includes("Start training"));
 globalThis.location.hash = "";
 globalThis.page = "Games";
-assert(
-  renderToStaticMarkup(createElement(Fresh)).includes("EXAMPLE REVIEW"),
-);
+assert(renderToStaticMarkup(createElement(Fresh)).includes("EXAMPLE REVIEW"));
 globalThis.page = "";
 globalThis.location.hash =
   "#game=" +

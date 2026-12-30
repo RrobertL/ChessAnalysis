@@ -22,7 +22,8 @@ try {
       assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
     };
     await shot("home");
-    await click(/Back-rank mate/);
+    await click(/Explore puzzles/);
+    await click(/Mate basics/);
     await shot("lesson");
     const move = async (u) => {
       for (const s of [u.slice(0, 2), u.slice(2)])

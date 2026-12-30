@@ -1,3 +1,5 @@
+import { PuzzleLab } from "./PuzzleLab.jsx";
+import { Puzzle } from "lucide-react";
 import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import { critical, evidence, structure } from "./development.js";
@@ -967,6 +969,8 @@ const routes = {
   "Super Coach": ["#supercoach", "Super Coach"],
   Games: ["#library", "Game library"],
   History: ["#history", "Review history"],
+  Puzzles: ["#puzzles", "Puzzles"],
+  Basics: ["#basics", "Mate basics"],
   Lesson: ["#lesson", "Daily lesson"],
   ReviewStart: ["#review", "Game review"],
   Report: ["#review", "Game review"],
@@ -2139,6 +2143,19 @@ function App() {
           />
         </header>
         {control("Home", House, () => Page("Home"), page === "Home")}
+        <small className="railGroup">Practice</small>
+        {control(
+          "Daily lesson",
+          GraduationCap,
+          () => Page("Lesson"),
+          page === "Lesson",
+        )}
+        {control(
+          "Puzzles",
+          Puzzle,
+          () => Page("Puzzles"),
+          ["Puzzles", "Basics"].includes(page),
+        )}
         {control(
           "Super Coach",
           Crown,
@@ -2150,7 +2167,7 @@ function App() {
           },
           page === "Super Coach",
         )}
-        <hr />
+        <small className="railGroup">Your games</small>
         {control(
           "Report",
           ChartColumn,
@@ -2166,9 +2183,7 @@ function App() {
           () => Page("Games"),
           page === "Games",
         )}
-        {control("Train", Target, () => Page("Lesson"), page === "Lesson")}
-        {control("Tools", Wrench, () => M("Tools"))}
-        <hr />
+
         {control(
           "Game review",
           ScanSearch,
@@ -2177,6 +2192,7 @@ function App() {
         )}
 
         <div className="spacer" />
+        {control("Tools", Wrench, () => M("Tools"))}
         {control("Settings", Settings, () => M("Settings"))}
         <footer className="quick">
           <Btn
@@ -2225,6 +2241,7 @@ function App() {
         <PlayerReport
           key={page}
           studio={page === "Super Coach"}
+          puzzles={() => Page("Puzzles")}
           showReport={() => {
             RequestReport(null);
             Page("Progress");
@@ -2245,7 +2262,15 @@ function App() {
             requestReport: page === "Progress" ? requestReport : null,
           }}
         />
-      ) : page === "Lesson" ? (
+      ) : page === "Lesson" || page === "Puzzles" ? (
+        <PuzzleLab
+          key={page}
+          {...{ Board, opt, scoped, notify }}
+          daily={page === "Lesson"}
+          hub={() => Page("Puzzles")}
+          basics={() => Page("Basics")}
+        />
+      ) : page === "Basics" ? (
         <main className="library home">
           <Welcome
             daily
@@ -2289,6 +2314,7 @@ function App() {
                   Board={Board}
                   opt={opt}
                   scoped={scoped}
+                  puzzles={() => Page("Puzzles")}
                   lesson={() => Page("Lesson")}
                   review={() => (end ? go(pos, "Report") : Page("ReviewStart"))}
                   coach={() => Page("Super Coach")}
@@ -2735,9 +2761,9 @@ function App() {
               UserRound,
               () => M("Account"),
             )}
-          {control("Daily lesson", GraduationCap, () => {
+          {control("Mate basics", ChessPawn, () => {
             M("");
-            Page("Lesson");
+            Page("Basics");
           })}
           {!!end && control("Practice missed moves", Target, () => M("Train"))}
           {!!end &&

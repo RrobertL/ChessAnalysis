@@ -1,4 +1,4 @@
-import { starter } from "./daily.js";
+import { pick, readBook, reserve, loadPuzzles } from "./puzzles.js";
 import { dayNumber } from "./coaching.js";
 
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
@@ -16,26 +16,6 @@ import { explain } from "./tactics.js";
 import { recent } from "./history.js";
 
 const start = new Chess().fen();
-const starters = [
-  [
-    "Back rank",
-    "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
-    "e1e8",
-    "The pawns on f7, g7 and h7 block the king’s escape.",
-  ],
-  [
-    "Royal fork",
-    "4k3/8/8/1N3q2/8/8/8/6K1 w - - 0 1",
-    "b5d6",
-    "Check on d6 and attack the queen on f5 at the same time.",
-  ],
-  [
-    "Finish the attack",
-    "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2",
-    "d8h4",
-    "The diagonal to e1 is open. The king has no safe square.",
-  ],
-].map(([title, fen, answer, reason]) => ({ title, fen, answer, reason }));
 import {
   ShieldCheck,
   Repeat2,
@@ -59,13 +39,10 @@ const modes = [
   ["Coach notes", MessagesSquare, "Explore a decision"],
   ["Progress", ChartNoAxesCombined, "Compare real games"],
 ];
-const demo = starters.map((s, i) => ({
-  ...s,
-  trap: ["e1e2", "b5a3", "b8c6"][i],
-}));
 const format = (n) => (n == null ? "—" : n.toFixed(1) + "%");
 function exercise(t) {
   return {
+    id: practiceKey(t),
     fen: t.m.before,
     title: t.type || t.allowed || t.phase,
     answer: t.best.lan,
@@ -138,20 +115,46 @@ export function SuperCoach(props) {
     [rows],
   );
   const day = dayNumber(props.date);
-  const lesson = starter(day);
-  const warmup = lesson.positions.map(([fen, , from, to]) => ({
-    fen,
-    title: lesson.name,
-    source: lesson.name,
-    answer: from + to,
-    reason: lesson.why,
-  }));
+  function readStarted() {
+    try {
+      return JSON.parse(localStorage.getItem(scoped("studioSeen")) || "{}");
+    } catch {
+      return {};
+    }
+  }
+  const [started, refreshStarted] = useState(readStarted);
   const ordered = [
     ...turns.slice(day % Math.max(1, turns.length)),
     ...turns.slice(0, day % Math.max(1, turns.length)),
   ];
-  const drills = ordered.map(exercise);
-  const list = drills.length ? drills : demo;
+  const last = (t) =>
+    Math.max(
+      started[practiceKey(t)] || 0,
+      saved?.memory?.[practiceKey(t)]?.last
+        ? dayNumber(saved.memory[practiceKey(t)].last) * 86400000
+        : 0,
+    );
+  ordered.sort((a, b) => last(a) - last(b));
+  const list = ordered.map(exercise);
+  const drills = list;
+  function remember(d) {
+    if (!d.id || !scoped) return;
+    const key = scoped("studioSeen");
+    try {
+      const previous = JSON.parse(localStorage.getItem(key) || "{}");
+      previous[d.id] = Date.now();
+      localStorage.setItem(
+        key,
+        JSON.stringify(
+          Object.fromEntries(
+            Object.entries(previous)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 500),
+          ),
+        ),
+      );
+    } catch {}
+  }
   const cycle = personal ? saved.cycle : local;
   function persist(cycle) {
     if (personal) save({ ...saved, cycle });
@@ -163,6 +166,7 @@ export function SuperCoach(props) {
     }
   }
   function go(k) {
+    if (k === "Today") refreshStarted(readStarted());
     set(k);
     window.scrollTo(0, 0);
   }
@@ -183,13 +187,14 @@ export function SuperCoach(props) {
   const punish = ordered
     .filter((t) => t.reply)
     .map((t) => ({
+      id: practiceKey(t),
       fen: t.m.after,
       answer: t.reply.lan,
       title: "After " + t.m.san,
       reason:
         explain(t.reply) || "This is the strongest reply in the saved line.",
     }));
-  const fixed = turns.filter((t) => t.type || t.allowed).map(exercise);
+  const fixed = ordered.filter((t) => t.type || t.allowed).map(exercise);
   const wood = (fixed.length ? fixed : list).slice(0, 10);
   return (
     <main className="rp studio">
@@ -247,13 +252,13 @@ export function SuperCoach(props) {
                 onClick={() =>
                   personal && first
                     ? props.start(first.drills, first.subject)
-                    : go("Daily warm-up")
+                    : props.puzzles()
                 }
               >
                 {personal && first
                   ? "Practice " + first.subject.toLowerCase()
                   : personal
-                    ? "Daily warm-up"
+                    ? "Explore puzzles"
                     : "Start training"}
                 <ArrowRight />
               </button>
@@ -266,27 +271,53 @@ export function SuperCoach(props) {
             <span>
               {drills.length
                 ? drills.length + " personal positions"
-                : "Starter positions"}
+                : "12,000 puzzles"}
             </span>
           </div>
           <div className="studioGrid">
-            {modes.map(([name, Icon, desc], i) => (
-              <button
-                key={name}
-                onClick={() => go(name)}
-                style={{
-                  "--accent": ["#ffc451", "#65dfc7", "#f7938f", "#b6a4ff"][
-                    i % 4
-                  ],
-                }}
-              >
-                <Icon />
-                <MoveRight />
-                <b>{name}</b>
-                <span>{desc}</span>
-              </button>
-            ))}
+            <button onClick={props.puzzles} style={{ "--accent": "#87d7b9" }}>
+              <Target />
+              <MoveRight />
+              <b>Puzzles</b>
+              <span>Fresh sets and mistake review</span>
+            </button>
+            {modes
+              .filter(
+                ([name]) =>
+                  ["Sparring", "Woodpecker"].includes(name) ||
+                  (["Progress", "Repertoire"].includes(name)
+                    ? rows.length
+                    : name === "Punish the mistake"
+                      ? punish.length
+                      : list.length),
+              )
+              .map(([name, Icon, desc], i) => (
+                <button
+                  key={name}
+                  onClick={() => go(name)}
+                  style={{
+                    "--accent": ["#ffc451", "#65dfc7", "#f7938f", "#b6a4ff"][
+                      i % 4
+                    ],
+                  }}
+                >
+                  <Icon />
+                  <MoveRight />
+                  <b>{name}</b>
+                  <span>{desc}</span>
+                </button>
+              ))}
           </div>
+          {!list.length && (
+            <button className="unlockPractice" onClick={showReport}>
+              <ScanEye />
+              <span>
+                <b>Practice with your own games</b>Build a report to review
+                blunders, explore openings and replay critical decisions.
+              </span>
+              <ArrowRight />
+            </button>
+          )}
         </>
       ) : mode === "Progress" ? (
         <Progress {...props} rows={rows} />
@@ -332,27 +363,65 @@ export function SuperCoach(props) {
           </button>
           <Notes {...{ Board, opt, list, spar }} />
         </>
+      ) : mode === "Woodpecker" && !cycle?.set && !wood.length ? (
+        <FreshWood {...{ scoped, persist }} />
       ) : (
         <Drill
           key={mode}
-          {...{ mode, Board, opt, cycle, persist, spar }}
+          {...{ mode, Board, opt, cycle, persist, spar, remember }}
           list={
-            mode === "Daily warm-up"
-              ? warmup
-              : mode === "Woodpecker"
-                ? cycle?.set || wood
-                : mode === "Punish the mistake"
-                  ? punish.length
-                    ? punish
-                    : demo
-                  : list
+            mode === "Woodpecker"
+              ? cycle?.set || wood
+              : mode === "Punish the mistake"
+                ? punish
+                : list
           }
         />
       )}
     </main>
   );
 }
-function Drill({ mode, Board, opt, cycle, persist, list, spar }) {
+function FreshWood({ scoped, persist }) {
+  const [error, fail] = useState(false);
+  async function create() {
+    try {
+      const bank = await loadPuzzles(),
+        key = scoped("puzzleBook1"),
+        book = readBook(key);
+      const batch = pick(bank, book, 0, 5);
+      localStorage.setItem(key, JSON.stringify(reserve(book, batch)));
+      persist({
+        set: batch.map((p) => ({
+          fen: p.fen,
+          answer: p.moves[0],
+          title: "Mate in one",
+          source: "Lichess · " + p.id,
+          reason: "Checkmate.",
+        })),
+      });
+    } catch {
+      fail(true);
+    }
+  }
+  return (
+    <section className="rpBox setPanel">
+      <h2>Five mates against the clock</h2>
+      <p>
+        Repeat the same five positions to improve recall. Reset the set when
+        you’re ready for new positions.
+      </p>
+      <button className="gold" onClick={create}>
+        Create a fresh set
+      </button>
+      {error && (
+        <p role="alert">
+          Couldn’t save this set. Check your connection and browser storage.
+        </p>
+      )}
+    </section>
+  );
+}
+function Drill({ mode, Board, opt, cycle, persist, list, spar, remember }) {
   const wood = mode === "Woodpecker",
     shield = mode === "Blunder shield";
   const [i, step] = useState(0),
@@ -366,6 +435,9 @@ function Drill({ mode, Board, opt, cycle, persist, list, spar }) {
   const ref = React.useRef(null);
   const d = list[i],
     best = new Chess(d.fen).move(d.answer);
+  useEffect(() => {
+    if (!wood) remember(d);
+  }, [d.id, wood]);
   const choices = useMemo(
     () => [d.answer, d.trap].sort(() => 0.5 - Math.random()),
     [i, d.answer, d.trap],
@@ -475,13 +547,11 @@ function Drill({ mode, Board, opt, cycle, persist, list, spar }) {
           {i + 1} / {list.length}　·　{clean} CLEAN
         </small>
         <h2>
-          {mode === "Daily warm-up"
-            ? "Find mate in one"
-            : shield
-              ? "Which move is safer?"
-              : mode === "Punish the mistake" && d.title.startsWith("After")
-                ? d.title + ", how do you respond?"
-                : "Find the best move"}
+          {shield
+            ? "Which move is safer?"
+            : mode === "Punish the mistake" && d.title.startsWith("After")
+              ? d.title + ", how do you respond?"
+              : "Find the best move"}
         </h2>
         <p>
           {best.color === "w" ? "White" : "Black"} to move ·{" "}

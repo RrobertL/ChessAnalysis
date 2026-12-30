@@ -1,3 +1,4 @@
+import { themes, todayTopic, readBook } from "./puzzles.js";
 import { starter } from "./daily.js";
 import { dayNumber } from "./coaching.js";
 import { dayKey } from "./report.js";
@@ -194,6 +195,7 @@ function DailyWelcome({
   daily = false,
   leave,
   lesson,
+  puzzles,
 }) {
   const { name, tip, why, positions } = starter(dayNumber(date));
   const key = scoped("dailyLesson");
@@ -218,6 +220,7 @@ function DailyWelcome({
     if (n === 0) count(0);
     window.scrollTo(0, 0);
   }
+  const progress = readBook(scoped("puzzleBook1")).daily;
   if (step === null)
     return (
       <div className="welcome">
@@ -239,20 +242,23 @@ function DailyWelcome({
             <button className="gold" onClick={report}>
               Build my report <ArrowRight />
             </button>
+            <button className="homeMix" onClick={puzzles}>
+              Explore puzzles <ArrowUpRight />
+            </button>
           </div>
         </section>
         <div className="pathTitle">
-          <h2>Start playing</h2>
-          <span>Pick a starting point</span>
+          <h2>Today’s practice</h2>
+          <span>12,000 puzzles · 6 skills</span>
         </div>
         <div className="paths">
           {[
             [
               ChessRook,
-              name,
-              record?.date === date
-                ? "Completed · Replay lesson"
-                : "2 min · Daily lesson",
+              themes[todayTopic(date)][0],
+              "Daily lesson · " +
+                (progress?.date === date ? progress.results.length : 0) +
+                "/5",
               lesson,
             ],
             [BookOpen, "Review a game", "Chess.com, Lichess or PGN", review],

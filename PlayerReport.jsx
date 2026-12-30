@@ -73,6 +73,7 @@ function load(key, cloud) {
 }
 export function PlayerReport({
   studio,
+  puzzles,
   dashboard,
   children,
   showReport,
@@ -573,7 +574,7 @@ export function PlayerReport({
     return (
       <SuperCoach
         {...planProps}
-        {...{ games, book, Board, scoped, showReport, error }}
+        {...{ games, book, Board, scoped, showReport, error, puzzles }}
         daily={<TaskList {...planProps} />}
       />
     );

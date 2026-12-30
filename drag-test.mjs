@@ -13,6 +13,27 @@ try {
         : { width: 1400, height: 900 },
     });
     await p.addInitScript(() => {
+      const starters = [
+        [
+          "Back rank",
+          "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
+          "e1e8",
+          "The pawns on f7, g7 and h7 block the king’s escape.",
+        ],
+        [
+          "Royal fork",
+          "4k3/8/8/1N3q2/8/8/8/6K1 w - - 0 1",
+          "b5d6",
+          "Check on d6 and attack the queen on f5 at the same time.",
+        ],
+        [
+          "Finish the attack",
+          "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2",
+          "d8h4",
+          "The diagonal to e1 is open. The king has no safe square.",
+        ],
+      ].map(([title, fen, answer, reason]) => ({ title, fen, answer, reason }));
+      localStorage.setItem("tempoCycle", JSON.stringify({ set: starters }));
       window.tones = 0;
       const start = OscillatorNode.prototype.start;
       OscillatorNode.prototype.start = function (...args) {
@@ -61,7 +82,10 @@ try {
     await p.goto(
       (process.env.TEST_URL || "http://localhost:3043") + "/#supercoach",
     );
-    await p.locator(".studioGrid button").nth(3).click();
+    await p
+      .locator(".studioGrid button")
+      .filter({ hasText: "Woodpecker" })
+      .click();
     await p.getByText("Start timed round").click();
     await sq("e1").waitFor();
     await p.locator(".scBoard .board").scrollIntoViewIfNeeded();

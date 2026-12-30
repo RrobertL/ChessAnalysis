@@ -3671,3 +3671,580 @@ html:has(.app),
   stroke: currentColor;
   fill: none;
 }
+
+/* Chesslab practice workspace */
+.app:not(.light) {
+  --bg: #101519;
+  --well: #0c1115;
+  --tile: #1a2228;
+  --edge: #2c373d;
+  --ink: #f7f6f1;
+  --sub: #adbdc1;
+  --gold: #ffd293;
+  background:
+    radial-gradient(ellipse at 65% -10%, #233b3b88, transparent 50%), var(--bg);
+}
+.app:not(.light) aside {
+  background: #10161a;
+  border-right: 1px solid #ffffff0e;
+}
+.app.light {
+  --bg: #f6f6f1;
+  --tile: white;
+  --edge: #dfe6df;
+  --sub: #51645f;
+  --ink: #122f2b;
+  --gold: #e6ae56;
+}
+.app.light aside {
+  background: #eef1ea;
+}
+.app aside .railGroup {
+  margin: 12px 14px 3px;
+  letter-spacing: 0.15em;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 850;
+  color: var(--sub);
+}
+.app aside > button:not(.gold) {
+  border-radius: 12px;
+  font-weight: 710;
+  min-height: 41px;
+}
+.app aside > button.selected:not(.gold) {
+  background: linear-gradient(90deg, #53c89d28, #61d1a80d);
+  box-shadow: inset 3px 0 var(--sage);
+}
+.app aside header:first-child strong {
+  font-family: Georgia, serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -1.4px;
+}
+.app .summitText .homeMix {
+  color: #ffebcb;
+  background: transparent;
+  box-shadow: none;
+  padding: 12px 3px;
+  margin: 6px 0 0 14px;
+}
+.app .homeMix svg {
+  width: 17px;
+}
+.app .summit button.gold,
+.app .lab button.gold,
+.app .focusBand button.gold {
+  background: linear-gradient(115deg, #ffe4a9, #f6c16e);
+  color: #251d13;
+  border: none;
+  border-radius: 30px;
+  padding: 14px 24px;
+  min-height: 50px;
+  font-size: 16px;
+}
+.app .paths {
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--tile) 62%, transparent);
+}
+.app .paths button:first-child {
+  padding-left: 7px;
+}
+.app .paths button:last-child {
+  padding-right: 7px;
+}
+.app .rpTabs button.selected {
+  color: var(--sage);
+}
+.app .studioGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.app .studioGrid button,
+.app .growthPanel,
+.app .rp.loaded .rpBox,
+.app .scBox {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: none;
+}
+.app .studioGrid button {
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--accent) 7%, transparent),
+      transparent 80%
+    ),
+    var(--tile);
+}
+.app .studioGrid button:hover {
+  border-color: var(--accent);
+}
+.app .unlockPractice {
+  border-radius: 18px;
+  gap: 18px;
+  text-align: left;
+  padding: 22px;
+  line-height: 1.5;
+  justify-content: start;
+  color: var(--sub);
+  background: transparent;
+}
+.unlockPractice b {
+  display: block;
+  color: var(--ink);
+  font-size: 18px;
+}
+.unlockPractice svg:last-child {
+  margin-left: auto;
+}
+.app .lab {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-self: flex-start;
+  padding: clamp(26px, 4vw, 60px);
+}
+.lab header,
+.lab footer,
+.labNumbers,
+.labMoves,
+.labProgress,
+.focusActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.lab h1,
+.lab h2 {
+  font:
+    400 clamp(36px, 4vw, 60px)/1.05 Georgia,
+    serif;
+  letter-spacing: -0.046em;
+  margin: 4px 0;
+}
+.lab h2 {
+  font-size: clamp(26px, 2.5vw, 36px);
+}
+.lab small {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  letter-spacing: 0.145em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 850;
+  color: var(--sage);
+}
+.lab em {
+  color: var(--brass);
+}
+.lab .quiet {
+  color: var(--sub);
+  background: transparent;
+  box-shadow: none;
+}
+.labNumbers span {
+  color: var(--sub);
+  font-size: 13px;
+}
+.labNumbers span + span {
+  border-left: 1px solid var(--edge);
+  padding-left: 20px;
+}
+.labNumbers b {
+  display: block;
+  font-size: 25px;
+  letter-spacing: -1px;
+  color: var(--ink);
+}
+.lab select {
+  padding: 10px 15px;
+  background-color: var(--tile);
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+}
+.puzzleFeature {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 78% 50%,
+    #497a69,
+    #143e37 42%,
+    #112f2b 75%
+  );
+  color: #fffcef;
+  padding: clamp(26px, 3vw, 46px);
+  border-radius: 28px;
+}
+.puzzleFeature h2 {
+  font-size: clamp(36px, 4.3vw, 62px);
+  margin-top: 18px;
+}
+.puzzleFeature div {
+  width: 60%;
+}
+.puzzleFeature em {
+  color: #ffda97;
+}
+.puzzleFeature small,
+.puzzleFeature button.quiet {
+  color: #9be4c6;
+}
+.labOrbit {
+  position: absolute;
+  width: 49%;
+  height: 100%;
+  right: -2%;
+  top: 0;
+  z-index: -1;
+}
+.lab p {
+  font-size: 16px;
+  color: var(--sub);
+  line-height: 1.55;
+  max-width: 42ch;
+}
+.puzzleFeature p {
+  color: #dceee5;
+  max-width: 37ch;
+}
+.quickSets,
+.skillGrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1fr;
+}
+.app .lab :is(.quickSets, .skillGrid) button {
+  padding: 20px;
+  text-align: left;
+  justify-content: start;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  gap: 14px;
+  background: var(--tile);
+  color: var(--ink);
+}
+.quickSets button span {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.quickSets small {
+  margin-bottom: 6px;
+  font-size: 10px;
+}
+.quickSets svg:first-child,
+.skillGrid svg:first-child {
+  padding: 10px;
+  width: 44px;
+  height: 44px;
+  color: var(--tone, var(--sage));
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  border-radius: 14px;
+  flex: none;
+}
+.quickSets svg:last-child,
+.skillGrid svg:nth-child(2) {
+  margin-left: auto;
+  width: 18px;
+  color: var(--sub);
+}
+.lab .quickSets button:disabled {
+  opacity: 0.74;
+}
+.skillGrid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.app .lab .skillGrid button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--tone) 9%, transparent),
+      transparent 85%
+    ),
+    var(--tile);
+}
+.app .lab :is(.quickSets, .skillGrid) button:hover:enabled {
+  border-color: var(--tone, var(--sage));
+  filter: none;
+  transform: translateY(-2px);
+}
+.skillGrid b,
+.skillGrid span {
+  grid-column: 1/-1;
+}
+.skillGrid b {
+  margin-top: 9px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.skillGrid span,
+.lab footer {
+  font-weight: 650;
+  font-size: 13px;
+  color: var(--sub);
+}
+.light .skillGrid svg:first-child {
+  color: color-mix(in srgb, var(--tone) 48%, #103732);
+}
+.lab a {
+  color: inherit;
+}
+.app .sessionRoom {
+  min-height: 95dvh;
+  justify-content: center;
+}
+.labProgress {
+  gap: 6px;
+}
+.labProgress i {
+  height: 5px;
+  flex: 1;
+  border-radius: 5px;
+  background: var(--edge);
+}
+.labProgress .active {
+  background: #dbaf69;
+}
+.labProgress .clean {
+  background: #38c494;
+}
+.labProgress .miss {
+  background: #e67b68;
+}
+.challenge {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  align-items: center;
+  gap: 6%;
+}
+.challenge .board {
+  width: 100%;
+  box-shadow: 0 14px 50px #0002;
+  border-radius: 12px;
+}
+.puzzlePrompt h2 {
+  margin-top: 20px;
+  font-size: clamp(32px, 3.2vw, 48px);
+}
+.puzzlePrompt > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 12px;
+  margin-top: 24px;
+  width: max-content;
+}
+.puzzlePrompt > a svg {
+  width: 14px;
+}
+.labMoves {
+  justify-content: start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.labMoves b {
+  font-size: 15px;
+  background: var(--tile);
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.labMoves b:nth-child(even) {
+  color: var(--sub);
+}
+.labSummary {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 50px 0;
+}
+@media (max-height: 820px) {
+  .app aside .railGroup {
+    margin-block: 5px 0;
+  }
+  .app:not(.compact) aside {
+    gap: 4px;
+  }
+  .app aside > button:not(.gold) {
+    min-height: 37px;
+  }
+  .app aside .stats {
+    padding-block: 5px;
+  }
+}
+@media (min-width: 891px) and (max-width: 1180px) {
+  .app:not(.compact) aside .railGroup {
+    display: none;
+  }
+}
+@media (max-width: 890px) {
+  .app .lab {
+    padding-top: 68px;
+  }
+  .app .sessionRoom {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 740px) {
+  .app .lab {
+    padding: 66px 18px 36px;
+    gap: 18px;
+  }
+  .quickSets,
+  .challenge {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .app .studioGrid,
+  .skillGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .app .lab .skillGrid button,
+  .app .lab .quickSets button {
+    padding: 14px;
+  }
+  .skillGrid b {
+    font-size: 16px;
+  }
+  .labNumbers {
+    gap: 9px;
+  }
+  .labNumbers b {
+    font-size: 18px;
+  }
+  .labNumbers span {
+    font-size: 11px;
+  }
+  .labNumbers span + span {
+    padding-left: 10px;
+  }
+  .lab small {
+    font-size: 10px;
+  }
+  .lab h2 {
+    font-size: 25px;
+  }
+  .puzzleFeature {
+    padding: 22px;
+  }
+  .puzzleFeature div {
+    width: 100%;
+  }
+  .puzzleFeature h2 {
+    font-size: 34px;
+    max-width: 72%;
+  }
+  .puzzleFeature p {
+    max-width: 70%;
+    font-size: 14px;
+  }
+  .labOrbit {
+    width: 56%;
+    height: 68%;
+    right: -16%;
+    top: 10%;
+  }
+  .lab .puzzlePrompt h2 {
+    font-size: 31px;
+    margin-top: 10px;
+  }
+  .lab .puzzlePrompt p {
+    margin: 10px 0;
+    font-size: 15px;
+  }
+  .lab .puzzlePrompt > a {
+    margin-top: 10px;
+  }
+  .lab header {
+    gap: 7px;
+  }
+  .lab header .quiet {
+    padding: 4px;
+  }
+  .lab footer {
+    flex-wrap: wrap;
+  }
+  .challenge .board {
+    max-width: 460px;
+    margin: auto;
+  }
+  .app .summitText .homeMix {
+    margin: 0 0 0 8px;
+  }
+  .app .paths button:first-child {
+    padding-left: 0;
+  }
+}
+.quickSets {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.app .lab .quickSets button {
+  min-width: 0;
+  gap: 10px;
+  padding: 17px 14px;
+}
+.quickSets span {
+  overflow-wrap: anywhere;
+}
+.lab .pinPuzzle {
+  margin-left: auto;
+  min-width: 38px;
+  padding: 5px;
+}
+.lab .pinPuzzle[aria-pressed="true"] {
+  color: var(--brass);
+}
+.labMoves button {
+  padding: 6px 10px;
+  border-radius: 8px;
+  min-height: 36px;
+}
+.labMoves button[aria-pressed="true"] {
+  background: var(--sage);
+  color: var(--bg);
+}
+.labMoves svg {
+  width: 15px;
+}
+.labMoves + p,
+.puzzlePrompt strong {
+  color: var(--ink);
+}
+@media (max-width: 1060px) {
+  .app .lab .quickSets button > svg:last-child {
+    display: none;
+  }
+  .quickSets button span {
+    font-size: 15px;
+  }
+}
+@media (max-width: 740px) {
+  .quickSets {
+    grid-template-columns: 1fr;
+  }
+  .app .lab .quickSets button > svg:last-child {
+    display: block;
+  }
+  .labOrbit {
+    right: -7%;
+    width: 51%;
+    top: 11%;
+  }
+  .puzzleFeature p {
+    max-width: 66%;
+  }
+}
