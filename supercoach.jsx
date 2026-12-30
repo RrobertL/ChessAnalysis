@@ -1,5 +1,6 @@
 import { RookStudy } from "./art";
 import { pick, readBook, reserve, loadPuzzles } from "./puzzles.js";
+import { weekReview } from "./development.js";
 import { dayNumber } from "./coaching.js";
 
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
@@ -24,9 +25,12 @@ import {
   Swords,
   ScanEye,
   ChartNoAxesCombined,
+  ChevronLeft,
+  ChevronRight,
+  Bookmark,
   MoveRight,
 } from "lucide-react";
-import { keyOf, lessons, summarize, sideOf, pace } from "./report.js";
+import { keyOf, lessons, summarize, sideOf, pace, mean } from "./report.js";
 import { labels, skillScores, pickReply, nextCycle } from "./training.js";
 import { practiceKey } from "./coaching.js";
 import { celebrate } from "./feedback.js";
@@ -38,7 +42,6 @@ const modes = [
   ["Repertoire", BookOpen, "Repair your openings"],
   ["Sparring", Swords, "Play out a position"],
   ["Coach notes", MessagesSquare, "Explore a decision"],
-  ["Progress", ChartNoAxesCombined, "Compare real games"],
 ];
 const format = (n) => (n == null ? "—" : n.toFixed(1) + "%");
 function exercise(t) {
@@ -75,7 +78,7 @@ export function SuperCoach(props) {
     scoped,
     error,
   } = props;
-  const [mode, set] = useState("Today"),
+  const [mode, set] = useState(props.previousStudio || "Today"),
     [base, baseTo] = useState(start),
     [side, playAs] = useState("w");
   const [local, update] = useState(() => {
@@ -168,6 +171,7 @@ export function SuperCoach(props) {
   }
   function go(k) {
     if (k === "Today") refreshStarted(readStarted());
+    props.rememberStudio(k);
     set(k);
     window.scrollTo(0, 0);
   }
@@ -204,13 +208,21 @@ export function SuperCoach(props) {
           <small>TRAINING STUDIO</small>
           <h1>{mode === "Today" ? "Super Coach" : mode}</h1>
         </div>
-        <button onClick={mode === "Today" ? showReport : () => go("Today")}>
-          {mode === "Today"
-            ? personal
-              ? "View report"
-              : "Analyze my games"
-            : "← Back to studio"}
-        </button>
+        <div className="rpSwitch">
+          {mode === "Today" && rows.length > 0 && (
+            <button onClick={() => go("Progress")}>
+              <ChartNoAxesCombined />
+              Weekly review
+            </button>
+          )}
+          <button onClick={mode === "Today" ? showReport : () => go("Today")}>
+            {mode === "Today"
+              ? personal
+                ? "View report"
+                : "Analyze my games"
+              : "← Back to studio"}
+          </button>
+        </div>
       </div>
       {error && <p role="alert">{error}</p>}
       {mode === "Today" ? (
@@ -232,9 +244,7 @@ export function SuperCoach(props) {
                     props.lesson[0]
                   )
                 ) : (
-                  <>
-                    Practice from your games
-                  </>
+                  <>Practice from your games</>
                 )}
               </h2>
               <p>
@@ -265,8 +275,21 @@ export function SuperCoach(props) {
               </button>
             </div>
 
-          <RookStudy />
+            <RookStudy />
           </section>
+          {personal && (
+            <div className="studioShortcuts">
+              {["Repertoire", "Coach notes"]
+                .filter((k) => k === "Repertoire" || list.length)
+                .map((k) => (
+                  <button key={k} onClick={() => go(k)}>
+                    {k === "Repertoire" ? <BookOpen /> : <MessagesSquare />}
+                    {k}
+                    <ArrowRight />
+                  </button>
+                ))}
+            </div>
+          )}
           {personal && daily}
           <div className="rpRow">
             <h2>Practice library</h2>
@@ -286,12 +309,14 @@ export function SuperCoach(props) {
             {modes
               .filter(
                 ([name]) =>
-                  ["Sparring", "Woodpecker"].includes(name) ||
-                  (["Progress", "Repertoire"].includes(name)
-                    ? rows.length
-                    : name === "Punish the mistake"
-                      ? punish.length
-                      : list.length),
+                  (!personal ||
+                    !["Repertoire", "Coach notes"].includes(name)) &&
+                  (["Sparring", "Woodpecker"].includes(name) ||
+                    (name === "Repertoire"
+                      ? rows.length
+                      : name === "Punish the mistake"
+                        ? punish.length
+                        : list.length)),
               )
               .map(([name, Icon, desc], i) => (
                 <button
@@ -310,7 +335,7 @@ export function SuperCoach(props) {
                 </button>
               ))}
           </div>
-          {!list.length && (
+          {!rows.length && (
             <button className="unlockPractice" onClick={showReport}>
               <ScanEye />
               <span>
@@ -333,7 +358,7 @@ export function SuperCoach(props) {
             )}
             {winning.length > 0 && (
               <button onClick={() => spar(winning[0].m.before)}>
-                Convert a missed win
+                Play out an advantage
               </button>
             )}
             <button onClick={() => spar(start)}>Starting position</button>
@@ -350,6 +375,7 @@ export function SuperCoach(props) {
       ) : mode === "Repertoire" ? (
         <Repertoire
           {...{ rows, Board, opt, spar, showReport }}
+          {...{ scoped }}
           start={props.start}
         />
       ) : mode === "Coach notes" ? (
@@ -666,90 +692,420 @@ function Notes({ list, Board, opt, spar }) {
     </div>
   );
 }
-function Repertoire({ rows, Board, opt, spar, showReport, start }) {
+function Repertoire({ rows, Board, opt, spar, showReport, start, scoped }) {
   const groups = new Map();
-  for (const r of rows) {
-    const name = r.opening + " · " + r.side;
+  for (const row of rows) {
+    const name = row.opening + " · " + row.side;
     if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(r);
+    groups.get(name).push(row);
   }
-  const [name, select] = useState([...groups.keys()][0]),
-    [ply, step] = useState(0);
+  const key = scoped(
+    "openingLines:" + rows[0]?.g.source + ":" + rows[0]?.g.user.toLowerCase(),
+  );
+  const [pins, pin] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || {};
+    } catch {
+      return {};
+    }
+  });
+  const [warning, warn] = useState("");
+  const isPinned = (k) =>
+    pins[k] && groups.get(k).some((r) => keyOf(r.g) === pins[k]);
+  const openings = [...groups.keys()].sort(
+    (a, b) =>
+      Number(!!isPinned(b)) - Number(!!isPinned(a)) ||
+      groups.get(b).length - groups.get(a).length,
+  );
+  const [name, select] = useState(openings[0]);
+  const [chosen, choose] = useState(null);
+  const [ply, step] = useState(0);
+  const [revealed, reveal] = useState(false);
   if (!name)
     return (
       <button onClick={showReport}>
         Build a report to import your openings
       </button>
     );
-  const group = groups.get(name),
-    spots = group
-      .flatMap((r) =>
-        r.turns.filter(
-          (t) =>
-            t.tags.includes("Openings") &&
-            t.loss >= 3 &&
-            t.m.lan !== t.best.lan,
-        ),
-      )
-      .sort((a, b) => b.loss - a.loss);
-  const r = group.find((r) => r.g === spots[0]?.g) || group[0];
+  const group = groups.get(name);
+  const errors = group
+    .flatMap((r) =>
+      r.turns.filter(
+        (t) => t.phase === "Opening" && t.loss >= 3 && t.m.lan !== t.best.lan,
+      ),
+    )
+    .sort((a, b) => b.loss - a.loss);
+  const spots = [...new Map(errors.map((t) => [practiceKey(t), t])).values()];
+  const r =
+    group.find((r) => keyOf(r.g) === (chosen || pins[name])) ||
+    group.find((r) => r.g === errors[0]?.g) ||
+    group[0];
+  const id = keyOf(r.g);
+  const here = errors.find((t) => t.g === r.g);
   const moves = r.g.moves.slice(
     0,
-    Math.max(1, r.depth, (spots[0]?.i ?? -1) + 1),
+    Math.max(1, r.depth || 16, (here?.i ?? -1) + 1),
   );
   const m = moves[ply - 1];
+  function updatePin() {
+    const next = { ...pins };
+    if (pins[name] === id) delete next[name];
+    else next[name] = id;
+    choose(id);
+    pin(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      warn("");
+    } catch {
+      warn("This choice will last for this session.");
+    }
+  }
   return (
-    <div className="scBoard">
+    <div className="scBoard lineStudy">
       <Board opt={opt} flip={r.side === "Black"} fen={r.g.fen[ply]} move={m} />
       <div className="scBox">
         <small>
-          {group.length} GAMES ·{" "}
-          {group.filter((r) => r.result === "Win").length} WINS
+          {group.length} {group.length === 1 ? "GAME" : "GAMES"} ·{" "}
+          {["Win", "Draw", "Loss"]
+            .map((k) => group.filter((x) => x.result === k).length + k[0])
+            .join("  ")}
         </small>
         <select
           aria-label="Opening"
           value={name}
           onChange={(e) => {
             select(e.target.value);
+            choose(null);
             step(0);
+            reveal(false);
           }}
         >
-          {[...groups.keys()].map((k) => (
-            <option key={k}>{k}</option>
+          {openings.map((k) => (
+            <option key={k} value={k}>
+              {isPinned(k) ? "★ " : ""}
+              {k}
+            </option>
           ))}
         </select>
-        <h2>{m ? m.san : "Your game line"}</h2>
+        <div className="lineSource">
+          <select
+            aria-label="Game line"
+            value={id}
+            onChange={(e) => {
+              choose(e.target.value);
+              step(0);
+              reveal(false);
+            }}
+          >
+            {group.map((x) => (
+              <option key={keyOf(x.g)} value={keyOf(x.g)}>
+                vs {x.opponent} · {x.date} · {x.result}
+              </option>
+            ))}
+          </select>
+          <button
+            aria-label="Pin game line"
+            title="Open this game first for this opening"
+            aria-pressed={pins[name] === id}
+            onClick={updatePin}
+          >
+            <Bookmark fill={pins[name] === id ? "currentColor" : "none"} />
+          </button>
+        </div>
+        {warning && <p role="alert">{warning}</p>}
+        <div className="lineSteps">
+          <button aria-pressed={!ply} onClick={() => step(0)}>
+            Start
+          </button>
+          {moves.map((x, i) => (
+            <button
+              key={i}
+              aria-pressed={ply === i + 1}
+              onClick={() => step(i + 1)}
+            >
+              {x.color === "w" ? x.before.split(" ")[5] + ". " : ""}
+              {x.san}
+            </button>
+          ))}
+        </div>
         <p>
           {m
-            ? explain(m) || "Look for changes in control of the center."
-            : "Step through your game against " + r.opponent + "."}
+            ? explain(m) || "Look at which squares this move controls."
+            : r.side +
+              " against " +
+              r.opponent +
+              ". Select a move to see the position."}
         </p>
         <div className="rpRow">
           <button disabled={!ply} onClick={() => step(ply - 1)}>
             Previous
           </button>
-          {ply}/{moves.length}
+          {ply} / {moves.length}
           <button disabled={ply === moves.length} onClick={() => step(ply + 1)}>
             Next
           </button>
         </div>
-        {spots.length > 0 && (
+        {here && (
           <>
-            <p>
-              Biggest drop · {spots[0].m.san} instead of {spots[0].best.san}.{" "}
-              {explain(spots[0].best)}
-            </p>
-            <button className="gold" onClick={() => start(spots, "Openings")}>
-              Practice {spots.length} corrections
+            <button className="gold" onClick={() => start([here], "Openings")}>
+              Retry move {Math.floor(here.i / 2) + 1} <ArrowRight />
             </button>
+            <button
+              onClick={() => {
+                step(here.i);
+                reveal(!revealed);
+              }}
+              aria-expanded={revealed}
+            >
+              {revealed ? "Hide" : "Show"} engine suggestion
+            </button>
+            {revealed && (
+              <p>
+                On move {Math.floor(here.i / 2) + 1}, try <b>{here.best.san}</b>{" "}
+                instead of {here.m.san}. {explain(here.best)}
+              </p>
+            )}
           </>
+        )}
+        {spots.length > Number(!!here) && (
+          <button onClick={() => start(spots, "Openings")}>
+            Practice all {spots.length} corrections
+          </button>
         )}
         <button onClick={() => spar(r.g.fen[ply])}>Spar from here</button>
       </div>
     </div>
   );
 }
-function Progress({ rows, games, book, saved }) {
+function WeekDays({ games, day, short, open }) {
+  const [selected, select] = useState(null);
+  const columns = Array.from({ length: 7 }, (_, i) => {
+    const date = day(6 - i),
+      played = games.filter((r) => r.date === date);
+    return {
+      date,
+      played,
+      weekday: new Date(date + "T12:00").toLocaleDateString("en", {
+        weekday: "short",
+      }),
+      score: mean(played.map((r) => r.acc)),
+    };
+  });
+  const current = columns.find((x) => x.date === selected);
+  return (
+    <div className="weekChart">
+      <small>DAILY ACCURACY</small>
+      <div className="weekDays">
+        {columns.map(({ date, played, weekday, score }) => (
+          <button
+            key={date}
+            aria-pressed={selected === date}
+            aria-label={
+              short(date) +
+              ", " +
+              played.length +
+              " games, accuracy " +
+              format(score)
+            }
+            disabled={!played.length}
+            onClick={() => select(selected === date ? null : date)}
+          >
+            <strong>{score == null ? "—" : Math.round(score) + "%"}</strong>
+            <span>
+              <i
+                style={{ height: score == null ? 0 : Math.max(3, score) + "%" }}
+              />
+            </span>
+            {weekday}
+          </button>
+        ))}
+      </div>
+      {current &&
+        current.played.map((r) => (
+          <button
+            key={keyOf(r.g)}
+            className="returnLine"
+            onClick={() => open(r.g)}
+          >
+            <b>{r.result}</b>
+            <span>vs {r.opponent}</span>
+            <strong>{format(r.acc)}</strong>
+            <ArrowRight />
+          </button>
+        ))}
+    </div>
+  );
+}
+
+function WeekReview({ pool, saved, date, start, open, showReport }) {
+  const [offset, shift] = useState(0);
+  const day = (n) =>
+    new Date((dayNumber(date) - offset * 7 - n) * 86400000)
+      .toISOString()
+      .slice(0, 10);
+  const short = (d) =>
+    new Date(d + "T12:00").toLocaleDateString("en", {
+      month: "short",
+      day: "numeric",
+    });
+  const { current, previous, returns, focus } = weekReview(
+    pool,
+    day(0),
+    saved?.memory,
+  );
+  const held = returns.filter((x) => x.held).length;
+  const low = pool.map((r) => dayNumber(r.date)).filter(Number.isFinite);
+  const delta = (key, unit) => {
+    const a = current[key],
+      b = previous[key];
+    if (a == null || b == null) return "No comparison";
+    const diff = +(a - b).toFixed(key === "accuracy" ? 1 : 2);
+    return diff === 0 ? "Unchanged" : (diff > 0 ? "+" : "") + diff + unit;
+  };
+  const practice =
+    focus &&
+    [...new Map(focus.items.map((t) => [practiceKey(t), t])).values()].slice(
+      0,
+      3,
+    );
+  return (
+    <section className="rpBox weekReport">
+      <div className="rpRow">
+        <div>
+          <small>WEEKLY REVIEW</small>
+          <h2>
+            {short(day(6))} – {short(day(0))}
+          </h2>
+        </div>
+        <div className="rpSwitch">
+          <button
+            aria-label="Earlier week"
+            disabled={!low.length || Math.min(...low) >= dayNumber(day(6))}
+            onClick={() => shift(offset + 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <button
+            aria-label="Later week"
+            disabled={!offset}
+            onClick={() => shift(offset - 1)}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+      </div>
+      {current.games.length ? (
+        <>
+          <div className="weekFacts">
+            <div>
+              Games<strong>{current.games.length}</strong>
+              <span>{current.wins} won</span>
+            </div>
+            <div>
+              Accuracy<strong>{format(current.accuracy)}</strong>
+              <span>{delta("accuracy", " pp")}</span>
+            </div>
+            <div>
+              Blunders / game<strong>{current.blunders.toFixed(2)}</strong>
+              <span>{delta("blunders", " / game")}</span>
+            </div>
+          </div>
+          <p>
+            {previous.games.length
+              ? "Compared with " +
+                previous.games.length +
+                " games from " +
+                short(day(13)) +
+                " – " +
+                short(day(7)) +
+                "."
+              : "No analyzed games from the preceding seven days."}{" "}
+            {current.games.length < 5 || previous.games.length < 5
+              ? "Small sample. Treat changes as clues."
+              : ""}
+          </p>
+          <WeekDays
+            key={day(0)}
+            games={current.games}
+            {...{ day, short, open }}
+          />
+          {focus && (
+            <div className="weekAction">
+              <div>
+                <small>PRACTICE NEXT</small>
+                <h3>
+                  {focus.title} · {focus.items.length}
+                </h3>
+                <p>{focus.tip}</p>
+              </div>
+              <button
+                className="gold"
+                onClick={() => start(practice, focus.subject)}
+              >
+                Practice {practice.length}{" "}
+                {practice.length === 1 ? "position" : "positions"}{" "}
+                <ArrowRight />
+              </button>
+            </div>
+          )}
+          <h3>Did practice carry over?</h3>
+          {returns.length ? (
+            <>
+              <p>
+                You avoided a costly move in {held} of {returns.length}{" "}
+                positions you had practiced on an earlier day. A drop of 3
+                percentage points or more in winning chances counts as costly.
+              </p>
+              {returns.map(({ row, turn, held }, i) => (
+                <button
+                  className="returnLine"
+                  key={i}
+                  onClick={() => open(turn.g, turn.i, "review")}
+                >
+                  <b>{held ? "Held" : "Revisit"}</b>
+                  <span>
+                    vs {row.opponent} · {short(row.date)}
+                  </span>
+                  <strong>
+                    {Math.floor(turn.i / 2) + 1}
+                    {turn.m.color === "w" ? "." : "…"} {turn.m.san}
+                  </strong>
+                  <ArrowRight />
+                </button>
+              ))}
+            </>
+          ) : (
+            <p>
+              No exact matches yet. Practice your report positions, then refresh
+              your report after playing more games.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <p>
+            No dated games in this period. Update your report or choose an
+            earlier week.
+          </p>
+          <button onClick={showReport}>
+            View report <ArrowRight />
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function Progress({
+  rows,
+  games,
+  book,
+  saved,
+  date,
+  start,
+  open,
+  showReport,
+}) {
   const speeds = [...new Set(rows.map((r) => r.pace))];
   const [speed, change] = useState(speeds[0]);
   const player = rows[0]?.g.user,
@@ -783,69 +1139,78 @@ function Progress({ rows, games, book, saved }) {
     curr = skillScores(pool.slice(0, n)),
     prev = skillScores(pool.slice(n, n * 2));
   return (
-    <section className="rpBox">
+    <>
       <div className="rpRow">
-        <h2>Are your habits changing?</h2>
-        {speed && (
-          <select
-            aria-label="Time control"
-            value={speed}
-            onChange={(e) => change(e.target.value)}
-          >
-            {speeds.map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        )}
+        <strong>
+          {player} · {source} · {pool.length} recent games
+        </strong>
+        <select
+          aria-label="Time control"
+          value={speed}
+          onChange={(e) => change(e.target.value)}
+        >
+          {speeds.map((v) => (
+            <option key={v}>{v}</option>
+          ))}
+        </select>
       </div>
-      {n < 3 ? (
+      <WeekReview
+        key={speed}
+        {...{ pool, saved, date, start, open, showReport }}
+      />
+      <section className="rpBox">
+        <div className="rpRow">
+          <h2>Are your habits changing?</h2>
+        </div>
+        {n < 3 ? (
+          <p>
+            Analyze at least six finished games at one time control to compare
+            your play.
+          </p>
+        ) : (
+          <>
+            <p>
+              Previous {n} → latest {n} analyzed games · {player} · {source}.
+              Higher is better. Small samples can swing quickly.
+            </p>
+            {labels.map((label, i) => {
+              const delta =
+                curr[i] == null || prev[i] == null ? null : curr[i] - prev[i];
+              return (
+                <div className="trend" key={label}>
+                  <b>{label}</b>
+                  <span>
+                    {format(prev[i])} → {format(curr[i])}
+                  </span>
+                  <strong
+                    style={{
+                      color:
+                        delta == null
+                          ? "inherit"
+                          : delta < 0
+                            ? "#e57871"
+                            : "#29b499",
+                    }}
+                  >
+                    {delta == null
+                      ? "—"
+                      : (delta > 0 ? "+" : "") + delta.toFixed(1) + " pp"}
+                  </strong>
+                </div>
+              );
+            })}
+            <p>
+              Changes are in percentage points. Missing clock data and games
+              without a winning advantage are excluded from those rates.
+            </p>
+          </>
+        )}
         <p>
-          Analyze at least six finished games at one time control to compare
-          your play.
+          {Object.values(saved?.history || {}).filter((h) => h.complete).length}{" "}
+          daily plans completed
         </p>
-      ) : (
-        <>
-          <p>
-            Previous {n} → latest {n} analyzed games · {player} · {source}.
-            Higher is better. Small samples can swing quickly.
-          </p>
-          {labels.map((label, i) => {
-            const delta =
-              curr[i] == null || prev[i] == null ? null : curr[i] - prev[i];
-            return (
-              <div className="trend" key={label}>
-                <b>{label}</b>
-                <span>
-                  {format(prev[i])} → {format(curr[i])}
-                </span>
-                <strong
-                  style={{
-                    color:
-                      delta == null
-                        ? "inherit"
-                        : delta < 0
-                          ? "#e57871"
-                          : "#29b499",
-                  }}
-                >
-                  {delta == null
-                    ? "—"
-                    : (delta > 0 ? "+" : "") + delta.toFixed(1) + " pp"}
-                </strong>
-              </div>
-            );
-          })}
-          <p>
-            Changes are in percentage points. Missing clock data and games
-            without a winning advantage are excluded from those rates.
-          </p>
-        </>
-      )}
-      <p>
-        {Object.values(saved?.history || {}).filter((h) => h.complete).length}{" "}
-        daily plans completed
-      </p>
-    </section>
+      </section>
+    </>
   );
 }
 function Spar({ base, side, Board, opt, restart }) {

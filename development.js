@@ -269,3 +269,51 @@ export function planKey(rows) {
     )
     .join("|");
 }
+
+// Use game dates, never import dates. Unknown dates and same-day practice
+// can't establish that the game happened after the exercise.
+export function weekReview(rows, end, memory = {}) {
+  const last = dayNumber(end);
+  function windowAt(offset) {
+    const games = rows.filter((r) => {
+      const age = last - dayNumber(r.date) - offset;
+      return age >= 0 && age < 7;
+    });
+    const scores = games.map((r) => r.acc).filter(Number.isFinite);
+    const turns = games.flatMap((r) => r.turns);
+    return {
+      games,
+      turns,
+      accuracy: scores.length
+        ? scores.reduce((a, b) => a + b, 0) / scores.length
+        : null,
+      blunders: games.length
+        ? turns.filter((t) => t.grade === "Blunder").length / games.length
+        : null,
+      wins: games.filter((r) => r.result === "Win").length,
+    };
+  }
+  const current = windowAt(0),
+    previous = windowAt(7);
+  const returns = [];
+  for (const row of current.games) {
+    const seen = new Set();
+    for (const turn of row.turns) {
+      const key = practiceKey(turn);
+      const trained = memory[key];
+      if (
+        !trained ||
+        seen.has(key) ||
+        !(dayNumber(trained.first || trained.last) < dayNumber(row.date))
+      )
+        continue;
+      seen.add(key);
+      returns.push({
+        row,
+        turn,
+        held: turn.loss < 3 || turn.m.lan === turn.best.lan,
+      });
+    }
+  }
+  return { current, previous, returns, focus: patterns(current.games)[0] };
+}

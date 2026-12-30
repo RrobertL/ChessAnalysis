@@ -1,3 +1,4 @@
+import { names } from "./engine.js";
 import React, { useId } from "react";
 const tones = {
   gold: ["#ffdb55", "#ffad00", "#d27600"],
@@ -322,5 +323,84 @@ export function RookStudy() {
         />
       </g>
     </svg>
+  );
+}
+
+// The numeric engine grades stay stable for saved reviews. Forced is a
+// display category only, never an error or a scored decision.
+export const badgeNames = [
+  ...names.map((name, i) => (i === 5 ? "Book" : name)),
+  "Forced",
+];
+export const badgeColors = [
+  "#51e1cd",
+  "#87bcff",
+  "#aee676",
+  "#74d6a0",
+  "#b1cfb9",
+  "#dfbb90",
+  "#ffda73",
+  "#ffa15c",
+  "#ff91ac",
+  "#ff706a",
+  "#bbc1dc",
+];
+export const descriptions = [
+  "A strong sacrifice that keeps the advantage.",
+  "A standout move that changes the game or beats the alternatives.",
+  "The engine’s first choice at the reviewed depth.",
+  "Almost as strong as the engine’s first choice.",
+  "A sound move with a little room to improve.",
+  "A move found in Chesslab’s opening book.",
+  "A small drop in your chances.",
+  "A costly decision that gives your opponent an opportunity.",
+  "A missed chance to press an advantage or finish a mating line.",
+  "A large drop in winning chances.",
+  "The only legal move. It does not count toward accuracy.",
+];
+// Original single-stroke marks, drawn on a 24-unit grid.
+const marks = [
+  "M12 3 14.8 9.2 21 12 14.8 14.8 12 21 9.2 14.8 3 12 9.2 9.2Z",
+  "M6 18 17.5 6.5M7 6.5H17.5V17",
+  "M4 8 8.5 12 12 5 15.5 12 20 8 18 17H6Z",
+  "M5 12 12 6 19 12M5 18 12 12 19 18",
+  "M5 12 10 17 19 7",
+  "M6 5H18V20L12 16 6 20Z",
+  "M5 10 12 5 19 10M5 16H19",
+  "M6 6H18V12H7M11 8 7 12 11 16",
+  "M19 13A7 7 0 1 1 11 5M12 12 19 5M16 5H19V8",
+  "M5 5 10 11H6L11 19M19 5 14 13H18L15 19",
+  "M5 6V18M19 6V18M9 12H15M12 9 15 12 12 15",
+];
+
+export function Badge({ n, grade }) {
+  if (grade) n = names.indexOf(grade);
+  if (n == null || n < 0) return null;
+  return (
+    <i
+      data-grade={n}
+      className="moveMark"
+      role="img"
+      aria-label={badgeNames[n]}
+      title={badgeNames[n] + " · " + descriptions[n]}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill={badgeColors[n]}
+          stroke="#151718"
+          strokeWidth="1"
+          d="M9 1.4Q12 .1 15 1.4L20.6 4.7Q23 6 23 9V15Q23 18 20.6 19.3L15 22.6Q12 23.9 9 22.6L3.4 19.3Q1 18 1 15V9Q1 6 3.4 4.7Z"
+        />
+        <path
+          transform="translate(1.68 1.68) scale(.86)"
+          d={marks[n]}
+          fill={n === 0 || n === 2 ? "#141718" : "none"}
+          stroke="#141718"
+          strokeWidth={n === 0 || n === 2 ? 1.3 : 2.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </i>
   );
 }

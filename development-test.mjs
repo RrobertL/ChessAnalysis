@@ -63,3 +63,40 @@ assert.notEqual(
   planKey(rows),
   planKey([{ turns: turns.map((t) => ({ ...t, loss: 2 })) }]),
 );
+
+import { weekReview } from "./development.js";
+const practiced = turns[0],
+  good = { ...practiced, loss: 1 };
+const repeat = { date: "2026-02-04", acc: 90, turns: [good, good] },
+  initial = { date: "2026-01-29", acc: 50, turns: [practiced] };
+const memory = {
+  [practiceKey(practiced)]: { first: "2026-01-29", last: "2026-02-05" },
+};
+const weekly = weekReview(
+  [
+    initial,
+    repeat,
+    { ...repeat, date: "2026-01-28" },
+    { ...initial, date: "2026-01-21" },
+    { ...initial, date: "2026-02-05" },
+    { ...initial, date: "" },
+  ],
+  "2026-02-04",
+  memory,
+);
+assert.equal(weekly.current.accuracy, 70);
+assert.equal(weekly.previous.games.length, 1);
+assert.deepEqual(
+  weekly.returns.map((x) => x.held),
+  [true],
+);
+assert.deepEqual(
+  weekReview(
+    [{ ...repeat, turns: [practiced] }],
+    "2026-02-04",
+    memory,
+  ).returns.map((x) => x.held),
+  [false],
+);
+assert.equal(weekReview([repeat], "2026-02-04", {}).returns.length, 0);
+console.log("Weekly windows, training dates and position matching passed");

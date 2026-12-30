@@ -1,7 +1,8 @@
+import { Badge } from "./art";
 import { planKey } from "./development.js";
 import { Growth } from "./Growth.jsx";
 import { curriculum, patterns, snapshot } from "./development.js";
-import { SuperCoach } from "./supercoach.jsx";
+import { SuperCoach, Progress } from "./supercoach.jsx";
 import { checkMove } from "./moveFeedback.js";
 import { skillScores } from "./training.js";
 import { celebrate } from "./feedback.js";
@@ -73,6 +74,8 @@ function load(key, cloud) {
 }
 export function PlayerReport({
   studio,
+  studioEntry = "Today",
+  showRepertoire,
   puzzles,
   dashboard,
   markTrainingDay,
@@ -115,6 +118,7 @@ export function PlayerReport({
     [progress, advance] = state(0),
     [session, train] = state(null);
   const [mode, view] = state("Report");
+  const [previousStudio, rememberStudio] = state(studioEntry);
   useEffect(() => {
     if (!dashboard) window.scrollTo(0, 0);
   }, [mode, stage, dashboard]);
@@ -440,8 +444,13 @@ export function PlayerReport({
     const id = t ? practiceKey(t) : "lesson";
     if (done.includes(id)) return;
     markTrainingDay?.();
+    if (!saved) return;
     const memory = { ...saved.memory };
-    if (t) memory[id] = recordAttempt(memory[id], date, clean);
+    if (t)
+      memory[id] = {
+        ...recordAttempt(memory[id], date, clean),
+        first: memory[id]?.first || memory[id]?.last || date,
+      };
     const history = { ...saved.history };
     const last = history[date] || { attempts: 0, clean: 0 };
     history[date] = {
@@ -576,9 +585,34 @@ export function PlayerReport({
     return (
       <SuperCoach
         {...planProps}
-        {...{ games, book, Board, scoped, showReport, error, puzzles }}
+        {...{
+          games,
+          book,
+          Board,
+          scoped,
+          showReport,
+          error,
+          puzzles,
+          open,
+          previousStudio,
+          rememberStudio,
+        }}
         daily={<TaskList {...planProps} />}
       />
+    );
+  if (full.length && mode === "Weekly")
+    return (
+      <main className="rp loaded">
+        <div className="rpRow">
+          <h1>Progress</h1>
+          <button onClick={() => view("Report")}>← Back to report</button>
+        </div>
+        <Progress
+          rows={full}
+          {...{ games, book, saved, date, start, open }}
+          showReport={() => view("Report")}
+        />
+      </main>
     );
   if (full.length && mode !== "Report")
     return <Guide {...planProps} mode={mode} />;
@@ -611,6 +645,7 @@ export function PlayerReport({
         </div>
         {saved && !editing ? (
           <div className="rpSwitch">
+            <button onClick={() => view("Weekly")}>Weekly review</button>
             <button onClick={() => view("DNA")}>Player DNA</button>
             <button onClick={showCoach}>
               <Crown /> Super Coach
@@ -785,6 +820,12 @@ export function PlayerReport({
                 {rows.length} of {full.length} games
               </span>
             </div>
+            {tab === "Openings" && (
+              <button onClick={showRepertoire}>
+                <BookOpen />
+                My repertoire
+              </button>
+            )}
             {tab !== "Overview" && (
               <button className="gold" onClick={() => view("Plan")}>
                 Today’s plan · {completed}/{total} <ArrowRight />
@@ -1287,7 +1328,8 @@ function Collection({ rows, tab, Board, opt, open, start }) {
             <h3>
               {Math.floor(t.i / 2) + 1}
               {t.m.color === "w" ? ". " : "… "}
-              {t.m.san} · {t.grade}
+              {t.m.san} <Badge grade={t.grade} />{" "}
+              {t.grade === "Theoretical" ? "Book" : t.grade}
             </h3>
             {tab === "Openings" && <p>{t.Opening}</p>}
             {tab === "Clock" && (
@@ -2207,7 +2249,9 @@ function Practice({
           <b>
             {exam ? "Assessment" : subject} · {idx + 1} / {list.length}
           </b>
-          {!exam && <button onClick={() => open(g, t.i)}>Full game</button>}
+          {!exam && (
+            <button onClick={() => open(g, t.i, "review")}>Full game</button>
+          )}
         </div>
         <div className="position" ref={position}>
           <div className="rpRow">

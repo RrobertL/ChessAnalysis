@@ -1,4 +1,4 @@
-import { Art } from "./art";
+import { Art, Badge, badgeNames, badgeColors, descriptions } from "./art";
 import { PuzzleLab, TrainingHome } from "./PuzzleLab.jsx";
 import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
@@ -73,7 +73,7 @@ import {
   ChartSpline,
   Menu,
 } from "lucide-react";
-import { worker, parse, names, colors, line, win, grades } from "./engine";
+import { worker, parse, line, win, grades } from "./engine";
 
 import "./style.css";
 import "./finish.css";
@@ -187,16 +187,16 @@ try {
   }
 } catch {}
 const labels = [
-  "Sigma",
+  "Brilliant",
   "Awesome",
   "Best",
   "Nice",
   "Ok",
-  "Theoretical",
+  "Book",
   "Strange",
   "Bad",
   "Miss",
-  "Clown",
+  "Blunder",
 ];
 const schemes = [
   ["#e2e1e6", "#777689"],
@@ -215,17 +215,11 @@ const defaults = {
   sound: true,
   pieces: "tempo",
   palette: 0,
-  preset: "Classic",
+  preset: "Common",
   custom: labels,
   opening: true,
 };
-function Badge({ n }) {
-  return n == null ? null : (
-    <i data-grade={n} style={{ backgroundColor: colors[n] }} title={names[n]}>
-      {["!!", "!", "★", "◆", "✓", "▤", "?!", "?", "×", "??"][n]}
-    </i>
-  );
-}
+const displayGrade = (r) => (r?.forced ? 10 : r?.grade);
 function Btn({ icon: I, children, onClick, ...props }) {
   return (
     <button
@@ -476,7 +470,7 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
             {active && (
               <span
                 className="tint"
-                style={{ background: colors[n] || "#f9cd35" }}
+                style={{ background: badgeColors[n] || "#f9cd35" }}
               />
             )}
             {sel === s && <span className="tint" />}
@@ -697,10 +691,10 @@ function Graph({ moves, data, result, pos, go }) {
               style={{
                 left: x(i) + "%",
                 top: y(r) + "%",
-                background: colors[n],
+                background: "transparent",
               }}
             >
-              {["!!", "!", "★", "◆", "✓", "▤", "?!", "?", "×", "??"][n]}
+              <Badge n={n} />
             </span>
           )
         );
@@ -994,6 +988,7 @@ function App() {
     if (syncFailed) showIssue(true);
   }, []);
   const [requestReport, RequestReport] = state(null);
+  const [studioEntry, enterStudio] = state("Today");
   const [importSource, chooseImport] = state(null);
   function beginImport(provider = null) {
     chooseImport(provider);
@@ -1015,7 +1010,9 @@ function App() {
       })(),
     }),
     [modal, M] = state(location.hash === "#import" ? "Import games" : ""),
-    [flip, F] = state(false),
+    [flip, F] = state(
+      !!g.user && g.user.toLowerCase() === g.h.Black?.toLowerCase(),
+    ),
     [branch, B] = state(shared?.branch ?? null),
     [data, D] = state(g.data || []),
     [lines, L] = state([]),
@@ -1029,6 +1026,9 @@ function App() {
     [toast, Toast] = state(""),
     [preview, Preview] = state(""),
     [drawer, Drawer] = state(false);
+  effect(() => {
+    if (page !== "Super Coach") enterStudio("Today");
+  }, [page]);
   const [failure, Failure] = state(false);
   const [deep, Deep] = state(false),
     [autoplay, Auto] = state(false),
@@ -1069,7 +1069,7 @@ function App() {
   effect(() => {
     window.scrollTo(0, 0);
   }, [page]);
-  const [dismissed, Dismiss] = state(g);
+
   const { moves, h, fen } = g,
     end = moves.length,
     analysis = page === "Analysis",
@@ -1123,7 +1123,7 @@ function App() {
       : g.user.toLowerCase() === h.Black?.toLowerCase()
         ? "b"
         : null;
-  const [scope, Scope] = state("Both");
+  const [scope, Scope] = state(ownColor || "Both");
   const errors = result.flatMap((r, i) =>
       r.grade >= 6 &&
       (scope === "Both" || moves[i].color === scope) &&
@@ -1134,7 +1134,7 @@ function App() {
     move = branch ? branch.moves[branch.at - 1] : moves[pos - 1],
     current = branch ? move?.after || branch.base : fen[pos],
     r = data[pos],
-    n = branch ? null : result[pos - 1]?.grade,
+    n = branch ? null : displayGrade(result[pos - 1]),
     live = lines[0],
     score = branch
       ? live ||
@@ -1147,7 +1147,7 @@ function App() {
   );
   let quality =
     opt.preset === "Common"
-      ? names
+      ? badgeNames
       : opt.preset === "Custom"
         ? opt.custom
         : opt.preset === "Tushi’s way"
@@ -1161,9 +1161,10 @@ function App() {
               "Odd",
               "Oops",
               "Miss",
-              "Disaster",
+              "Blunder",
             ]
           : labels;
+  quality = [...quality.slice(0, 10), "Forced"];
   const setOpt = (k, v) => {
     let next = { ...opt, [k]: v };
     O(next);
@@ -1205,7 +1206,7 @@ function App() {
       all.filter((x) => x.source !== "Shared"),
     ).catch(() => notify("Storage full. Changes are temporary."));
   }
-  function open(x, practiceAt = null) {
+  function open(x, practiceAt = null, intent = "practice") {
     Attempts({});
     const user = x.user.toLowerCase();
     Scope(
@@ -1218,7 +1219,7 @@ function App() {
     if (x.data?.length !== x.fen.length) x.data = undefined;
     Failure(false);
     Deep(partial.get(x)?.deep || false);
-    Dismiss(null);
+
     Game(x);
     D(partial.get(x)?.rows || x.data || []);
     I(0);
@@ -1227,8 +1228,8 @@ function App() {
     B(null);
     T(null);
     if (practiceAt != null) {
-      I(practiceAt);
-      T(0);
+      I(intent === "review" ? practiceAt + 1 : practiceAt);
+      if (intent !== "review") T(0);
       F(x.moves[practiceAt].color === "b");
       Msg("");
     }
@@ -1537,7 +1538,7 @@ function App() {
     alternative =
       alt && !branch ? line(fen[pos - 1], best.slice(0, 1))[0] : null,
     better = alternative?.san;
-  const missed = alternative && n >= 6 ? explain(alternative) : "";
+  const missed = alternative && n >= 6 && n < 10 ? explain(alternative) : "";
   const detail = response[0]?.san?.endsWith("#")
     ? "Checkmate follows with " + response[0].san + "."
     : response[0]?.captured
@@ -1555,43 +1556,45 @@ function App() {
         : "";
   const tactical = move && !branch ? explain(move) : "";
   const message =
-    (move && describeLine(move)) ||
-    (mate
-      ? "Checkmate. The king has no legal escape."
-      : n === 0
-        ? "Brilliant idea! You leave a piece hanging for "
-        : n === 5
-          ? "This is a known opening move. " +
-            (book.get(
-              moves
-                .slice(0, pos)
-                .map((m) => m.san)
-                .join(" "),
-            ) || "")
-          : n >= 6
-            ? detail +
-              (better ? " Consider " + better + " instead. " + missed : "")
-            : tactical
-              ? tactical
-              : move?.san.includes("+")
-                ? "Check! Your opponent must respond to the threat."
-                : move?.captured
-                  ? "This capture removes the " +
-                    {
-                      p: "pawn",
-                      r: "rook",
-                      n: "knight",
-                      q: "queen",
-                      b: "bishop",
-                    }[move.captured] +
-                    " on " +
-                    move.to +
-                    "."
-                  : n === 2
-                    ? "This is Stockfish’s top choice."
-                    : pos
-                      ? "This keeps the position close to the engine’s preferred line."
-                      : "Ready to review your game?");
+    n === 10
+      ? "This was the only legal move, so it doesn’t affect accuracy."
+      : (move && describeLine(move)) ||
+        (mate
+          ? "Checkmate. The king has no legal escape."
+          : n === 0
+            ? "Brilliant idea! You leave a piece hanging for "
+            : n === 5
+              ? "This is a known opening move. " +
+                (book.get(
+                  moves
+                    .slice(0, pos)
+                    .map((m) => m.san)
+                    .join(" "),
+                ) || "")
+              : n >= 6
+                ? detail +
+                  (better ? " Consider " + better + " instead. " + missed : "")
+                : tactical
+                  ? tactical
+                  : move?.san.includes("+")
+                    ? "Check! Your opponent must respond to the threat."
+                    : move?.captured
+                      ? "This capture removes the " +
+                        {
+                          p: "pawn",
+                          r: "rook",
+                          n: "knight",
+                          q: "queen",
+                          b: "bishop",
+                        }[move.captured] +
+                        " on " +
+                        move.to +
+                        "."
+                      : n === 2
+                        ? "This is Stockfish’s top choice."
+                        : pos
+                          ? "This keeps the position close to the engine’s preferred line."
+                          : "Ready to review your game?");
   const arrows =
     practice != null
       ? []
@@ -1612,8 +1615,7 @@ function App() {
                     : "#8ec636",
               ])
           : [];
-  const promo =
-    review && opt.opening && opening && dismissed !== g && practice == null;
+
   const board = (
     <Board {...{ fen: current, flip, opt, move, n, arrows, play }} />
   );
@@ -1664,22 +1666,29 @@ function App() {
       <span>{title}</span>
     </Btn>
   );
-  const table = names.map((name, j) => {
+  const table = badgeNames.map((name, j) => {
     let count = (color) => {
       let ids = result.flatMap((r, i) =>
-        r.grade === j && moves[i].color === color ? [i + 1] : [],
+        displayGrade(r) === j && moves[i].color === color ? [i + 1] : [],
       );
       return (
         <button
+          aria-label={
+            (color === "w" ? "White" : "Black") +
+            " · " +
+            quality[j] +
+            " · " +
+            ids.length
+          }
           disabled={!ids.length}
           onClick={() => go(ids.find((id) => id > pos) ?? ids[0])}
-          style={{ color: ids.length ? colors[j] : "" }}
+          style={{ color: ids.length ? (opt.light ? "" : badgeColors[j]) : "" }}
         >
           {ids.length}
         </button>
       );
     };
-    return !wide && [3, 4, 5].includes(j) ? null : (
+    return !wide && [3, 4, 5, 10].includes(j) ? null : (
       <div className="triple" key={j}>
         {count("w")}
         <span>
@@ -1771,7 +1780,7 @@ function App() {
                     {Math.floor(i / 2) + 1}
                     {moves[i].color === "w" ? "." : "…"} {moves[i].san}
                   </strong>{" "}
-                  · {names[result[i].grade]}
+                  · {badgeNames[result[i].grade]}
                   <small>
                     {result[i].missedMate
                       ? "Missed a forced mate. "
@@ -1819,6 +1828,12 @@ function App() {
           onClick={() => W(!wide)}
         >
           <ChevronDown style={{ transform: wide ? "rotate(180deg)" : "" }} />
+        </button>
+        <button
+          className="plain full gradeLink"
+          onClick={() => M("Move guide")}
+        >
+          <BookOpen /> Move guide
         </button>
         {ratings && (
           <div
@@ -1991,7 +2006,7 @@ function App() {
           <header>
             <span>
               <Badge n={n} /> <b>{move?.san || "Game review"}</b>{" "}
-              {n != null && " is " + quality[n].toLowerCase()}
+              {n != null && " · " + quality[n]}
             </span>
             <code>{fmt(r)}</code>
           </header>
@@ -2045,15 +2060,16 @@ function App() {
                 )}
                 {alt && (
                   <button
+                    className="gold"
                     onClick={() =>
                       explore(fen[pos - 1], best, 1, "Best alternative")
                     }
                   >
                     <Target />
-                    Best
+                    Best move
                   </button>
                 )}
-                <button className="gold" onClick={share}>
+                <button className="plain" onClick={share}>
                   <Share2 />
                   Share
                 </button>
@@ -2136,7 +2152,6 @@ function App() {
         (opt.light ? "light " : "") +
         (compact ? "compact " : "") +
         (drawer ? "drawer " : "") +
-        (promo ? "withCourse " : "") +
         (practice != null ? "training" : "")
       }
     >
@@ -2244,6 +2259,11 @@ function App() {
           markTrainingDay={markTrainingDay}
           key={page}
           studio={page === "Super Coach"}
+          studioEntry={studioEntry}
+          showRepertoire={() => {
+            enterStudio("Repertoire");
+            Page("Super Coach");
+          }}
           puzzles={() => Page("Puzzles")}
           showReport={() => {
             RequestReport(null);
@@ -2433,7 +2453,7 @@ function App() {
                         </span>
                       )}
                       {m.san}
-                      <Badge n={result[i]?.grade} />
+                      <Badge n={displayGrade(result[i])} />
                     </button>
                   ))}
                 </div>
@@ -2459,18 +2479,6 @@ function App() {
               )}
             </div>
           </main>
-          {promo && (
-            <div className="courseStrip">
-              <button className="dismiss" onClick={() => Dismiss(g)}>
-                <X />
-                Dismiss
-              </button>
-              <span>Let’s go! Learn the opening you just played!</span>
-              <button className="gold" onClick={() => M("Opening course")}>
-                Learn the {opening.split(":")[0]} <ArrowRight />
-              </button>
-            </div>
-          )}
           <article>
             <nav>
               {[
@@ -2484,7 +2492,7 @@ function App() {
                   className={page === p ? "selected" : ""}
                   onClick={() => go(pos, p)}
                 >
-                  {p}
+                  {p === "Report" ? "Summary" : p}
                 </Btn>
               ))}
               <Btn
@@ -2738,6 +2746,24 @@ function App() {
           </button>
         </Modal>
       )}
+      {modal === "Move guide" && (
+        <Modal title="Move guide" close={() => M("")}>
+          <div className="gradeGuide">
+            {badgeNames.map((title, j) => (
+              <div key={j}>
+                <Badge n={j} />
+                <div>
+                  <strong>
+                    {quality[j]}
+                    {quality[j] !== title ? " · " + title : ""}
+                  </strong>
+                  <p>{descriptions[j]}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Modal>
+      )}
       {modal === "Settings" && (
         <Modal title="Settings" close={() => M("")}>
           {accountsEnabled &&
@@ -2751,6 +2777,7 @@ function App() {
             </p>
           )}
           {control("Board and game settings", Settings, () => M("Game"))}
+          {control("Move guide", BookOpen, () => M("Move guide"))}
           {control("Appearance", Sun, () => M("Theme"))}
           {soundToggle}
         </Modal>
@@ -2874,7 +2901,6 @@ function App() {
                         aria-label={title}
                         checked={opt[k]}
                         onChange={() => {
-                          if (k === "opening") Dismiss(null);
                           setOpt(k, !opt[k]);
                         }}
                       />
@@ -2958,9 +2984,14 @@ function App() {
                 </div>
                 <div className="grades">
                   {quality.map((q, j) => (
-                    <div key={j} style={{ color: colors[j] }}>
+                    <div
+                      key={j}
+                      style={{ color: opt.light ? "inherit" : badgeColors[j] }}
+                    >
                       <Badge n={j} />
-                      {edit === j ? (
+                      {j === 10 ? (
+                        "Forced"
+                      ) : edit === j ? (
                         <input
                           autoFocus
                           defaultValue={q}

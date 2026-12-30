@@ -1471,3 +1471,298 @@ body .app aside > button[title] + button[title] {
     margin-top: 1px;
   }
 }
+
+/* Chesslab move key. Keep the six-sided marks readable at board and strip scales. */
+body .app i.moveMark {
+  background: none !important;
+  border: none !important;
+  border-radius: 0;
+  padding: 0;
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  line-height: 1;
+}
+body .app i.moveMark svg {
+  width: 100%;
+  height: 100%;
+  position: static;
+  display: block;
+}
+body .app .board .sq i.moveMark {
+  width: clamp(17px, 4.65cqw, 38px);
+  height: clamp(17px, 4.65cqw, 38px);
+  top: 0;
+  right: 0;
+  pointer-events: none;
+}
+body .app .moves i.moveMark {
+  width: 17px;
+  height: 17px;
+}
+body .app .graph > span {
+  width: 15px;
+  height: 15px;
+}
+body .app .graph i.moveMark {
+  width: 100%;
+  height: 100%;
+}
+body .app .gradeLink {
+  font-size: 13px;
+  color: var(--sub);
+}
+.gradeGuide > div {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+.gradeGuide p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.45;
+}
+body .app .gradeGuide i.moveMark {
+  width: 32px;
+  height: 32px;
+}
+body .app .analysisCoach footer button {
+  min-width: 0;
+  white-space: normal;
+}
+body .app .analysisCoach footer button.gold {
+  padding: 6px 10px;
+  min-height: 38px;
+}
+body .app .rp .rpTabs button.selected,
+body .app .growth nav button[aria-pressed="true"] {
+  border: 1px solid color-mix(in srgb, #fbc33b 60%, var(--edge)) !important;
+  background: var(--selected-face) !important;
+  border-radius: 11px !important;
+}
+body .app .rp .rpTabs {
+  gap: 6px;
+  padding: 5px 0 8px;
+}
+body .app .rp .rpTabs button {
+  border-radius: 11px !important;
+}
+.studioShortcuts,
+.lineSource,
+.lineSteps,
+.weekAction {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.studioShortcuts button {
+  flex: 1;
+  justify-content: flex-start;
+  min-height: 50px;
+}
+.studioShortcuts button svg:last-child {
+  margin-left: auto;
+}
+.lineStudy .scBox {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lineSource select {
+  flex: 1;
+}
+.lineSource button[aria-pressed="true"] {
+  color: #f7ba33;
+}
+.lineSteps {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+body .app .lineSteps button {
+  font: 14px var(--numbers) !important;
+  min-height: 36px;
+  min-width: 38px;
+  padding: 6px 9px;
+  border-radius: 8px;
+}
+body .app .lineSteps button[aria-pressed="true"] {
+  background: var(--selected-face) !important;
+  border: 1px solid #dfa615 !important;
+}
+.weekFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 20px 0;
+  border-block: 1px solid var(--edge);
+  margin-top: 16px;
+}
+.weekFacts > div {
+  display: grid;
+  gap: 5px;
+  padding-left: clamp(10px, 2vw, 28px);
+  border-left: 1px solid var(--edge);
+  color: var(--sub);
+  font-size: 14px;
+}
+.weekFacts > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.weekFacts strong {
+  font: 510 clamp(23px, 3.2vw, 42px)/1.25 var(--numbers);
+  color: var(--ink);
+  letter-spacing: -0.06em;
+}
+.weekFacts span {
+  font-size: 13px;
+}
+.weekAction {
+  border-radius: 14px;
+  background: var(--well);
+  justify-content: space-between;
+  padding: 22px 24px;
+  margin: 20px 0;
+}
+.weekAction h3,
+.weekReport h2 {
+  margin: 6px 0;
+}
+.weekReport p {
+  color: var(--sub);
+  max-width: 70ch;
+  line-height: 1.55;
+  margin: 8px 0;
+}
+.weekAction button {
+  flex: none;
+}
+body .app .weekReport .returnLine {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 48px;
+  background: none !important;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--edge) !important;
+  padding: 10px 0;
+}
+.returnLine strong {
+  margin-left: auto;
+}
+.returnLine span {
+  color: var(--sub);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (min-width: 891px) {
+  body .app .library.home:has(.todayDesk) {
+    margin-block: clamp(25px, 4vh, 58px);
+  }
+  .todayLead {
+    padding-block: 2vh 5vh;
+  }
+  body .app .todayDesk .todayLead h1 {
+    font-size: clamp(50px, min(6vw, 9.3vh), 98px) !important;
+  }
+}
+@media (max-width: 760px) {
+  .weekFacts > div,
+  .weekFacts span {
+    font-size: 12px;
+  }
+  .weekFacts {
+    padding: 12px 0;
+  }
+  .weekAction {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 15px;
+  }
+  .studioShortcuts {
+    flex-wrap: wrap;
+  }
+  .studioShortcuts button {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .studioShortcuts button svg:last-child {
+    display: none;
+  }
+}
+.weekChart {
+  margin: 22px 0;
+}
+.weekDays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 12px);
+  margin: 10px 0;
+}
+body .app .weekDays button {
+  min-width: 0;
+  background: transparent !important;
+  display: grid;
+  gap: 6px;
+  padding: 7px 0;
+  font: 13px var(--numbers) !important;
+  color: var(--sub);
+  border-radius: 8px;
+  border: 1px solid transparent !important;
+}
+body .app .weekDays button[aria-pressed="true"],
+body .app .weekDays button:enabled:hover {
+  border: 1px solid var(--edge) !important;
+  background: var(--well) !important;
+}
+.weekDays strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.weekDays span {
+  height: 58px;
+  background: var(--raised);
+  width: 65%;
+  margin: auto;
+  border-radius: 5px;
+  display: flex;
+  align-items: flex-end;
+}
+.weekDays i {
+  width: 100%;
+  border-radius: 4px;
+  background: #ffc336;
+}
+@media (max-width: 600px) {
+  body .app .weekDays button {
+    font-size: 11px !important;
+  }
+}
+@media (max-height: 950px) {
+  body .app aside:has(button[title="Game review"]) {
+    gap: 5px;
+    padding-block: 10px 15px;
+  }
+  body
+    .app
+    aside:has(button[title="Game review"])
+    > button[title]
+    + button[title] {
+    margin-top: 1px;
+  }
+}
+body .app .weekDays button {
+  grid-template-columns: 100%;
+  justify-content: stretch;
+}
+.weekDays span {
+  max-width: 46px;
+}
+@media (max-width: 740px) {
+  body .app .rp.loaded .rpTop .rpSwitch button:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+}
