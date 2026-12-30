@@ -358,21 +358,75 @@ export const descriptions = [
   "A large drop in winning chances.",
   "The only legal move. It does not count toward accuracy.",
 ];
-// Original single-stroke marks, drawn on a 24-unit grid.
-const question = "M8 8C8 3 16 3 16 8C16 11 12 11 12 14M12 18.5V19";
-const bang = "M12 5V13.5M12 18.5V19";
+// White symbols on circular fields. Keep the text palette separate for contrast.
+const fields = [
+  "#00d3c1",
+  "#0098f7",
+  "#00ba5b",
+  "#00c741",
+  "#77ca0b",
+  "#df8000",
+  "#ffa600",
+  "#ff7900",
+  "#ff433a",
+  "#eb0909",
+  "#537687",
+];
+const bang =
+  "M45 22H55Q57 22 57 25L54 58H46L43 25Q43 22 45 22ZM50 65a7 7 0 1 0 .01 0Z";
+const question =
+  "M32 39C32 16 68 15 68 36C68 48 55 48 55 59H44C43 46 56 44 56 36C56 29 44 29 44 39ZM50 65a7 7 0 1 0 .01 0Z";
+const star =
+  "M48 20Q50 16 52 20L60 37L79 39Q84 40 80 44L66 57L70 76Q71 81 66 79L50 70L34 79Q29 81 30 76L34 57L20 44Q16 40 21 39L40 37Z";
+const spark = "M0 -8Q1 -2 8 0Q2 1 0 8Q-1 2 -8 0Q-2 -1 0 -8Z";
 const marks = [
-  "M7 6V14M7 18V19M14 6V14M14 18V19M19 6V10M17 8H21",
-  bang,
-  "M12 3 14.8 8.6 21 9.7 16.4 14.1 17.6 20.2 12 17.4 6.4 20.2 7.6 14.1 3 9.7 9.2 8.6Z",
-  "M3 12 7 16 14 8M11 14 14 17 21 9",
-  "M5 12 10 17 19 7",
-  "M12 7Q8 4 4 5V17Q8 16 12 19Q16 16 20 17V5Q16 4 12 7V19",
-  "M4 8C4 4 12 4 12 8C12 11 8 11 8 14M8 18V19M18 5V14M18 18V19",
-  question,
-  "M6 6 18 18M18 6 6 18",
-  "M3 8C3 4 10 4 10 8C10 11 6.5 11 6.5 14M6.5 18V19M14 8C14 4 21 4 21 8C21 11 17.5 11 17.5 14M17.5 18V19",
-  "M4 12H19M13 6 19 12 13 18",
+  <>
+    <path d={bang} transform="translate(-14)" />
+    <path d={bang} transform="translate(7)" />
+    <path d={spark} transform="translate(80 30)" />
+    <path d={spark} transform="translate(87 45) scale(.65)" />
+  </>,
+  <>
+    <path d={bang} />
+    <path d={star} transform="translate(56 16) scale(.3)" />
+  </>,
+  <path d={star} />,
+  <path
+    fill="none"
+    stroke="white"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    strokeWidth="7"
+    d="M21 51L33 63L60 32 M47 58L53 63L80 32"
+  />,
+  <path
+    fill="none"
+    stroke="white"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    strokeWidth="11"
+    d="M23 51L41 69L77 31"
+  />,
+  <>
+    <path d="M48 32Q43 24 24 27V63Q41 62 48 69ZM52 32Q56 27 60 27V46L65 42L70 46V27H76V63Q59 62 52 69Z" />
+    <path
+      fill="none"
+      stroke="white"
+      strokeWidth="3"
+      d="M19 32V69Q39 67 46 74H54Q61 67 81 69V32"
+    />
+  </>,
+  <>
+    <path d={question} transform="translate(-12) scale(.93 1)" />
+    <path d={bang} transform="translate(18)" />
+  </>,
+  <path d={question} />,
+  <path d="M27 17L50 40L73 17L83 27L60 50L83 73L73 83L50 60L27 83L17 73L40 50L17 27Z" />,
+  <>
+    <path d={question} transform="translate(-16) scale(.92 1)" />
+    <path d={question} transform="translate(24) scale(.92 1)" />
+  </>,
+  <path d="M20 41H54V28Q54 25 57 27L81 48Q83 50 81 52L57 73Q54 75 54 72V59H20Z" />,
 ];
 export function Badge({ n, grade }) {
   if (grade) n = names.indexOf(grade);
@@ -385,22 +439,9 @@ export function Badge({ n, grade }) {
       aria-label={badgeNames[n]}
       title={badgeNames[n] + " · " + descriptions[n]}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          fill={badgeColors[n]}
-          stroke="#151718"
-          strokeWidth="1"
-          d="M9 1.4Q12 .1 15 1.4L20.6 4.7Q23 6 23 9V15Q23 18 20.6 19.3L15 22.6Q12 23.9 9 22.6L3.4 19.3Q1 18 1 15V9Q1 6 3.4 4.7Z"
-        />
-        <path
-          transform="translate(1.68 1.68) scale(.86)"
-          d={marks[n]}
-          fill={n === 2 ? "#141718" : "none"}
-          stroke="#141718"
-          strokeWidth={n === 2 ? 1.3 : n === 5 ? 2.1 : 3}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="50" fill={fields[n]} />
+        <g fill="white">{marks[n]}</g>
       </svg>
     </i>
   );

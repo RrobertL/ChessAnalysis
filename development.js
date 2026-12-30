@@ -317,3 +317,56 @@ export function weekReview(rows, end, memory = {}) {
   }
   return { current, previous, returns, focus: patterns(current.games)[0] };
 }
+
+// Count affected games, so a single difficult game cannot establish recurrence.
+export function patternPractice(items, rows, memory = {}, date, done = []) {
+  const games = new Set(items.map((t) => t.g));
+  const dated = rows
+    .filter((r) => Number.isFinite(Date.parse(r.date)))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const size = Math.floor(dated.length / 2);
+  const affected = (sample) => sample.filter((r) => games.has(r.g)).length;
+  const trend =
+    size >= 3 && dated[0].date !== dated.at(-1).date
+      ? {
+          size,
+          recent: affected(dated.slice(0, size)),
+          earlier: affected(dated.slice(-size)),
+        }
+      : null;
+  const today = dayNumber(date);
+  const unique = new Map();
+  for (const t of items) {
+    const key = practiceKey(t);
+    if (!unique.has(key)) unique.set(key, t);
+  }
+  let tried = 0,
+    clean = 0;
+  const queue = [];
+  for (const [key, t] of unique) {
+    const last = memory[key];
+    if (last?.last) {
+      tried++;
+      if (last.clean) clean++;
+    }
+    if (done.includes(key) || last?.last === date || last?.due > today)
+      continue;
+    queue.push({
+      t,
+      priority: last?.clean === false ? 0 : last?.clean ? 2 : 1,
+      due: last?.due ?? today,
+    });
+  }
+  queue.sort(
+    (a, b) => a.priority - b.priority || a.due - b.due || b.t.loss - a.t.loss,
+  );
+  const drills = [],
+    used = new Set();
+  for (const { t } of queue) {
+    if (used.has(t.g)) continue;
+    used.add(t.g);
+    drills.push(t);
+    if (drills.length === 3) break;
+  }
+  return { games: games.size, trend, drills, tried, clean };
+}

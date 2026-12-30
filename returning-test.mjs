@@ -83,6 +83,17 @@ try {
     await p.waitForTimeout(250);
     assert.equal(await p.evaluate(() => document.body.scrollWidth), width);
   };
+  await click("Mistake patterns");
+  await p.locator(".patternCoach button").waitFor();
+  assert.equal(
+    await p.locator(".patternExamples .exampleCard").isVisible(),
+    false,
+  );
+  await size(390);
+  await shot("patternsM");
+  await p.locator(".patternExamples summary").click();
+  await p.locator(".patternExamples .exampleCard").waitFor();
+  await size(1440);
   await nav("Report");
   await click("Weekly review");
   await p.locator(".weekReport").waitFor();
@@ -116,6 +127,7 @@ try {
     ],
   );
   await shot("summary");
+  assert.equal(await p.locator(".scoreSheet .moveMark circle").count(), 11);
   await size(390);
   await shot("summaryM");
   await size(1440);

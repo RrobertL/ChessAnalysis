@@ -1823,3 +1823,88 @@ body .app .graph > b {
   white-space: nowrap;
   font-size: 11px;
 }
+
+body .app i.moveMark {
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.patternCoach {
+  border-block: 1px solid var(--edge);
+  padding-block: 18px;
+  display: grid;
+  gap: 10px;
+}
+.patternCoach small {
+  color: var(--honey);
+  font-weight: 600;
+}
+.growth .patternCoach :is(h3, p) {
+  margin: 0;
+}
+.patternCoach button {
+  justify-self: start;
+}
+.patternTrend {
+  display: grid;
+  gap: 7px;
+  margin-block: 6px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.patternTrend div {
+  display: grid;
+  grid-template-columns: 94px 1fr 48px;
+  gap: 10px;
+  align-items: center;
+}
+.patternTrend .patternTrack,
+.patternTrend b {
+  display: block;
+  background: var(--edge);
+  height: 6px;
+  border-radius: 6px;
+}
+.patternTrend b {
+  background: var(--sub);
+}
+.patternTrend div:last-child b {
+  background: var(--honey);
+}
+.patternTrend strong {
+  font-family: var(--numbers);
+  text-align: right;
+  color: var(--ink);
+}
+.growth .patternList b {
+  white-space: nowrap;
+}
+
+.patternTrend .patternTrack {
+  width: 100%;
+  overflow: hidden;
+}
+.patternExamples summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 16px 0;
+  font-size: 14px;
+}
+.patternExamples summary::marker {
+  color: var(--honey);
+}
+@media (max-width: 700px) {
+  body .app .growth nav[aria-label="Personal training"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    gap: 4px;
+  }
+  body .app .growth nav[aria-label="Personal training"] button {
+    white-space: normal;
+    padding: 6px 3px;
+    font-size: 12px;
+    min-height: 44px;
+    gap: 4px;
+    justify-content: center;
+  }
+}

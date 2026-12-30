@@ -6,6 +6,7 @@ import {
   checkpoint,
   critical,
   patterns,
+  patternPractice,
 } from "./development.js";
 import { ranked } from "./engine.js";
 import { practiceKey } from "./coaching.js";
@@ -100,3 +101,37 @@ assert.deepEqual(
 );
 assert.equal(weekReview([repeat], "2026-02-04", {}).returns.length, 0);
 console.log("Weekly windows, training dates and position matching passed");
+
+const sample = turns.map((t, i) => ({
+  g: { id: i },
+  date: "2026-01-0" + (i + 1),
+}));
+const cases = turns.map((t, i) => ({ ...t, g: sample[i].g }));
+const mistakes = [
+  ...cases.slice(0, 4),
+  cases[6],
+  cases[6],
+  { ...cases[7], g: cases[6].g },
+];
+const stats = patternPractice(
+  mistakes,
+  sample,
+  {
+    [practiceKey(cases[0])]: { last: "2026-01-01", clean: false, due: 1 },
+    [practiceKey(cases[1])]: { last: "2026-01-02", clean: true, due: 99999 },
+  },
+  "2026-01-09",
+  [practiceKey(cases[2])],
+);
+assert.equal(stats.games, 5);
+assert.deepEqual(stats.trend, { size: 4, recent: 1, earlier: 4 });
+assert.equal(stats.clean, 1);
+assert.equal(stats.tried, 2);
+assert.deepEqual(
+  stats.drills.map((t) => t.g.id),
+  [0, 6, 3],
+);
+assert.equal(
+  patternPractice(mistakes, sample.slice(0, 4), {}, "2026-01-09").trend,
+  null,
+);

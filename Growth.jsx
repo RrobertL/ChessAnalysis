@@ -16,7 +16,12 @@ import {
   BookOpen,
   Flag,
 } from "lucide-react";
-import { profile, patterns, checkpoint, evidence } from "./development.js";
+import {
+  profile,
+  patternPractice,
+  checkpoint,
+  evidence,
+} from "./development.js";
 import { practiceKey } from "./coaching.js";
 import { lessons } from "./report.js";
 const pages = [
@@ -193,13 +198,49 @@ function Skills({ full, start, saved, compact, more }) {
     </section>
   );
 }
-function Mistakes({ plan, groups, Board, opt, start, compact, more, open }) {
+function Mistakes({
+  plan,
+  full,
+  saved,
+  date,
+  done,
+  groups,
+  Board,
+  opt,
+  start,
+  compact,
+  more,
+  open,
+}) {
   const [idx, pick] = useState(0);
-  const [example, change] = useState(
-    () => (plan.day || 0) % (groups[0]?.items.length || 1),
+  const [cursor, change] = useState(plan.day || 0);
+  const ranked = useMemo(
+    () =>
+      groups
+        .map((group) => ({
+          ...group,
+          practice: patternPractice(
+            group.items,
+            full,
+            saved.memory,
+            date,
+            done,
+          ),
+        }))
+        .sort((a, b) => b.practice.games - a.practice.games),
+    [groups, full, saved.memory, date, done],
   );
-  const group = groups[idx],
-    t = group?.items[example];
+  const group = ranked[idx] || ranked[0],
+    examples = group
+      ? [
+          ...new Map(
+            group.items.map((item) => [practiceKey(item), item]),
+          ).values(),
+        ]
+      : [],
+    example = cursor % (examples.length || 1),
+    t = examples[example];
+  const { games, trend, drills, tried, clean } = group?.practice || {};
   return (
     <section className="growthPanel mistakes">
       <div className="growthHead">
@@ -218,7 +259,7 @@ function Mistakes({ plan, groups, Board, opt, start, compact, more, open }) {
       ) : (
         <>
           <div className="patternList">
-            {groups.slice(0, compact ? 4 : groups.length).map((g, i) => (
+            {ranked.slice(0, compact ? 4 : ranked.length).map((g, i) => (
               <button
                 key={g.title}
                 aria-pressed={idx === i}
@@ -228,72 +269,125 @@ function Mistakes({ plan, groups, Board, opt, start, compact, more, open }) {
                 }}
               >
                 <span>{g.title}</span>
-                <b>{g.items.length}</b>
+                <b>
+                  {g.practice.games} {g.practice.games === 1 ? "game" : "games"}
+                </b>
                 <i
-                  style={{ width: (g.impact / groups[0].impact) * 100 + "%" }}
+                  style={{
+                    width: (g.practice.games / full.length) * 100 + "%",
+                  }}
                 />
               </button>
             ))}
           </div>
-          <p>{group.tip}</p>
-          <div className="exampleCard">
-            <div>
-              <Board
-                small
-                opt={opt}
-                flip={t.m.color === "b"}
-                fen={t.m.before}
-              />
-            </div>
-            <div>
-              <small>
-                VS {opponent(t)} · MOVE {Math.floor(t.i / 2) + 1}
-              </small>
-              <h3>
-                {t.m.san} <span>→</span> {t.best.san}
-              </h3>
+          <div className="patternCoach">
+            <small>
+              {games > 1
+                ? "Recurring in " + games + " of " + full.length + " games"
+                : "Seen in one game"}
+            </small>
+            <h3>{group.title}</h3>
+            <p>{group.tip}</p>
+            {trend && (
+              <div
+                className="patternTrend"
+                aria-label="Games with this pattern"
+              >
+                {[
+                  ["Previous ", trend.earlier],
+                  ["Latest ", trend.recent],
+                ].map(([label, n]) => (
+                  <div key={label}>
+                    <span>
+                      {label}
+                      {trend.size}
+                    </span>
+                    <span className="patternTrack">
+                      <b style={{ width: (100 * n) / trend.size + "%" }} />
+                    </span>
+                    <strong>
+                      {n}/{trend.size}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            )}
+            {tried > 0 && (
               <p>
-                {evidence(t.m, t.g.data[t.i + 1])}{" "}
-                {coachingPoint(t.m, t.best, t.reply)}
+                You solved {clean} of {tried} without help on your last try.
               </p>
-              {!compact && (
-                <button onClick={() => open(t.g)}>
-                  Full review <ArrowUpRight />
+            )}
+            {drills.length ? (
+              <button
+                className="gold"
+                onClick={() => start(drills, group.subject)}
+              >
+                Train {drills.length}{" "}
+                {drills.length === 1 ? "position" : "positions"} <ArrowRight />
+              </button>
+            ) : (
+              <p>All caught up. You can still replay any example below.</p>
+            )}
+          </div>
+          <details className="patternExamples" key={group.title}>
+            <summary>Review examples and solutions</summary>
+            <div className="exampleCard">
+              <div>
+                <Board
+                  small
+                  opt={opt}
+                  flip={t.m.color === "b"}
+                  fen={t.m.before}
+                />
+              </div>
+              <div>
+                <small>
+                  VS {opponent(t)} · MOVE {Math.floor(t.i / 2) + 1}
+                </small>
+                <h3>
+                  {t.m.san} <span>→</span> {t.best.san}
+                </h3>
+                <p>
+                  {evidence(t.m, t.g.data[t.i + 1])}{" "}
+                  {coachingPoint(t.m, t.best, t.reply)}
+                </p>
+                {!compact && (
+                  <button onClick={() => open(t.g)}>
+                    Full review <ArrowUpRight />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="growthHead">
+              <button
+                className="gold"
+                onClick={() => start([t], group.subject)}
+              >
+                Retry position <ArrowRight />
+              </button>
+              <div className="switchExample">
+                <button
+                  aria-label="Previous example"
+                  disabled={!example}
+                  onClick={() => change(example - 1)}
+                >
+                  <ChevronLeft />
                 </button>
-              )}
+                {example + 1}/{examples.length}
+                <button
+                  aria-label="Next example"
+                  disabled={example === examples.length - 1}
+                  onClick={() => change(example + 1)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
             </div>
-          </div>
-          <div className="growthHead">
-            <button
-              className="gold"
-              onClick={() => start([group.items[example]], group.subject)}
-            >
-              Retry position <ArrowRight />
-            </button>
-            <div className="switchExample">
-              <button
-                aria-label="Previous example"
-                disabled={!example}
-                onClick={() => change(example - 1)}
-              >
-                <ChevronLeft />
-              </button>
-              {example + 1}/{group.items.length}
-              <button
-                aria-label="Next example"
-                disabled={example === group.items.length - 1}
-                onClick={() => change(example + 1)}
-              >
-                <ChevronRight />
-              </button>
-            </div>
-          </div>
+          </details>
           {!compact && (
             <p>
-              Counts show decisions costing at least three percentage points.
-              Bars rank total estimated loss, capped at 35 points per decision.
-              Each move appears once. The board shows what happened, not what
-              you were thinking.
+              Each game counts once per pattern. Practice starts with positions
+              you needed help on, then adds new ones from different games.
             </p>
           )}
         </>
