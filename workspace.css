@@ -37,6 +37,10 @@
 }
 body .app:not(.light) {
   color-scheme: dark;
+  --button-face: #242424;
+  --button-line: #343434;
+  --button-base: #060606;
+  --selected-face: #131313;
   --bg: #0b0b0b;
   --well: #101010;
   --tile: #151515;
@@ -48,6 +52,10 @@ body .app:not(.light) {
   --on-action: #111115;
 }
 body .app.light {
+  --button-face: #fff;
+  --button-line: #dfdcd5;
+  --button-base: #cac5bb;
+  --selected-face: #fff8e2;
   --raised: #e8eaf0;
   --action: #242424;
   --on-action: #fff;
@@ -835,15 +843,15 @@ body .app aside header:first-child strong svg {
   color: var(--ink) !important;
 }
 body .app aside > button[title]:not(.gold) {
-  font: 480 17px/1.25 var(--ui);
-  background: var(--tile);
-  border: 1px solid var(--edge);
+  font: 500 17px/1.25 var(--ui);
+  background: var(--button-face);
+  border: 1px solid var(--button-line);
   justify-content: flex-start;
   min-height: clamp(52px, 6.2vh, 60px);
-  padding: 12px 16px;
+  padding: 9px 14px;
   gap: 13px;
   flex-shrink: 0;
-  border-radius: 100px;
+  border-radius: 12px;
   color: var(--ink);
 }
 body .app aside > button[title]:not(.gold) svg.lucide {
@@ -853,10 +861,22 @@ body .app aside > button[title]:not(.gold) svg.lucide {
   color: inherit !important;
   stroke-width: 1.45;
 }
+body .app aside > button[title] svg.art {
+  width: 31px;
+  height: 31px;
+  flex: none;
+}
+body .app aside > button[title] svg.lucide-chevron-right {
+  margin-left: auto;
+  width: 19px;
+  opacity: 0.58;
+  stroke-width: 4;
+}
 body .app aside > button[aria-current="page"]:not(.gold) {
+  --base: #f99e08;
   color: var(--ink);
-  background: var(--raised);
-  border-color: var(--ink);
+  background: var(--selected-face);
+  border-color: #ffc127;
 }
 body .app aside .railGroup {
   font: 360 12px/1.25 var(--ui);
@@ -870,7 +890,9 @@ body .app aside .stats header:first-child {
   padding: 0;
   border: 0;
 }
-body .app aside .stats span {margin: 5px 0 0}
+body .app aside .stats span {
+  margin: 5px 0 0;
+}
 body .app aside .stats {
   flex: none;
   min-height: 0;
@@ -895,15 +917,17 @@ body .app aside .quick button {
   padding: 6px;
   min-width: 0;
   min-height: 44px;
-  border-radius: 100px;
+  border-radius: 12px;
 }
 body .app aside button.importAction[title]:not(.gold),
-body .app button.gold:not(.sq, .player) {
-  background: var(--bg) !important;
-  color: var(--ink) !important;
-  border: 1px solid var(--ink);
-  border-radius: 100px;
-  font-weight: 440;
+body .app button.gold:not(.sq, .player),
+body .app .lab .puzzlePrompt > button:not(.quiet, .gold) {
+  --base: #895808;
+  background: #fcc126 !important;
+  color: #211706 !important;
+  border: 1px solid #ffca39;
+  border-radius: 12px;
+  font-weight: 620;
   justify-content: center;
 }
 body
@@ -913,7 +937,7 @@ body
 body .app .lab .puzzlePrompt > button:not(.quiet, .gold) {
   min-height: 56px;
   padding: 14px 28px;
-  font: 480 18px/1.25 var(--ui);
+  font: 600 18px/1.25 var(--ui);
 }
 body
   .app
@@ -928,7 +952,7 @@ body
     .promote button
   ),
 body .app :is(.lab, .studio, .rp, .library, .growth) :is(input, select) {
-  border-radius: 100px;
+  border-radius: 12px;
 }
 body
   .app
@@ -941,10 +965,7 @@ body .app :is(.lab, .rp, .library, .studio) p {
   font-weight: 360;
   line-height: 1.55;
 }
-body .app .lab .puzzlePrompt > button:not(.quiet, .gold) {
-  border: 1px solid var(--ink);
-  background: var(--bg);
-}
+
 body .app .lab .puzzlePrompt button.quiet {
   min-height: 52px;
   min-width: 48px;
@@ -1002,11 +1023,10 @@ body
   button.gold:not(.sq):enabled:hover,
 body .app aside button.importAction[title]:enabled:hover,
 body .app .lab .puzzlePrompt > button:not(.quiet, .gold):enabled:hover {
-  background: var(--ink) !important;
-  color: var(--bg) !important;
+  filter: brightness(1.06);
 }
 body .app .menu {
-  border-radius: 100px;
+  border-radius: 12px;
   min-height: 44px;
   padding: 8px 12px;
 }
@@ -1082,13 +1102,13 @@ body .app .todayDesk .todayPaths h2 {
 body .app .library .todayPaths button:not(.sq) {
   width: 100%;
   text-align: left;
-  background: none;
-  padding: 20px 0;
+  background: var(--button-face);
+  padding: 17px 20px;
+  margin: 0 0 15px;
   gap: 12px;
   justify-content: space-between;
-  border: 0;
-  border-bottom: 1px solid var(--edge);
-  border-radius: 0;
+  border: 1px solid var(--button-line);
+  border-radius: 12px;
   color: var(--ink);
 }
 .todayPaths button strong {
@@ -1105,20 +1125,11 @@ body .app .library .todayPaths button:not(.sq) {
   font-weight: 350;
 }
 .todayPaths button svg.lucide {
-  padding: 12px;
-  width: 52px;
-  height: 52px;
-  border: 1px solid var(--edge);
-  border-radius: 100px;
+  width: 24px;
+  height: 24px;
   flex: none;
-  stroke-width: 1.4;
-  transition:
-    background-color 0.18s,
-    color 0.18s;
-}
-.todayPaths button:hover svg {
-  background: var(--ink);
-  color: var(--bg);
+  color: var(--sub);
+  stroke-width: 2;
 }
 .app .growthHero .studyBoard {
   rotate: 0deg;
@@ -1136,12 +1147,18 @@ body .app .growthHero progress::-webkit-progress-value {
   background: var(--ink);
 }
 @media (min-width: 1181px) {
+  body .app.compact aside > button[title] .lucide-chevron-right {
+    display: none;
+  }
   body .app.compact aside > button[title]:not(.gold) {
     padding-inline: 0;
     justify-content: center;
   }
 }
 @media (min-width: 891px) and (max-width: 1180px) {
+  body .app:not(.compact) aside > button[title] .lucide-chevron-right {
+    display: none;
+  }
   body .app:not(.compact) aside > button[title]:not(.gold) {
     padding-inline: 0;
     justify-content: center;
@@ -1171,7 +1188,7 @@ body .app .growthHero progress::-webkit-progress-value {
   }
   body .app aside > button[title]:not(.gold) {
     min-height: 50px;
-    padding-block: 9px;
+    padding-block: 7px;
   }
   body .app aside > header:first-child:not(:last-child) {
     margin-bottom: 3px;
@@ -1342,7 +1359,7 @@ body .app .lab .puzzlePrompt > button.quiet:not(.pinPuzzle) {
   font-size: 17px;
   padding-inline: 12px;
 }
-body .app aside > button[title]:not(.gold):hover {
+body .app aside > button[title]:not(.gold, .selected):hover {
   background: var(--raised);
   border-color: var(--sub);
 }
@@ -1361,10 +1378,6 @@ body .app .panel > footer > button.gold {
   }
 }
 @media (max-width: 650px) {
-  body .app .todayPaths button svg.lucide {
-    width: 48px;
-    height: 48px;
-  }
   body .app .lab .skillGrid b,
   body .app .lab .quickSets button span {
     font-size: 16px;
@@ -1376,5 +1389,85 @@ body .app .panel > footer > button.gold {
   body .app .game > button {
     font-size: 15px;
     padding-inline: 12px;
+  }
+}
+
+/* Button faces sit above a solid bottom edge and travel down on press. */
+body
+  .app
+  :is(
+    .lab .puzzlePrompt > button.quiet:not(.pinPuzzle),
+    .sources button,
+    .studio > .rpRow button,
+    .game > button,
+    .rpSwitch button,
+    .weekActions button:not(.gold),
+    button.menu
+  ) {
+  background: var(--button-face);
+  border: 1px solid var(--button-line);
+  color: var(--ink);
+}
+body
+  .app
+  :is(
+    aside > button,
+    .todayPaths button,
+    .sources button,
+    .quickSets button,
+    .skillGrid button,
+    .studioGrid button,
+    .studio > .rpRow button,
+    .game > button,
+    .rpSwitch button,
+    .weekActions button,
+    .lab .puzzlePrompt > button,
+    button.menu,
+    button.gold
+  ):not(.sq, .pinPuzzle, .strip button, .depth button) {
+  box-shadow: 0 5px 0 var(--base, var(--button-base)) !important;
+  transition:
+    transform 110ms ease-out,
+    box-shadow 110ms ease-out,
+    filter 110ms ease-out;
+}
+body
+  .app
+  :is(
+    aside > button,
+    .todayPaths button,
+    .sources button,
+    .quickSets button,
+    .skillGrid button,
+    .studioGrid button,
+    .studio > .rpRow button,
+    .game > button,
+    .rpSwitch button,
+    .weekActions button,
+    .lab .puzzlePrompt > button,
+    button.menu,
+    button.gold
+  ):not(.sq, .pinPuzzle, .strip button, .depth button):enabled:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--base, var(--button-base)) !important;
+}
+body .app .library .todayPaths button:enabled:hover {
+  border-color: var(--sub);
+}
+body .app aside button.importAction[title] svg.lucide {
+  color: inherit !important;
+}
+body .app aside .stats [aria-current] span {
+  outline-color: #ffc127;
+}
+body .app aside > button[title] + button[title] {
+  margin-top: 3px;
+}
+@media (max-height: 820px) {
+  body .app aside .railGroup {
+    margin-block: 2px 0;
+  }
+  body .app aside > button[title] + button[title] {
+    margin-top: 1px;
   }
 }

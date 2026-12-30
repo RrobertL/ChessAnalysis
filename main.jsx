@@ -1,6 +1,5 @@
-import { House, GraduationCap, LibraryBig, Wrench } from "lucide-react";
+import { Art } from "./art";
 import { PuzzleLab, TrainingHome } from "./PuzzleLab.jsx";
-import { Puzzle } from "lucide-react";
 import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import { critical, evidence, structure } from "./development.js";
@@ -1632,17 +1631,6 @@ function App() {
     </button>
   );
   const railButton = (title, action, active = false) => {
-    const Icon = {
-      Home: House,
-      "Daily lesson": GraduationCap,
-      Puzzles: Puzzle,
-      "Super Coach": Crown,
-      Report: ChartColumn,
-      "Game library": LibraryBig,
-      "Game review": ScanSearch,
-      Tools: Wrench,
-      Settings,
-    }[title];
     return (
       <button
         title={title}
@@ -1654,8 +1642,11 @@ function App() {
           action();
         }}
       >
-        <Icon aria-hidden="true" />
+        <Art name={title} />
         <span>{title === "Home" ? "Today" : title}</span>
+        {(title === "Tools" || title === "Settings") && (
+          <ChevronRight aria-hidden="true" />
+        )}
       </button>
     );
   };
