@@ -8,6 +8,7 @@ const browser = await chromium.launch({
 const bank = JSON.parse(readFileSync("public/puzzles.json"));
 try {
   const p = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  await p.clock.setFixedTime(new Date(2026, 0, 1, 12));
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(12000);
@@ -74,6 +75,11 @@ try {
   await p.reload();
   await p.locator(".challenge").waitFor();
   assert.deepEqual((await get()).daily.ids, daily);
+  await p.clock.setFixedTime(new Date(2026, 0, 4, 12));
+  await p.goto((process.env.TEST_URL || "http://localhost:3050") + "/#puzzles");
+  await p.reload();
+  await p.getByRole("button", { name: /Mistake review.*1 to revisit/ }).click();
+  assert.deepEqual((await get()).practice.ids, [ids[0]]);
   assert.deepEqual(errors, []);
   console.log(
     "Multi-move session, hints, scoring, review, reload, new mix and daily stability passed",

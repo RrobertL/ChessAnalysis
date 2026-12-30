@@ -26,6 +26,7 @@ import {
   readBook,
   themes,
   grade,
+  reviews,
   newRun,
   dailyFocus,
 } from "./puzzles.js";
@@ -116,6 +117,11 @@ export function PuzzleLab({
         {error && <button onClick={fetchPool}>Retry</button>}
       </main>
     );
+  const recall = reviews(book, date);
+  const nextRecall =
+    recall.next === 1
+      ? "Next review tomorrow"
+      : "Next review in " + recall.next + " days";
   const r = book[session];
   if (r) {
     const current = pool.find((p) => p.id === r.ids[r.index]);
@@ -124,7 +130,7 @@ export function PuzzleLab({
     const solved = r.results.length > r.index;
     const finish = (ok) => {
       markTrainingDay();
-      const next = grade(book, current, ok);
+      const next = grade(book, current, ok, dayKey());
       save({ ...next, [session]: { ...r, results: [...r.results, ok] } });
     };
     return (
@@ -201,8 +207,16 @@ export function PuzzleLab({
                 ? "Every line solved without help."
                 : r.ids.length -
                   clean +
-                  " saved for practice. Solve them without hints to clear them."}
+                  " saved for practice. Solve them without hints to schedule a follow-up."}
             </p>
+            {r.type === "retry" && clean > 0 && (
+              <p>
+                {recall.next
+                  ? nextRecall +
+                    ". The gap grows each time you solve a scheduled review without help."
+                  : "You finished the last scheduled review."}
+              </p>
+            )}
             {daily && (
               <button className="gold" onClick={home}>
                 Back to today <ArrowRight />
@@ -214,9 +228,9 @@ export function PuzzleLab({
             >
               Five fresh puzzles <ArrowRight />
             </button>
-            {book.missed.length > 0 && (
+            {recall.ids.length > 0 && (
               <button onClick={() => start("retry")}>
-                Review mistakes · {book.missed.length}
+                Review mistakes · {recall.ids.length}
               </button>
             )}
           </section>
@@ -284,13 +298,15 @@ export function PuzzleLab({
           </span>
           <ArrowUpRight />
         </button>
-        <button disabled={!book.missed.length} onClick={() => start("retry")}>
+        <button disabled={!recall.ids.length} onClick={() => start("retry")}>
           <Repeat2 />
           <span>
             <small>Mistake review</small>
-            {book.missed.length
-              ? book.missed.length + " to revisit"
-              : "No mistakes saved"}
+            {recall.ids.length
+              ? recall.ids.length + " to revisit"
+              : recall.next
+                ? nextRecall
+                : "No mistakes saved"}
           </span>
           <ArrowUpRight />
         </button>
@@ -591,6 +607,7 @@ export function TrainingHome({ scoped, games, page, report, review }) {
     return () => clearInterval(t);
   }, []);
   const book = readBook(scoped("puzzleBook1"));
+  const recall = reviews(book, date);
   const { group, reason } = dailyFocus(book, date);
   const [topic, tip] = themes[group];
   const run = book.daily?.date === date ? book.daily : null;
@@ -606,9 +623,12 @@ export function TrainingHome({ scoped, games, page, report, review }) {
       " of " +
       practice.ids.length +
       " solved"
-    : book.missed.length
-      ? book.missed.length + " to revisit in Mistake review"
-      : "Six skills, mixed sets and saved positions";
+    : recall.ids.length
+      ? recall.ids.length + " to revisit in Mistake review"
+      : recall.next
+        ? "Mistake review · " +
+          (recall.next === 1 ? "tomorrow" : "in " + recall.next + " days")
+        : "Six skills, mixed sets and saved positions";
   const block = (heading, items) => (
     <section>
       <h2>{heading}</h2>
@@ -644,7 +664,7 @@ export function TrainingHome({ scoped, games, page, report, review }) {
                 " of " +
                 total +
                 " solved on your first try. " +
-                (book.missed.length
+                (recall.ids.length
                   ? "Revisit missed lines in Puzzles."
                   : "Try a mixed set to test a different skill.")
               : reason || tip}

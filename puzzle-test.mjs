@@ -63,3 +63,25 @@ assert(targeted);
 console.log(
   "Adaptive selection, two-topic cooldown and same-day continuity passed",
 );
+
+// Correcting immediately creates a future recall, with no duplicates from
+// early replays. Success after four expanding intervals retires the line.
+const puzzle = bank[0];
+const day = (offset) =>
+  new Date(Date.UTC(2026, 0, 1 + offset)).toISOString().slice(0, 10);
+const retry = (book, n) => newRun(bank, book, "retry", -1, day(n)).practice.ids;
+let review = grade(initialBook(), puzzle, false, day(0));
+assert.deepEqual(retry(review, 0), [puzzle.id]);
+review = grade(review, puzzle, true, day(0));
+review = grade(review, puzzle, true, day(1));
+for (const due of [3, 10, 24, 52]) {
+  assert.deepEqual(retry(review, due - 1), []);
+  assert.deepEqual(retry(review, due), [puzzle.id]);
+  const lapse = grade(review, puzzle, false, day(due));
+  assert.deepEqual(retry(lapse, due), [puzzle.id]);
+  const corrected = grade(lapse, puzzle, true, day(due));
+  assert.deepEqual(retry(corrected, due + 3), [puzzle.id]);
+  review = grade(review, puzzle, true, day(due));
+}
+assert.deepEqual(retry(review, 365), []);
+console.log("Spaced recall, early repeats, lapses and graduation passed");

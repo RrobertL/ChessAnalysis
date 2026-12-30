@@ -1,4 +1,4 @@
-import { dayNumber } from "./coaching.js";
+import { dayNumber, recordAttempt } from "./coaching.js";
 export const themes = [
   [
     "Mate in one",
@@ -52,6 +52,7 @@ export function initialBook() {
   return {
     seen: {},
     missed: [],
+    followUps: {},
     saved: [],
     score: 1100,
     clean: 0,
@@ -104,7 +105,33 @@ export function reserve(book, batch) {
   for (const p of batch) seen[p.id] = ++serial;
   return { ...book, seen, serial };
 }
-export function grade(book, p, clean) {
+// Keep delayed recall separate from discovery and immediate corrections.
+export function reviews(book, date) {
+  const day = dayNumber(date);
+  const pending = Object.entries(book.followUps || {}).sort(
+    ([, a], [, b]) => a.due - b.due,
+  );
+  const due = pending.filter(([, entry]) => entry.due <= day).map(([id]) => id);
+  const upcoming = pending.find(([, entry]) => entry.due > day);
+  return {
+    ids: [...new Set([...due, ...book.missed])],
+    due: due.length,
+    next: upcoming ? upcoming[1].due - day : null,
+  };
+}
+
+export function grade(book, p, clean, date) {
+  const followUps = { ...book.followUps };
+  const previous = followUps[p.id];
+  // Replaying a bookmark early cannot advance the recall schedule.
+  if (!clean) delete followUps[p.id];
+  else if (
+    date &&
+    (book.missed.includes(p.id) || previous?.due <= dayNumber(date))
+  ) {
+    if (previous?.level === 4) delete followUps[p.id];
+    else followUps[p.id] = recordAttempt(previous, date, true);
+  }
   const missed = book.missed.filter((id) => id !== p.id);
   if (!clean) missed.push(p.id);
   const g = book.stats[p.group] || [0, 0];
@@ -117,6 +144,7 @@ export function grade(book, p, clean) {
     total: book.total + 1,
     clean: book.clean + Number(clean),
     missed,
+    followUps,
     stats: { ...book.stats, [p.group]: [g[0] + Number(clean), g[1] + 1] },
   };
 }
@@ -129,7 +157,7 @@ export function newRun(pool, book, type, group, date) {
   const batch =
     type === "retry" || type === "saved"
       ? (type === "retry"
-          ? book.missed
+          ? reviews(book, date).ids
           : [...book.saved].sort((a, b) => book.seen[a] - book.seen[b])
         )
           .slice(0, 5)
