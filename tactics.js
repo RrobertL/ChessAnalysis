@@ -113,3 +113,79 @@ export function explain(m) {
   if (center.length) return subject + " controls " + center.join(" and ") + ".";
   return "";
 }
+
+// Compare the opponent's actual resource with what remains legal after
+// the recommended move. Don't infer a tactical explanation from a score.
+export function coachingPoint(played, best, reply) {
+  if (!best || !played) return "";
+  if (best.san.endsWith("#"))
+    return (
+      best.san +
+      " ends the game immediately. Check every escape square before choosing a slower move."
+    );
+  if (reply) {
+    const after = new Chess(best.after);
+    const follow = after
+      .moves({ verbose: true })
+      .find((x) => x.lan === reply.lan);
+    if (reply.san.endsWith("#") && !follow?.san.endsWith("#")) {
+      const threat = reply.san.slice(0, -1);
+      if (!follow)
+        return (
+          best.san +
+          " stops " +
+          threat +
+          " from being played. Before moving, check how the opponent could reach your king."
+        );
+      if (!follow.san.endsWith("+"))
+        return best.san + " takes the king out of danger from " + threat + ".";
+      const escape = new Chess(follow.after)
+        .moves({ verbose: true })
+        .find((x) => x.piece === "k");
+      return (
+        best.san +
+        " prevents mate" +
+        (escape ? " by giving the king a way out with " + escape.san : "") +
+        "."
+      );
+    }
+    if (reply.captured && !follow?.captured) {
+      if (best.from === reply.to)
+        return (
+          best.san +
+          " moves the " +
+          piece[best.piece] +
+          " away from the attack on " +
+          reply.to +
+          ". Check which of your pieces are under attack before starting your own plan."
+        );
+      if (best.to === reply.from && best.captured)
+        return (
+          best.san +
+          " removes the attacker on " +
+          reply.from +
+          " before it can capture on " +
+          reply.to +
+          "."
+        );
+      if (!follow)
+        return (
+          best.san +
+          " prevents the capture on " +
+          reply.to +
+          ". Before moving, look for your opponent’s strongest capture."
+        );
+    }
+  }
+  const why = explain(best);
+  if (why.includes("forks"))
+    return why + " Look for two targets that one piece can attack at once.";
+  if (why.includes("pins"))
+    return why + " Look along the line beyond the pinned piece.";
+  return (
+    why ||
+    "After " +
+      best.san +
+      ", check which of your opponent’s checks and captures still work."
+  );
+}

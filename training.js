@@ -20,7 +20,7 @@ export function skillScores(rows) {
 export const labels = [
   "Safe moves",
   "Tactics found",
-  "Wins from +2.5",
+  "Leads converted",
   "Time to spare",
   "Opening accuracy",
 ];

@@ -73,13 +73,13 @@ import {
   ChartSpline,
   Menu,
 } from "lucide-react";
-import { worker, parse, line, win, grades } from "./engine";
+import { worker, parse, line, win, grades, standing } from "./engine";
 
 import "./style.css";
 import "./finish.css";
 import "./report.css";
 import "./workspace.css";
-import { explain } from "./tactics";
+import { explain, coachingPoint } from "./tactics";
 const imageSrc = (path) => window.packed?.[path] || path;
 function download(name, content) {
   const a = document.createElement("a");
@@ -186,18 +186,7 @@ try {
     }
   }
 } catch {}
-const labels = [
-  "Brilliant",
-  "Awesome",
-  "Best",
-  "Nice",
-  "Ok",
-  "Book",
-  "Strange",
-  "Bad",
-  "Miss",
-  "Blunder",
-];
+const labels = badgeNames.slice(0, 10);
 const schemes = [
   ["#e2e1e6", "#777689"],
   ["#ebeed2", "#779556"],
@@ -219,6 +208,7 @@ const defaults = {
   custom: labels,
   opening: true,
 };
+const gradeOrder = [0, 1, 2, 3, 4, 5, 10, 6, 7, 8, 9];
 const displayGrade = (r) => (r?.forced ? 10 : r?.grade);
 function Btn({ icon: I, children, onClick, ...props }) {
   return (
@@ -612,16 +602,7 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
     </div>
   );
 }
-const fmt = (r) =>
-  !r
-    ? "…"
-    : Math.abs(r.score) === 2000 && !r.pv?.length
-      ? r.score > 0
-        ? "1–0"
-        : "0–1"
-      : r.mate
-        ? (r.mate < 0 ? "−" : "") + "M" + Math.abs(r.mate)
-        : (r.score > 0 ? "+" : "") + (r.score / 100).toFixed(1);
+const fmt = standing;
 function Graph({ moves, data, result, pos, go }) {
   let [hover, H] = state(null),
     x = (i) => (100 * i) / result.length,
@@ -705,7 +686,7 @@ function Graph({ moves, data, result, pos, go }) {
       )}
       {hover != null && data[hover] && (
         <b
-          style={{ left: "clamp(0px, " + x(hover) + "% - 58px, 100% - 116px)" }}
+          style={{ left: "clamp(0px, " + x(hover) + "% - 95px, 100% - 190px)" }}
         >
           {moves[hover - 1]?.san || "Start"} · {fmt(data[hover])}
         </b>
@@ -1021,7 +1002,6 @@ function App() {
     [version, V] = state(0),
     [practice, T] = state(null),
     [feedback, Msg] = state(""),
-    [wide, W] = state(false),
     [compact, C] = state(false),
     [toast, Toast] = state(""),
     [preview, Preview] = state(""),
@@ -1145,25 +1125,24 @@ function App() {
   const variationFeedback = useMoveFeedback(
     practice == null && branch?.title === "Variation" ? move : null,
   );
-  let quality =
-    opt.preset === "Common"
-      ? badgeNames
-      : opt.preset === "Custom"
-        ? opt.custom
-        : opt.preset === "Tushi’s way"
-          ? [
-              "Genius",
-              "Awesome",
-              "Perfect",
-              "Nice",
-              "Fine",
-              "Book",
-              "Odd",
-              "Oops",
-              "Miss",
-              "Blunder",
-            ]
-          : labels;
+  let quality = ["Common", "Classic"].includes(opt.preset)
+    ? badgeNames
+    : opt.preset === "Custom"
+      ? opt.custom
+      : opt.preset === "Tushi’s way"
+        ? [
+            "Genius",
+            "Awesome",
+            "Perfect",
+            "Nice",
+            "Fine",
+            "Book",
+            "Odd",
+            "Oops",
+            "Miss",
+            "Blunder",
+          ]
+        : labels;
   quality = [...quality.slice(0, 10), "Forced"];
   const setOpt = (k, v) => {
     let next = { ...opt, [k]: v };
@@ -1538,7 +1517,10 @@ function App() {
     alternative =
       alt && !branch ? line(fen[pos - 1], best.slice(0, 1))[0] : null,
     better = alternative?.san;
-  const missed = alternative && n >= 6 && n < 10 ? explain(alternative) : "";
+  const missed =
+    alternative && n >= 6 && n < 10
+      ? coachingPoint(move, alternative, response[0])
+      : "";
   const detail = response[0]?.san?.endsWith("#")
     ? "Checkmate follows with " + response[0].san + "."
     : response[0]?.captured
@@ -1573,7 +1555,11 @@ function App() {
                 ) || "")
               : n >= 6
                 ? detail +
-                  (better ? " Consider " + better + " instead. " + missed : "")
+                  (better
+                    ? missed.startsWith(better + " ")
+                      ? " " + missed
+                      : " Instead, try " + better + ". " + missed
+                    : "")
                 : tactical
                   ? tactical
                   : move?.san.includes("+")
@@ -1666,7 +1652,7 @@ function App() {
       <span>{title}</span>
     </Btn>
   );
-  const table = badgeNames.map((name, j) => {
+  const table = gradeOrder.map((j) => {
     let count = (color) => {
       let ids = result.flatMap((r, i) =>
         displayGrade(r) === j && moves[i].color === color ? [i + 1] : [],
@@ -1688,7 +1674,7 @@ function App() {
         </button>
       );
     };
-    return !wide && [3, 4, 5, 10].includes(j) ? null : (
+    return (
       <div className="triple" key={j}>
         {count("w")}
         <span>
@@ -1725,6 +1711,38 @@ function App() {
             Player report <ArrowRight />
           </button>
         </div>
+        <section className="scoreSheet" aria-label="Move breakdown">
+          {" "}
+          <div className="triple">
+            <b title={h.White}>{h.White}</b>
+            <small></small>
+            <b title={h.Black}>{h.Black}</b>
+          </div>
+          <div className="triple avatars">
+            {["White", "Black"].map((team, i) => (
+              <button
+                key={team}
+                title={h[team]}
+                aria-label={team + " moves"}
+                onClick={() => go(team === "White" ? 1 : 2)}
+                className={h.Result === (i ? "0-1" : "1-0") ? "winner" : ""}
+              >
+                {h[team]?.slice(0, 1)}
+              </button>
+            ))}
+          </div>
+          <div className="triple big">
+            <b>{average("w")}</b>Accuracy<b>{average("b")}</b>
+          </div>
+          {table}
+          <button
+            className="plain full gradeLink"
+            onClick={() => M("Move guide")}
+          >
+            <BookOpen />
+            Move guide
+          </button>
+        </section>{" "}
         <div className="coach">
           {highlight >= 0 ? (
             <>
@@ -1770,7 +1788,7 @@ function App() {
           <section className="turning">
             <header>
               <b>Critical decisions</b>
-              <small>Win chance lost</small>
+              <small>Select a move</small>
             </header>
             {moments.map((i) => (
               <button key={i} onClick={() => go(i + 1)}>
@@ -1790,51 +1808,16 @@ function App() {
                     {evidence(moves[i], data[i + 1])}
                   </small>
                 </span>
-                <b>−{result[i].loss.toFixed(1)} pp</b>
+
                 <ChevronRight />
               </button>
             ))}
             <p>Play an alternative on the board to explore the reply.</p>
             <button className="gold" onClick={() => go(moments[0])}>
-              What if I played… <ArrowRight />
+              Review the biggest mistake <ArrowRight />
             </button>
           </section>
         )}
-        <div className="triple">
-          <b>{h.White}</b>
-          <small></small>
-          <b>{h.Black}</b>
-        </div>
-        <div className="triple avatars">
-          {["White", "Black"].map((team, i) => (
-            <button
-              key={team}
-              title={h[team]}
-              onClick={() => Page("Games")}
-              className={h.Result === (i ? "0-1" : "1-0") ? "winner" : ""}
-            >
-              {h[team]?.slice(0, 1)}
-            </button>
-          ))}
-        </div>
-        <div className="triple big">
-          <b>{average("w")}</b>Accuracy<b>{average("b")}</b>
-        </div>
-        {table}
-        <button
-          className="plain full"
-          aria-label={wide ? "Show fewer" : "Show all classifications"}
-          title={wide ? "Show fewer" : "Show all classifications"}
-          onClick={() => W(!wide)}
-        >
-          <ChevronDown style={{ transform: wide ? "rotate(180deg)" : "" }} />
-        </button>
-        <button
-          className="plain full gradeLink"
-          onClick={() => M("Move guide")}
-        >
-          <BookOpen /> Move guide
-        </button>
         {ratings && (
           <div
             className="triple big"
@@ -2415,11 +2398,13 @@ function App() {
               </header>
               <div className="wrap">
                 <div
+                  role="img"
+                  aria-label={
+                    practice == null ? fmt(score) : "Evaluation hidden"
+                  }
                   className={"evaluation" + (flip ? " reversed" : "")}
                   title={
-                    practice == null
-                      ? "White evaluation · " + fmt(score)
-                      : undefined
+                    practice == null ? "Position · " + fmt(score) : undefined
                   }
                 >
                   <div
@@ -2428,7 +2413,6 @@ function App() {
                         (practice != null ? 50 : win(score?.score || 0)) + "%",
                     }}
                   />
-                  <b>{practice != null ? "" : fmt(score).replace(/^\+/, "")}</b>
                 </div>
                 {board}
               </div>
@@ -2749,13 +2733,13 @@ function App() {
       {modal === "Move guide" && (
         <Modal title="Move guide" close={() => M("")}>
           <div className="gradeGuide">
-            {badgeNames.map((title, j) => (
+            {gradeOrder.map((j) => (
               <div key={j}>
                 <Badge n={j} />
                 <div>
                   <strong>
                     {quality[j]}
-                    {quality[j] !== title ? " · " + title : ""}
+                    {quality[j] !== badgeNames[j] ? " · " + badgeNames[j] : ""}
                   </strong>
                   <p>{descriptions[j]}</p>
                 </div>
@@ -2969,9 +2953,13 @@ function App() {
               <section className="choices">
                 ◆　Quality names
                 <div className="presets">
-                  {["Classic", "Common", "Tushi’s way", "Custom"].map((t) => (
+                  {["Common", "Tushi’s way", "Custom"].map((t) => (
                     <button
-                      className={opt.preset === t ? "selected" : ""}
+                      className={
+                        (opt.preset === "Classic" ? "Common" : opt.preset) === t
+                          ? "selected"
+                          : ""
+                      }
                       key={t}
                       onClick={() => {
                         Edit(null);

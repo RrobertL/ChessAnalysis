@@ -1,3 +1,4 @@
+import { coachingPoint } from "./tactics.js";
 import React, { useState, useMemo } from "react";
 import {
   ArrowRight,
@@ -252,8 +253,8 @@ function Mistakes({ plan, groups, Board, opt, start, compact, more, open }) {
                 {t.m.san} <span>→</span> {t.best.san}
               </h3>
               <p>
-                {evidence(t.m, t.g.data[t.i + 1])} Your move cost{" "}
-                {t.loss.toFixed(1)} points of estimated winning chances.
+                {evidence(t.m, t.g.data[t.i + 1])}{" "}
+                {coachingPoint(t.m, t.best, t.reply)}
               </p>
               {!compact && (
                 <button onClick={() => open(t.g)}>

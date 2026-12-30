@@ -87,3 +87,17 @@ assert.match(
     .message,
   /escape to g7/,
 );
+
+import { coachingPoint } from "./tactics.js";
+import { standing, openingStanding } from "./engine.js";
+assert.equal(standing({ score: 5 }), "Even");
+assert.equal(standing({ score: 200 }), "White ahead");
+assert.equal(standing({ score: -391 }), "Black clearly ahead");
+assert.equal(openingStanding(-1), "Behind");
+const fool = new Chess();
+fool.move("f3");
+fool.move("e5");
+const push = fool.move("g4");
+const matingReply = fool.move("Qh4#");
+const defense = new Chess(push.before).move("e4");
+assert.match(coachingPoint(push, defense, matingReply), /Ke2/);

@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { line, worker, describeLine } from "./engine.js";
-import { explain } from "./tactics.js";
+import { explain, coachingPoint } from "./tactics.js";
 
 const pieces = {
   p: "pawn",
@@ -149,11 +149,7 @@ export function compareMoves(move, top, played) {
         " is a good move. " +
         (gap <= 0
           ? "Stockfish rates it level with " + best.san + "."
-          : "Stockfish slightly prefers " +
-            best.san +
-            " (about " +
-            (gap / 100).toFixed(2) +
-            " pawns better).") +
+          : "Stockfish slightly prefers " + best.san + ".") +
         " " +
         explain(best),
     };
@@ -166,9 +162,11 @@ export function compareMoves(move, top, played) {
         : "You missed a forced mate in " + Math.abs(top.mate) + "."
       : played.mate
         ? ""
-        : "The engine rates your position about " +
-          (gap / 100).toFixed(2) +
-          " pawns worse than the best line.";
+        : top.score * sign >= 150 && played.score * sign < 50
+          ? "You give up your advantage."
+          : top.score * sign >= -50 && played.score * sign <= -150
+            ? "Your opponent takes the lead."
+            : "";
   return {
     ok: false,
     message: [
@@ -181,7 +179,10 @@ export function compareMoves(move, top, played) {
     ]
       .filter(Boolean)
       .join(" "),
-    better: best.san + " is stronger. " + explain(best),
+    better:
+      best.san +
+      " is stronger. " +
+      coachingPoint(move, best, line(move.after, played.pv.slice(1, 2))[0]),
   };
 }
 

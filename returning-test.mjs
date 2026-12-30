@@ -97,8 +97,30 @@ try {
   await size(1440);
   await p.locator(".returnLine").first().click();
   await p.locator('.sq [data-grade="9"]').waitFor();
+  await click("Summary");
+  await p.locator(".scoreSheet").waitFor();
+  assert.deepEqual(
+    await p.locator(".scoreSheet .triple span").allTextContents(),
+    [
+      "Brilliant",
+      "Great",
+      "Best",
+      "Excellent",
+      "Good",
+      "Book",
+      "Forced",
+      "Inaccuracy",
+      "Mistake",
+      "Miss",
+      "Blunder",
+    ],
+  );
+  await shot("summary");
+  await size(390);
+  await shot("summaryM");
+  await size(1440);
   await nav("Settings");
-  await click("Move guide");
+  await p.locator(".shade").getByRole("button", { name: "Move guide" }).click();
   await shot("guide");
   assert.equal(await p.locator(".gradeGuide .moveMark").count(), 11);
   await size(390);

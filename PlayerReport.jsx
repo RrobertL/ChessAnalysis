@@ -39,7 +39,7 @@ import {
   topics,
   mean,
 } from "./report.js";
-import { explain } from "./tactics.js";
+import { explain, coachingPoint } from "./tactics.js";
 import {
   features,
   rememberPlan,
@@ -50,7 +50,7 @@ import {
   subjects,
   dayNumber,
 } from "./coaching.js";
-import { line } from "./engine.js";
+import { line, openingStanding } from "./engine.js";
 const icons = [
   ChartNoAxesColumn,
   ChessPawn,
@@ -1130,7 +1130,7 @@ function Overview({ rows, open, select, notify }) {
                   [
                     "Safe moves",
                     "Tactics found",
-                    "Wins from +2.5",
+                    "Leads converted",
                     "Time to spare",
                     "Opening acc.",
                   ][i]
@@ -1176,7 +1176,7 @@ function Collection({ rows, tab, Board, opt, open, start }) {
       all.length +
       " blunders in " +
       rows.length +
-      " games · more than 19 points of winning chances lost.",
+      " games. Look for the reply you overlooked.",
     Tactics:
       found +
       " found · " +
@@ -1188,7 +1188,7 @@ function Collection({ rows, tab, Board, opt, open, start }) {
       wins.filter((r) => r.result === "Win").length +
       " wins from " +
       wins.length +
-      " games with at least a +2.5 advantage on your turn.",
+      " games where you had a clear advantage.",
     Clock: turns.some((t) => t.clock !== null)
       ? all.length +
         " moves under pressure · below 10% of starting time, capped at 60s. Accuracy " +
@@ -1347,7 +1347,7 @@ function Collection({ rows, tab, Board, opt, open, start }) {
               </p>
             )}
             <p>
-              {t.g.h.White} vs {t.g.h.Black} · {t.loss.toFixed(1)} points lost
+              {t.g.h.White} vs {t.g.h.Black}
             </p>
             <button className="gold" onClick={() => start([t], tab)}>
               Try it first
@@ -1962,12 +1962,13 @@ function Insight({ rows, tab, all, start, Board, opt }) {
                 biggest.g.h[biggest.m.color === "w" ? "Black" : "White"] +
                 ", " +
                 biggest.m.san +
-                " cost " +
-                biggest.loss.toFixed(1) +
-                " points of winning chances." +
                 (biggest.reply
-                  ? " The reply to check is " + biggest.reply.san + "."
-                  : "")
+                  ? " allowed " + biggest.reply.san + ". "
+                  : " was a turning point. ") +
+                "Try " +
+                biggest.best.san +
+                ". " +
+                coachingPoint(biggest.m, biggest.best, biggest.reply)
               : ""}
           </p>
           <div className="tip">{lessons[tab][1]}</div>
@@ -1983,8 +1984,8 @@ function Insight({ rows, tab, all, start, Board, opt }) {
                   <th>Games</th>
                   <th>W / D / L</th>
                   <th>Accuracy</th>
-                  <th title="Engine score from your side after the last named opening">
-                    Exit eval
+                  <th title="Your average position at the end of the known opening line">
+                    After opening
                   </th>
                   <th>Book depth</th>
                   <th>Study</th>
@@ -2037,11 +2038,7 @@ function Insight({ rows, tab, all, start, Board, opt }) {
                             ),
                           )}
                         </td>
-                        <td>
-                          {exit == null
-                            ? "—"
-                            : (exit > 0 ? "+" : "") + exit.toFixed(2)}
-                        </td>
+                        <td>{openingStanding(exit)}</td>
                         <td>{avg(group.map((r) => r.depth))} ply</td>
                         <td>
                           <button
@@ -2298,13 +2295,12 @@ function Practice({
           {solved && (
             <>
               <p className="wrong">
-                Your move {t.m.san} {t.reply ? "allowed " + t.reply.san : ""} ·{" "}
-                {t.loss.toFixed(1)} winning-chance points lost.{" "}
+                Your move {t.m.san} {t.reply ? "allowed " + t.reply.san : ""}.{" "}
                 {t.reply && responseNote(t.reply)}
               </p>
               <p className="right">
-                Original line · {t.best.san}. {explain(t.best)}{" "}
-                {lessons[subject][1]}
+                Better move · {t.best.san}.{" "}
+                {coachingPoint(t.m, t.best, t.reply)}
               </p>
             </>
           )}

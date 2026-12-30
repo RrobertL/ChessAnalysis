@@ -359,20 +359,21 @@ export const descriptions = [
   "The only legal move. It does not count toward accuracy.",
 ];
 // Original single-stroke marks, drawn on a 24-unit grid.
+const question = "M8 8C8 3 16 3 16 8C16 11 12 11 12 14M12 18.5V19";
+const bang = "M12 5V13.5M12 18.5V19";
 const marks = [
-  "M12 3 14.8 9.2 21 12 14.8 14.8 12 21 9.2 14.8 3 12 9.2 9.2Z",
-  "M6 18 17.5 6.5M7 6.5H17.5V17",
-  "M4 8 8.5 12 12 5 15.5 12 20 8 18 17H6Z",
-  "M5 12 12 6 19 12M5 18 12 12 19 18",
+  "M7 6V14M7 18V19M14 6V14M14 18V19M19 6V10M17 8H21",
+  bang,
+  "M12 3 14.8 8.6 21 9.7 16.4 14.1 17.6 20.2 12 17.4 6.4 20.2 7.6 14.1 3 9.7 9.2 8.6Z",
+  "M3 12 7 16 14 8M11 14 14 17 21 9",
   "M5 12 10 17 19 7",
-  "M6 5H18V20L12 16 6 20Z",
-  "M5 10 12 5 19 10M5 16H19",
-  "M6 6H18V12H7M11 8 7 12 11 16",
-  "M19 13A7 7 0 1 1 11 5M12 12 19 5M16 5H19V8",
-  "M5 5 10 11H6L11 19M19 5 14 13H18L15 19",
-  "M5 6V18M19 6V18M9 12H15M12 9 15 12 12 15",
+  "M12 7Q8 4 4 5V17Q8 16 12 19Q16 16 20 17V5Q16 4 12 7V19",
+  "M4 8C4 4 12 4 12 8C12 11 8 11 8 14M8 18V19M18 5V14M18 18V19",
+  question,
+  "M6 6 18 18M18 6 6 18",
+  "M3 8C3 4 10 4 10 8C10 11 6.5 11 6.5 14M6.5 18V19M14 8C14 4 21 4 21 8C21 11 17.5 11 17.5 14M17.5 18V19",
+  "M4 12H19M13 6 19 12 13 18",
 ];
-
 export function Badge({ n, grade }) {
   if (grade) n = names.indexOf(grade);
   if (n == null || n < 0) return null;
@@ -394,9 +395,9 @@ export function Badge({ n, grade }) {
         <path
           transform="translate(1.68 1.68) scale(.86)"
           d={marks[n]}
-          fill={n === 0 || n === 2 ? "#141718" : "none"}
+          fill={n === 2 ? "#141718" : "none"}
           stroke="#141718"
-          strokeWidth={n === 0 || n === 2 ? 1.3 : 2.6}
+          strokeWidth={n === 2 ? 1.3 : n === 5 ? 2.1 : 3}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

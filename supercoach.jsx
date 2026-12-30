@@ -1,6 +1,6 @@
 import { RookStudy } from "./art";
 import { pick, readBook, reserve, loadPuzzles } from "./puzzles.js";
-import { weekReview } from "./development.js";
+import { diagnose, weekReview } from "./development.js";
 import { dayNumber } from "./coaching.js";
 
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
@@ -14,7 +14,7 @@ import {
   RotateCw,
 } from "lucide-react";
 import { line, worker } from "./engine.js";
-import { explain } from "./tactics.js";
+import { explain, coachingPoint } from "./tactics.js";
 import { recent } from "./history.js";
 
 const start = new Chess().fen();
@@ -51,7 +51,8 @@ function exercise(t) {
     title: t.type || t.allowed || t.phase,
     answer: t.best.lan,
     trap: t.m.lan,
-    reason: explain(t.best) || "Compare the next forcing moves.",
+    cue: diagnose(t).tip,
+    reason: coachingPoint(t.m, t.best, t.reply),
     reply: t.reply?.san,
     source:
       t.g.h[t.m.color === "w" ? "Black" : "White"] +
@@ -632,7 +633,10 @@ function Notes({ list, Board, opt, spar }) {
     best = new Chess(d.fen).move(d.answer),
     bad = new Chess(d.fen).move(d.trap);
   const notes = [
-    ["What should I look for?", d.title + ". " + d.reason],
+    [
+      "What should I look for?",
+      d.cue || "Look for checks, captures and threats.",
+    ],
     ["Why this move?", best.san + " · " + d.reason],
     [
       "What if I play " + bad.san + "?",
@@ -862,7 +866,8 @@ function Repertoire({ rows, Board, opt, spar, showReport, start, scoped }) {
             {revealed && (
               <p>
                 On move {Math.floor(here.i / 2) + 1}, try <b>{here.best.san}</b>{" "}
-                instead of {here.m.san}. {explain(here.best)}
+                instead of {here.m.san}.{" "}
+                {coachingPoint(here.m, here.best, here.reply)}
               </p>
             )}
           </>

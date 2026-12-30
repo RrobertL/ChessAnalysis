@@ -1766,3 +1766,60 @@ body .app .weekDays button {
     grid-column: 1/-1;
   }
 }
+
+/* Game summary */
+body .app .scoreSheet {
+  padding: 12px 0 10px;
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 16px;
+}
+body .app .scoreSheet .triple {
+  grid-template-columns: minmax(0, 1fr) minmax(133px, 1.25fr) minmax(0, 1fr);
+  font-size: 14px;
+  gap: 4px;
+  min-height: 30px;
+}
+body .app .scoreSheet .triple:first-child {
+  grid-template-columns: 1fr 30px 1fr;
+}
+body .app .scoreSheet .triple > span {
+  gap: 9px;
+}
+body .app .scoreSheet .triple button {
+  font: 600 15px var(--numbers);
+  padding: 3px;
+  min-height: 29px;
+  border-radius: 8px;
+}
+body .app .scoreSheet .triple button:enabled:hover {
+  background: var(--raised);
+}
+body .app .scoreSheet .avatars button {
+  font: 600 22px var(--ui);
+  width: 50px;
+  height: 50px;
+  background: var(--well);
+}
+body .app .scoreSheet .big b {
+  margin: 0;
+  font-size: 18px;
+}
+body .app .scoreSheet .gradeLink {
+  margin-top: 6px;
+}
+body .app .analysisCoach header code,
+body .app .panel .lines code {
+  width: auto;
+  max-width: none;
+  font: 500 12px var(--ui) !important;
+  white-space: nowrap;
+}
+body .app .analysisCoach header {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body .app .graph > b {
+  width: auto;
+  white-space: nowrap;
+  font-size: 11px;
+}

@@ -360,3 +360,26 @@ export function performance(headers, white, black, count) {
       ) * 25,
   );
 }
+
+// Keep search scores internal. These broad labels describe a position,
+// not a prediction of the result.
+export function standing(row) {
+  if (!Number.isFinite(row?.score)) return "Analyzing…";
+  const side = row.score > 0 ? "White" : "Black";
+  if (row.mate) return side + " can force mate";
+  if (Math.abs(row.score) === 2000 && !row.pv?.length) return side + " wins";
+  if (Math.abs(row.score) < 50) return "Even";
+  return (
+    side +
+    (Math.abs(row.score) < 150
+      ? " slightly better"
+      : Math.abs(row.score) < 350
+        ? " ahead"
+        : " clearly ahead")
+  );
+}
+export function openingStanding(value) {
+  if (!Number.isFinite(value)) return "—";
+  if (Math.abs(value) < 0.5) return "Even";
+  return value > 0 ? "Ahead" : "Behind";
+}
