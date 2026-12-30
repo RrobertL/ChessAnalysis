@@ -199,6 +199,7 @@ function Skills({ full, start, saved, compact, more }) {
   );
 }
 function Mistakes({
+  blind,
   plan,
   full,
   saved,
@@ -258,6 +259,35 @@ function Mistakes({
         </p>
       ) : (
         <>
+          {blind && (
+            <div className="blindIntro">
+              <div>
+                <h3>Blind test</h3>
+                <p>
+                  Can you spot the idea on a new board? Try three puzzles from
+                  the library, chosen around your recurring mistakes. Themes
+                  stay hidden until you solve.
+                </p>
+                {blind.checks.length > 0 && (
+                  <div className="checkHistory">
+                    <small>
+                      First try · last {Math.min(5, blind.checks.length)}{" "}
+                      {blind.checks.length === 1 ? "set" : "sets"}
+                    </small>
+                    {blind.checks.slice(-5).map((x, i) => (
+                      <strong key={i} title={x.date}>
+                        {x.score}/3
+                      </strong>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button onClick={blind.start}>
+                {blind.resume ? "Resume test" : "Start blind test"}{" "}
+                <ArrowRight />
+              </button>
+            </div>
+          )}
           <div className="patternList">
             {ranked.slice(0, compact ? 4 : ranked.length).map((g, i) => (
               <button

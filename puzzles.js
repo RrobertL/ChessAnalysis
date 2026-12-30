@@ -211,3 +211,84 @@ export function dailyFocus(book, date) {
   }
   return { group: order[0] };
 }
+
+// Match only motifs represented in the bank. If a player allowed a fork,
+// practicing the attacking side teaches recognition, not necessarily defense.
+export function testTopics(groups) {
+  const map = {
+    Checkmate: 0,
+    "Forced mate": 1,
+    Fork: 2,
+    Pin: 3,
+    "Discovered check": 3,
+    "Loose piece": 4,
+  };
+  const topics = [];
+  for (const { items } of groups) {
+    if (new Set(items.map((t) => t.g)).size < 2) continue;
+    const t = items[0];
+    const motif = t.allowed || (!t.found && t.type);
+    const group = map[motif] ?? (t.phase === "Endgame" ? 5 : null);
+    if (group != null && !topics.includes(group)) topics.push(group);
+  }
+  return topics;
+}
+export function startTest(
+  pool,
+  book,
+  profile,
+  topics,
+  date,
+  random = Math.random,
+) {
+  const active = book.transfer;
+  if (active?.profile === profile && active.index < active.ids.length)
+    return book;
+  const old = book.testLog?.filter((x) => x.profile === profile) || [];
+  // Give themes missed on the previous check another look in a different position.
+  const priority = [
+    ...new Set([
+      ...(old.at(-1)?.missed || []).filter((g) => topics.includes(g)),
+      ...topics,
+    ]),
+  ];
+  const fresh = pool.filter((p) => !book.seen[p.id]);
+  const batch = [];
+  const keys = new Set();
+  function add(group) {
+    const [p] = pick(
+      fresh.filter((p) => !keys.has(p.fen.split(" ")[0])),
+      book,
+      group,
+      1,
+      random,
+    );
+    if (!p) return;
+    batch.push(p);
+    keys.add(p.fen.split(" ")[0]);
+  }
+  for (const group of priority.slice(0, 3)) add(group);
+  if (!batch.length) return null;
+  if (batch.length === 1) add(-1);
+  if (batch.length < 3) add(priority[0]);
+  if (batch.length < 3) add(-1);
+  if (batch.length < 3) return null;
+  for (let i = batch.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [batch[i], batch[j]] = [batch[j], batch[i]];
+  }
+  return {
+    ...reserve(book, batch),
+    transfer: {
+      profile,
+      topics,
+      date,
+      type: "transfer",
+      group: -1,
+      ids: batch.map((p) => p.id),
+      index: 0,
+      results: [],
+      help: false,
+    },
+  };
+}

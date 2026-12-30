@@ -23,6 +23,7 @@ import { checkMove } from "./moveFeedback.js";
 import { celebrate } from "./feedback.js";
 import {
   loadPuzzles,
+  startTest,
   readBook,
   themes,
   grade,
@@ -51,6 +52,7 @@ export function PuzzleLab({
   Board,
   opt,
   scoped,
+  transfer,
   daily,
   home,
   markTrainingDay,
@@ -61,7 +63,7 @@ export function PuzzleLab({
   const [book, setBook] = useState(() => readBook(key)),
     [pool, load] = useState(null),
     [error, fail] = useState(false),
-    [session, run] = useState(daily ? "daily" : null);
+    [session, run] = useState(transfer ? "transfer" : daily ? "daily" : null);
   const [date, setDate] = useState(dayKey);
   useEffect(() => {
     const timer = setInterval(() => setDate(dayKey()), 30000);
@@ -93,13 +95,38 @@ export function PuzzleLab({
     if (pool && session === "daily" && book.daily?.date !== date)
       start("daily", dailyFocus(book, date).group);
   }, [pool, session, date]);
+  const [empty, setEmpty] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!transfer || !pool || ready) return;
+    const next = startTest(pool, book, transfer.profile, transfer.topics, date);
+    if (!next) setEmpty(true);
+    else save(next);
+    setReady(true);
+  }, [pool, ready]);
+  if (transfer && (empty || error))
+    return (
+      <main className="lab">
+        <h2>{error ? "Couldn’t load puzzles" : "No fresh set available"}</h2>
+        <p>
+          {error
+            ? "Check your connection and try again."
+            : "You’ve worked through the matching positions. Keep practicing from your own games."}
+        </p>
+        <button onClick={home}>Back to patterns</button>
+      </main>
+    );
   const back = () => {
-    if (daily) home();
+    if (daily || transfer) home();
     else run(null);
     window.scrollTo(0, 0);
   };
 
-  if (!pool || (session === "daily" && book.daily?.date !== date))
+  if (
+    !pool ||
+    (transfer && !ready) ||
+    (session === "daily" && book.daily?.date !== date)
+  )
     return (
       <main className="lab">
         {error ? (
@@ -131,16 +158,38 @@ export function PuzzleLab({
     const finish = (ok) => {
       markTrainingDay();
       const next = grade(book, current, ok, dayKey());
-      save({ ...next, [session]: { ...r, results: [...r.results, ok] } });
+      const results = [...r.results, ok];
+      if (transfer && results.length === r.ids.length) {
+        const missed = r.ids.flatMap((id, i) =>
+          results[i] ? [] : [pool.find((p) => p.id === id).group],
+        );
+        next.testLog = [
+          ...(book.testLog || []),
+          {
+            profile: r.profile,
+            date: dayKey(),
+            score: results.filter(Boolean).length,
+            missed,
+          },
+        ].slice(-60);
+      }
+      save({ ...next, [session]: { ...r, results } });
     };
     return (
       <main className="lab sessionRoom lessonRoom">
         <header>
           <div>
             <button className="quiet" onClick={back}>
-              <ChevronLeft /> {daily ? "Today" : "Puzzles"}
+              <ChevronLeft />{" "}
+              {transfer ? "Mistake patterns" : daily ? "Today" : "Puzzles"}
             </button>
-            <h1>{r.type === "daily" ? "Daily lesson" : title(r)}</h1>
+            <h1>
+              {transfer
+                ? "Blind test"
+                : r.type === "daily"
+                  ? "Daily lesson"
+                  : title(r)}
+            </h1>
           </div>
           <div className="sessionCount">
             <b>
@@ -198,7 +247,7 @@ export function PuzzleLab({
           />
         ) : (
           <section className="labSummary">
-            <small>{title(r)} · Complete</small>
+            <small>{transfer ? "Blind test" : title(r)} · Complete</small>
             <h1>
               {clean} of {r.ids.length} <em>first try.</em>
             </h1>
@@ -217,21 +266,50 @@ export function PuzzleLab({
                   : "You finished the last scheduled review."}
               </p>
             )}
-            {daily && (
-              <button className="gold" onClick={home}>
-                Back to today <ArrowRight />
-              </button>
-            )}
-            <button
-              className={daily ? "quiet" : "gold"}
-              onClick={() => start("mix")}
-            >
-              Five fresh puzzles <ArrowRight />
-            </button>
-            {recall.ids.length > 0 && (
-              <button onClick={() => start("retry")}>
-                Review mistakes · {recall.ids.length}
-              </button>
+            {transfer ? (
+              <>
+                <div className="testLines">
+                  {r.ids.map((id, i) => {
+                    const p = pool.find((p) => p.id === id);
+                    return (
+                      <div key={id}>
+                        <span>
+                          {themes[p.group][0]}
+                          <small>
+                            {r.topics.includes(p.group)
+                              ? "From your patterns"
+                              : "Mixed challenge"}
+                          </small>
+                        </span>
+                        <b>{r.results[i] ? "First try" : "Review"}</b>
+                      </div>
+                    );
+                  })}
+                </div>
+                <button className="gold" onClick={home}>
+                  Back to patterns <ArrowRight />
+                </button>
+              </>
+            ) : (
+              <>
+                {" "}
+                {daily && (
+                  <button className="gold" onClick={home}>
+                    Back to today <ArrowRight />
+                  </button>
+                )}
+                <button
+                  className={daily ? "quiet" : "gold"}
+                  onClick={() => start("mix")}
+                >
+                  Five fresh puzzles <ArrowRight />
+                </button>
+                {recall.ids.length > 0 && (
+                  <button onClick={() => start("retry")}>
+                    Review mistakes · {recall.ids.length}
+                  </button>
+                )}
+              </>
             )}
           </section>
         )}
@@ -467,7 +545,10 @@ function Challenge({
       />
       <div className="puzzlePrompt">
         <small>
-          <Piece className="themeGlyph" aria-hidden="true" /> {label}
+          {(teach || solved) && (
+            <Piece className="themeGlyph" aria-hidden="true" />
+          )}{" "}
+          {label}
           <button
             className="quiet pinPuzzle"
             aria-pressed={pinned}

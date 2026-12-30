@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import {
   dailyFocus,
+  testTopics,
+  startTest,
   initialBook,
   grade,
   loadPuzzles,
@@ -85,3 +87,17 @@ for (const due of [3, 10, 24, 52]) {
 }
 assert.deepEqual(retry(review, 365), []);
 console.log("Spaced recall, early repeats, lapses and graduation passed");
+const example = { type: "Fork", found: false, g: {} };
+assert.deepEqual(testTopics([{ items: [example, example] }]), []);
+const topics = testTopics([{ items: [example, { ...example, g: {} }] }]);
+assert.deepEqual(topics, [2]);
+const test = startTest(bank, initialBook(), "player", topics, day(0));
+assert.equal(test.transfer.ids.length, 3);
+assert(
+  test.transfer.ids.some((id) => bank.find((p) => p.id === id).group === 2),
+);
+assert.equal(startTest(bank, test, "player", topics, day(1)), test);
+test.transfer.index = 3;
+const nextTest = startTest(bank, test, "player", topics, day(1));
+assert(nextTest.transfer.ids.every((id) => !test.seen[id]));
+assert.equal(startTest([], test, "player", topics, day(2)), null);

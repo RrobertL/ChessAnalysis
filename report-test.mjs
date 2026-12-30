@@ -2,7 +2,13 @@ import { explain } from "./tactics.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parse, grades } from "./engine.js";
-import { collect, summarize, pace } from "./report.js";
+import {
+  collect,
+  summarize,
+  pace,
+  pgnArchive,
+  readPlayerGames,
+} from "./report.js";
 const raw = readFileSync("fixtures/examples.pgn", "utf8");
 const cache = JSON.parse(readFileSync("examples.json"));
 const book = new Map();
@@ -172,4 +178,16 @@ handler(
 assert.equal(output.code, 400);
 console.log(
   "Coaching endpoint, duplicate handling, budget, focus, privacy and review intervals passed",
+);
+const archive = pgnArchive(raw + "\n" + raw);
+const selected = await readPlayerGames(
+  archive,
+  "Paul Morphy",
+  new AbortController().signal,
+);
+assert.equal(selected.length, 2);
+assert.equal(selected[0].h.Black, "Black");
+assert.throws(() => pgnArchive("1. e4 *"));
+await assert.rejects(
+  readPlayerGames(archive, "Unknown", new AbortController().signal),
 );

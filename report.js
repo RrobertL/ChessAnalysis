@@ -423,3 +423,61 @@ export function dailyLesson(subject, day) {
   const key = practiceIdeas[subject] ? subject : "Blunders";
   return [lessons[key], ...practiceIdeas[key]][(day || 0) % 4];
 }
+
+// Read headers before replaying moves so a large collection only requires
+// full chess.js parsing for the player's most recent eligible games.
+export function pgnArchive(raw) {
+  const players = new Map();
+  const entries = [];
+  for (const text of raw
+    .replace(/\r\n?/g, "\n")
+    .trim()
+    .split(/\n(?=\[Event\s+")/)) {
+    const h = Object.fromEntries(
+      [...text.matchAll(/^\[(\w+)\s+"([^"]*)"\]/gm)].map((m) => [m[1], m[2]]),
+    );
+    if (
+      !h.White ||
+      !h.Black ||
+      !["1-0", "0-1", "1/2-1/2"].includes(h.Result) ||
+      (h.Variant && !/^standard$/i.test(h.Variant))
+    )
+      continue;
+    const sides = [h.White, h.Black].filter((x) => x !== "?");
+    for (const player of sides)
+      players.set(player, (players.get(player) || 0) + 1);
+    entries.push({
+      text,
+      sides,
+      stamp: (h.UTCDate || h.Date || "") + " " + (h.UTCTime || ""),
+    });
+  }
+  if (!players.size)
+    throw Error("Choose a PGN with player names and completed standard games.");
+  return {
+    players: [...players].sort((a, b) => b[1] - a[1]),
+    entries: entries.sort((a, b) => b.stamp.localeCompare(a.stamp)),
+  };
+}
+export async function readPlayerGames(archive, player, signal) {
+  const unique = new Map();
+  let count = 0;
+  for (const { text, sides } of archive.entries) {
+    if (!sides.includes(player)) continue;
+    if (++count % 4 === 0)
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    signal.throwIfAborted();
+    try {
+      const [g] = parse(text, "PGN", player);
+      if (sideOf(g)) unique.set(keyOf(g), g);
+    } catch {
+      continue;
+    }
+    if (unique.size === 20) break;
+  }
+  if (!unique.size)
+    throw Error(
+      "No playable games for this name. Check the move notation in your PGN.",
+    );
+  return [...unique.values()];
+}

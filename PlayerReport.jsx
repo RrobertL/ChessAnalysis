@@ -1,5 +1,7 @@
 import { Badge } from "./art";
 import { planKey } from "./development.js";
+import { PuzzleLab } from "./PuzzleLab.jsx";
+import { readBook, testTopics } from "./puzzles.js";
 import { Growth } from "./Growth.jsx";
 import { curriculum, patterns, snapshot } from "./development.js";
 import { SuperCoach, Progress } from "./supercoach.jsx";
@@ -28,6 +30,8 @@ import {
 } from "lucide-react";
 import {
   collect,
+  pgnArchive,
+  readPlayerGames,
   scan,
   summarize,
   keyOf,
@@ -100,6 +104,7 @@ export function PlayerReport({
   const [source, provider] = state(
     requestReport?.source || saved?.source || "Chess.com",
   );
+  const [archive, setArchive] = state(null);
   const [user, name] = state(
     requestReport?.user || saved?.user || handles[source]?.name || "",
   );
@@ -228,7 +233,7 @@ export function PlayerReport({
       saved.settings?.minutes === minutes &&
       JSON.stringify(saved.settings?.focus) === JSON.stringify(focus);
     const plan = unchanged ? saved.plan : await requestPlan(input);
-    remember(source, player, notify);
+    if (source !== "PGN") remember(source, player, notify);
     store([...reviewed, ...games.filter((g) => !keys.includes(keyOf(g)))]);
     if (cloud) {
       const result = await Promise.allSettled(
@@ -301,7 +306,12 @@ export function PlayerReport({
   async function run(e) {
     e?.preventDefault();
     const player = user.trim();
-    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(player)) {
+    if (source === "PGN" && !archive) {
+      edit(true);
+      fail("Choose a PGN file first.");
+      return;
+    }
+    if (source !== "PGN" && !/^[a-zA-Z0-9_-]{1,100}$/.test(player)) {
       fail("Enter a valid chess username.");
       return;
     }
@@ -312,7 +322,10 @@ export function PlayerReport({
     fail("");
     message("Finding recent games…");
     try {
-      const gamesFound = await collect(source, player, signal);
+      const gamesFound =
+        source === "PGN"
+          ? await readPlayerGames(archive, player, signal)
+          : await collect(source, player, signal);
       if (signal.aborted) return;
       const counts = new Map();
       for (const g of gamesFound) {
@@ -485,6 +498,17 @@ export function PlayerReport({
       window.scrollTo(0, 0);
     }
   }
+  if (session?.transfer)
+    return (
+      <PuzzleLab
+        {...{ Board, opt, scoped, notify, markTrainingDay }}
+        transfer={session.transfer}
+        home={() => {
+          train(null);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
   if (session)
     return (
       <Practice
@@ -549,9 +573,32 @@ export function PlayerReport({
   };
   if (dashboard && !full.length) return children;
   if (dashboard || mode === "DNA") {
+    const profile = JSON.stringify([
+      saved.source,
+      saved.user.toLowerCase(),
+      settings.speed,
+    ]);
+    const topics = testTopics(groups);
+    const bank = readBook(scoped("puzzleBook1"));
+    const resume =
+      bank.transfer?.profile === profile &&
+      bank.transfer.index < bank.transfer.ids.length;
+    const checks = (bank.testLog || []).filter((x) => x.profile === profile);
     const content = (
       <>
         <Growth
+          blind={
+            resume || topics.length
+              ? {
+                  checks,
+                  resume,
+                  start: () => {
+                    train({ transfer: { profile, topics } });
+                    window.scrollTo(0, 0);
+                  },
+                }
+              : null
+          }
           page={page}
           set={set}
           {...planProps}
@@ -640,7 +687,7 @@ export function PlayerReport({
                 full.length +
                 " games · " +
                 (cloud ? "Chesslab account" : "Saved on this device")
-              : "See where your games turn and what to practice next. Start with your last 20 games on Chess.com or Lichess."}
+              : "See where your games turn and what to practice next. Start with up to 20 games from Chess.com, Lichess or a PGN file."}
           </span>
         </div>
         {saved && !editing ? (
@@ -651,7 +698,10 @@ export function PlayerReport({
               <Crown /> Super Coach
             </button>
             <button onClick={() => view("Guide")}>My priorities</button>
-            <button onClick={run} disabled={busy}>
+            <button
+              onClick={source === "PGN" ? () => edit(true) : run}
+              disabled={busy}
+            >
               <RefreshCw /> Update report
             </button>
           </div>
@@ -662,33 +712,97 @@ export function PlayerReport({
               disabled={busy}
               value={source}
               onChange={(e) => {
+                fail("");
+                setArchive(null);
                 provider(e.target.value);
                 name(handles[e.target.value]?.name || "");
               }}
             >
               <option>Chess.com</option>
               <option>Lichess.org</option>
+              <option value="PGN">PGN file</option>
             </select>
-            <input
-              required
-              aria-label="Chess username"
-              disabled={busy}
-              value={user}
-              onChange={(e) => name(e.target.value)}
-              placeholder="Username"
-            />
+            {source === "PGN" ? (
+              <>
+                <label className="pgnPicker">
+                  Choose PGN file
+                  <input
+                    type="file"
+                    accept=".pgn,.txt"
+                    disabled={busy}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      fail("");
+                      setArchive(null);
+                      name("");
+                      if (file.size > 5000000)
+                        return fail("Choose a PGN under 5 MB.");
+                      wait(true);
+                      const reader = new AbortController();
+                      controller.current = reader;
+                      message("Reading game headers…");
+                      try {
+                        const text = await file.text();
+                        if (reader.signal.aborted) return;
+                        const data = pgnArchive(text);
+                        setArchive({ ...data, filename: file.name });
+                        name(
+                          data.players.find(([n]) => n === saved?.user)?.[0] ||
+                            data.players[0][0],
+                        );
+                      } catch (err) {
+                        fail(err.message);
+                      } finally {
+                        wait(false);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+                {archive && (
+                  <>
+                    <small className="pgnCaption">
+                      {archive.filename} · Choose your name. Up to 20 recent
+                      games.
+                    </small>
+                    <select
+                      aria-label="Your name in the PGN"
+                      disabled={busy}
+                      value={user}
+                      onChange={(e) => name(e.target.value)}
+                    >
+                      {archive.players.map(([n, count]) => (
+                        <option key={n} value={n}>
+                          {n} ({count})
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )}
+              </>
+            ) : (
+              <input
+                required
+                aria-label="Chess username"
+                disabled={busy}
+                value={user}
+                onChange={(e) => name(e.target.value)}
+                placeholder="Username"
+              />
+            )}
             {busy ? (
               <button
                 type="button"
                 onClick={(e) => {
                   e.preventDefault();
-                  controller.current.abort();
+                  controller.current?.abort();
                 }}
               >
                 Cancel
               </button>
             ) : (
-              <button className="gold">
+              <button className="gold" disabled={source === "PGN" && !archive}>
                 {saved ? (
                   <>
                     <RefreshCw /> Update report
@@ -1438,7 +1552,9 @@ function Setup({
 }) {
   const prompt = [
     "",
-    "Is this your account? I picked the time control you play most in this sample.",
+    source === "PGN"
+      ? "Is this you? Choose which games to analyze."
+      : "Is this your account? I picked the time control you play most in this sample.",
     "What gets in your way during a game?",
     "How much time can you practice each day?",
     "Which rating would you like to work toward?",
@@ -2181,7 +2297,11 @@ function Practice({
         : "Correct! You found the line.",
     );
   }
+  const nextUnplayed = list.findIndex(
+    (_, j) => j > idx && !reviewed.current.has(j),
+  );
   if (recap) {
+    const skipped = list.findIndex((_, j) => !reviewed.current.has(j));
     const retry = [...reviewed.current].find((j) => !correct.current.has(j));
     const count = reviewed.current.size;
     return (
@@ -2214,6 +2334,16 @@ function Practice({
           <button className="gold" onClick={close}>
             Back to training <ArrowRight />
           </button>
+          {skipped >= 0 && (
+            <button
+              onClick={() => {
+                showRecap(false);
+                reset(skipped);
+              }}
+            >
+              Resume unplayed positions
+            </button>
+          )}
           {retry != null && (
             <button
               className="plain"
@@ -2317,10 +2447,13 @@ function Practice({
             >
               {hint ? "Show move" : "Hint"}
             </button>
-            {!exam && (
+            {!exam && list.length > 1 && (
               <button
                 disabled={checking}
-                onClick={() => reset((idx + 1) % list.length)}
+                onClick={() => {
+                  if (nextUnplayed < 0) showRecap(true);
+                  else reset(nextUnplayed);
+                }}
               >
                 Skip
               </button>
@@ -2366,14 +2499,14 @@ function Practice({
             <button
               className="gold big"
               onClick={() =>
-                idx + 1 < list.length
-                  ? reset(idx + 1)
+                nextUnplayed >= 0
+                  ? reset(nextUnplayed)
                   : exam
                     ? finishTest(correct.current.size)
                     : showRecap(true)
               }
             >
-              {idx + 1 < list.length
+              {nextUnplayed >= 0
                 ? "Next position"
                 : exam
                   ? "See results"

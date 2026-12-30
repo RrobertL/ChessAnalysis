@@ -1908,3 +1908,96 @@ body .app i.moveMark {
     justify-content: center;
   }
 }
+.blindIntro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.blindIntro button {
+  flex-shrink: 0;
+}
+.growth .blindIntro p {
+  margin: 6px 0;
+  line-height: 1.5;
+  max-width: 55ch;
+}
+.checkHistory {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-family: var(--numbers);
+  font-size: 14px;
+}
+.checkHistory strong:last-child {
+  color: var(--honey);
+}
+.testLines {
+  display: grid;
+  gap: 8px;
+  margin: 16px auto;
+  max-width: 440px;
+}
+.testLines div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 0;
+  gap: 16px;
+}
+.testLines span {
+  display: grid;
+  gap: 5px;
+}
+.testLines small {
+  color: var(--sub);
+}
+.testLines b {
+  white-space: nowrap;
+}
+@media (max-width: 750px) {
+  .blindIntro {
+    align-items: start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+.rp .pgnPicker {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--tile);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.rp .pgnPicker:focus-within {
+  outline: 2px solid var(--honey);
+}
+.rp .pgnPicker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.rp .pgnCaption {
+  flex-basis: 100%;
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+  color: var(--sub);
+}
+.rp select[aria-label="Your name in the PGN"] {
+  grid-column: 1/-1;
+  min-width: 0;
+  max-width: 100%;
+}
