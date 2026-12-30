@@ -38,14 +38,6 @@ const icons = [
   ChessRook,
   ChessPawn,
 ];
-const accents = [
-  "#80e1be",
-  "#fbc976",
-  "#bda8ff",
-  "#8cc7fe",
-  "#ffa18f",
-  "#bddc78",
-];
 const title = (r) =>
   r.type === "saved"
     ? "Saved puzzles"
@@ -54,7 +46,16 @@ const title = (r) =>
       : r.group < 0
         ? "Mixed practice"
         : themes[r.group][0];
-export function PuzzleLab({ Board, opt, scoped, daily, hub, basics, notify }) {
+export function PuzzleLab({
+  Board,
+  opt,
+  scoped,
+  daily,
+  home,
+  hub,
+  basics,
+  notify,
+}) {
   const key = scoped("puzzleBook1");
   const [book, setBook] = useState(() => readBook(key)),
     [pool, load] = useState(null),
@@ -96,12 +97,24 @@ export function PuzzleLab({ Board, opt, scoped, daily, hub, basics, notify }) {
     else run(null);
     window.scrollTo(0, 0);
   };
-  if (!pool || (daily && !book.daily))
+  const Room = home ? "section" : "main";
+  if (!pool || (session === "daily" && book.daily?.date !== date))
     return (
-      <main className="lab">
-        <h1>{error ? "Couldn’t load puzzles" : "Preparing the board…"}</h1>
+      <Room className="lab">
+        {error ? (
+          <h1>Couldn’t load puzzles</h1>
+        ) : (
+          <div role="status" className="challenge motion-safe:animate-pulse">
+            <div className="aspect-square rounded-lg bg-surface" />
+            <div className="grid gap-4">
+              <span>Preparing the board…</span>
+              <div className="h-5 rounded bg-surface" />
+              <div className="h-5 w-2/3 rounded bg-surface" />
+            </div>
+          </div>
+        )}
         {error && <button onClick={fetchPool}>Retry</button>}
-      </main>
+      </Room>
     );
   const r = book[session];
   if (r) {
@@ -114,13 +127,35 @@ export function PuzzleLab({ Board, opt, scoped, daily, hub, basics, notify }) {
       save({ ...next, [session]: { ...r, results: [...r.results, ok] } });
     };
     return (
-      <main className="lab sessionRoom lessonRoom">
+      <Room className={home ? "lab sessionRoom" : "lab sessionRoom lessonRoom"}>
         <header>
-          <button className="quiet" onClick={back}>
-            <ChevronLeft /> Puzzles
-          </button>
-          <strong>{r.type === "daily" ? "Daily lesson" : title(r)}</strong>
-          <span>{clean} clean</span>
+          <div>
+            {home ? (
+              <time dateTime={date}>
+                {new Date(date + "T12:00").toLocaleDateString("en", {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                })}
+              </time>
+            ) : (
+              <button className="quiet" onClick={back}>
+                <ChevronLeft /> Puzzles
+              </button>
+            )}
+            <h1>{r.type === "daily" ? "Daily lesson" : title(r)}</h1>
+          </div>
+          <div className="sessionCount">
+            <b>
+              {r.results.length} / {r.ids.length}
+            </b>{" "}
+            solved
+            <span>
+              {r.results.length
+                ? Math.round((clean / r.results.length) * 100) + "% first try"
+                : "No attempts yet"}
+            </span>
+          </div>
         </header>
         <div className="labProgress">
           {r.ids.map((id, i) => (
@@ -141,6 +176,7 @@ export function PuzzleLab({ Board, opt, scoped, daily, hub, basics, notify }) {
         {current ? (
           <Challenge
             key={current.id}
+            ordinal={r.index + 1}
             {...{ Board, opt, current, finish, solved }}
             pinned={book.saved.includes(current.id)}
             pin={() =>
@@ -185,7 +221,7 @@ export function PuzzleLab({ Board, opt, scoped, daily, hub, basics, notify }) {
             )}
           </section>
         )}
-      </main>
+      </Room>
     );
   }
   const active =
@@ -196,9 +232,7 @@ export function PuzzleLab({ Board, opt, scoped, daily, hub, basics, notify }) {
       <header>
         <div>
           <small>Training room</small>
-          <h1>
-            Puzzles<em>.</em>
-          </h1>
+          <h1>Puzzles</h1>
         </div>
         <div className="labNumbers">
           <span>
@@ -217,17 +251,9 @@ export function PuzzleLab({ Board, opt, scoped, daily, hub, basics, notify }) {
       <section className="puzzleFeature">
         <div>
           <small>
-            <Shuffle /> {active ? "Continue training" : "Mixed practice"}
+            <Shuffle /> {active ? "Continue training" : "Quick set"}
           </small>
-          <h2>
-            {active ? (
-              title(book.practice)
-            ) : (
-              <>
-                Read the <em>position.</em>
-              </>
-            )}
-          </h2>
+          <h2>{active ? title(book.practice) : <>Five mixed puzzles</>}</h2>
           <p>
             {active
               ? book.practice.results.length +
@@ -248,74 +274,6 @@ export function PuzzleLab({ Board, opt, scoped, daily, hub, basics, notify }) {
             </button>
           )}
         </div>
-        <svg viewBox="0 0 420 260" className="labOrbit" aria-hidden="true">
-          {[75, 104, 137, 171].map((x) => (
-            <circle
-              key={x}
-              cx="206"
-              cy="137"
-              r={x}
-              fill="none"
-              stroke="#fce4ad"
-              opacity=".26"
-            />
-          ))}
-          <g transform="translate(206 136) rotate(-18) scale(1 .68) rotate(45)">
-            {Array.from({ length: 36 }, (_, i) => (
-              <rect
-                key={i}
-                x={(i % 6) * 39 - 117}
-                y={Math.floor(i / 6) * 39 - 117}
-                width="38"
-                height="38"
-                fill={(i + Math.floor(i / 6)) % 2 ? "#22554b" : "#aad5b8"}
-              />
-            ))}
-            <path
-              d="M-58 58V-20H-19"
-              stroke="#ffcc71"
-              strokeWidth="6"
-              fill="none"
-            />
-            <circle cx="-19" cy="-20" r="11" fill="#ffcc71" />
-          </g>
-          <defs>
-            <linearGradient id="goldPiece">
-              <stop stopColor="#997044" />
-              <stop offset=".28" stopColor="#fff3c1" />
-              <stop offset=".56" stopColor="#e7b367" />
-              <stop offset="1" stopColor="#765032" />
-            </linearGradient>
-          </defs>
-          <g transform="translate(274 150)">
-            <ellipse rx="61" ry="14" fill="#0f2927" opacity=".56" />
-            <path
-              fill="url(#goldPiece)"
-              stroke="#ffe1a5"
-              d="M-42-6C-38-43-12-42-10-74Q-34-53-48-61L-56-73-21-111-23-129-4-118 11-134 12-114Q58-93 38-6Z"
-            />
-            <path
-              fill="#654632"
-              d="M10-110Q50-84 25-14H38Q57-82 10-110M-34-87L-19-94-25-86Z"
-            />
-            <path fill="#fff1c3" d="M-26-18Q6-59-4-75L-7-57Z" />
-            <path
-              stroke="#ad7737"
-              strokeWidth="4"
-              d="M22-98l18 12M27-84l17 11M29-69l16 9M30-54l15 7"
-            />
-            <rect
-              x="-50"
-              y="-14"
-              width="100"
-              height="14"
-              rx="6"
-              fill="url(#goldPiece)"
-              stroke="#ffd89b"
-            />
-            <path d="M-46 0h92l11 11H-57Z" fill="url(#goldPiece)" />
-          </g>
-        </svg>
       </section>
       <div className="quickSets">
         <button onClick={() => start("daily", todayTopic(date))}>
@@ -368,7 +326,7 @@ export function PuzzleLab({ Board, opt, scoped, daily, hub, basics, notify }) {
           return (
             <button
               key={i}
-              style={{ "--tone": accents[i] }}
+
               onClick={() => start("topic", i)}
             >
               <Icon />
@@ -406,6 +364,7 @@ function Challenge({
   Board,
   opt,
   current: p,
+  ordinal,
   finish,
   solved,
   helped,
@@ -489,7 +448,7 @@ function Challenge({
       />
       <div className="puzzlePrompt">
         <small>
-          {label} · {p.rating} puzzle rating
+          {label}
           <button
             className="quiet pinPuzzle"
             aria-pressed={pinned}
@@ -499,6 +458,9 @@ function Challenge({
             <Bookmark fill={pinned ? "currentColor" : "none"} />
           </button>
         </small>
+        <div className="positionMeta">
+          Position {String(ordinal).padStart(2, "0")}　/　Rating {p.rating}
+        </div>
         <h2>
           {solved
             ? helped

@@ -596,15 +596,7 @@ export function PlayerReport({
               <Pencil size={16} />
             </button>
           )}
-          <h1>
-            {saved?.user || (
-              <>
-                Your game,
-                <br />
-                <em>in focus.</em>
-              </>
-            )}
-          </h1>
+          <h1>{saved?.user || "Analyze your games"}</h1>
           <span>
             {saved
               ? saved.source +

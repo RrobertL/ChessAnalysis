@@ -221,7 +221,7 @@ export function SuperCoach(props) {
                   ? saved.user + "　 /　 " + full.length + " GAMES"
                   : rows.length
                     ? "FROM YOUR LIBRARY"
-                    : "START HERE"}
+                    : "PERSONAL TRAINING"}
               </small>
               <h2>
                 {personal ? (
@@ -232,7 +232,7 @@ export function SuperCoach(props) {
                   )
                 ) : (
                   <>
-                    Train the moves <em>that matter.</em>
+                    Practice from your games
                   </>
                 )}
               </h2>
@@ -263,7 +263,7 @@ export function SuperCoach(props) {
                 <ArrowRight />
               </button>
             </div>
-            <Observatory />
+
           </section>
           {personal && daily}
           <div className="rpRow">
@@ -986,131 +986,5 @@ function Spar({ base, side, Board, opt, restart }) {
         ))}
       </div>
     </div>
-  );
-}
-
-function Observatory() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="landscape observatory"
-      viewBox="0 0 900 460"
-      preserveAspectRatio="xMidYMid slice"
-    >
-      <defs>
-        <radialGradient id="night" cx=".69" cy=".52" r=".62">
-          <stop stopColor="#b8c99d" />
-          <stop offset=".39" stopColor="#508477" />
-          <stop offset=".82" stopColor="#153e3a" />
-          <stop offset="1" stopColor="#112e2b" />
-        </radialGradient>
-        <linearGradient id="bronze">
-          <stop stopColor="#745237" />
-          <stop offset=".11" stopColor="#e5b976" />
-          <stop offset=".34" stopColor="#fff1bd" />
-          <stop offset=".57" stopColor="#c78a4b" />
-          <stop offset=".92" stopColor="#734734" />
-          <stop offset="1" stopColor="#c7975b" />
-        </linearGradient>
-        <linearGradient id="mist" x2="0" y2="1">
-          <stop stopColor="#cfe5bc" stopOpacity=".48" />
-          <stop offset="1" stopColor="#2d6257" stopOpacity="0" />
-        </linearGradient>
-        <g id="tower">
-          <path
-            fill="url(#bronze)"
-            stroke="#fee9a4"
-            strokeWidth="1.3"
-            d="M-67-214h29v24h25v-24h26v24h25v-24h29v53l-24 18h-86l-24-18Z"
-          />
-          <path
-            fill="url(#bronze)"
-            d="M-42-145h84q-12 75 19 107H-61q31-32 19-107"
-          />
-          <path
-            fill="#442e28"
-            opacity=".48"
-            d="M-42-138H42l-1 11-81-7zM-67-164H67l-7 6H-60Z"
-          />
-          <path fill="url(#bronze)" d="M-52-35Q-77-32-74-16H74Q77-32 52-35" />
-          {[-145, -41, -11].map((y, i) => (
-            <rect
-              key={y}
-              x={-51 - i * 14}
-              y={y}
-              width={102 + i * 28}
-              height={i === 2 ? 17 : 10}
-              rx="5"
-              fill="url(#bronze)"
-              stroke="#fcdd9a"
-              strokeWidth="1"
-            />
-          ))}
-          <path
-            d="M-41-126Q-35-84-54-51M-56-204V-171M-66-23H-1"
-            stroke="#fff9d7"
-            strokeWidth="2.5"
-            fill="none"
-          />
-        </g>
-      </defs>
-      <path fill="url(#night)" d="M0 0H900V460H0z" />
-      {Array.from({ length: 68 }, (_, i) => (
-        <circle
-          key={i}
-          fill="#fff4cf"
-          cx={270 + ((i * 73) % 627)}
-          cy={(i * i * 7 + 18) % 270}
-          r={i % 4 === 0 ? 1.6 : 0.8}
-          opacity=".68"
-        />
-      ))}
-      <g transform="translate(620 205)">
-        <circle r="128" fill="#fbe6b4" />
-        {[144, 180, 216].map((r) => (
-          <circle key={r} r={r} fill="none" stroke="#ffe1ac" opacity=".47" />
-        ))}
-        {Array.from({ length: 72 }, (_, i) => (
-          <path
-            key={i}
-            transform={"rotate(" + i * 5 + ")"}
-            stroke="#fff3c4"
-            d={i % 6 ? "M0 -179v5" : "M0 -179v12"}
-          />
-        ))}
-        <path fill="#fff5bf" d="M126-140l5 14 14 5-14 4-5 14-4-14-14-4 14-5z" />
-      </g>
-      <path
-        fill="#4e7767"
-        d="M0 280L332 161 495 261 568 202 665 255 848 139 900 173V460H0Z"
-      />
-      <path fill="url(#mist)" d="M0 267L425 211 588 279 900 177V370H0Z" />
-      <path fill="#24544d" d="M0 203L389 274 469 236 635 302 900 206V460H0Z" />
-      <path fill="#103932" d="M0 260L488 310 900 263V460H0Z" />
-      <path fill="#102e2b" d="M0 314H900V460H0z" />
-      {[314, 332, 357, 396, 460].slice(1).map((y, j) => {
-        const above = [314, 332, 357, 396][j];
-        const x = (i, h) => 620 + i * (70 + (h - 314) * 0.61);
-        return (
-          <g key={j}>
-            {Array.from({ length: 14 }, (_, k) => k - 10).map((i) => (
-              <polygon
-                key={i}
-                fill={(i + j) % 2 ? "#78a391" : "#163f3c"}
-                opacity={0.58 - j * 0.08}
-                points={[
-                  [x(i, above), above],
-                  [x(i + 1, above), above],
-                  [x(i + 1, y), y],
-                  [x(i, y), y],
-                ].join(" ")}
-              />
-            ))}
-          </g>
-        );
-      })}
-      <ellipse cx="628" cy="365" rx="133" ry="16" fill="#0c2523" opacity=".7" />
-      <use href="#tower" transform="translate(620 354) scale(1.16)" />
-    </svg>
   );
 }

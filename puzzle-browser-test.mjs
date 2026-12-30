@@ -41,6 +41,8 @@ try {
       const u = moves[i];
       for (const sq of [u.slice(0, 2), u.slice(2, 4)])
         await p.locator("[data-square=" + sq + "]").click();
+      if (u.length === 5)
+        await p.locator(".promote button").nth("qrbn".indexOf(u[4])).click();
       if (i + 2 < moves.length)
         await p
           .locator(".labMoves b")

@@ -1,0 +1,572 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./main.jsx";
+@source "./PuzzleLab.jsx";
+@theme inline {
+  --color-surface: var(--tile);
+}
+
+:root {
+  --ui: "Nunito Sans Variable", system-ui, sans-serif;
+  --numbers:
+    ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+body .app:not(.light) {
+  color-scheme: dark;
+  --bg: #101318;
+  --well: #13171d;
+  --tile: #191e26;
+  --raised: #222933;
+  --edge: #2b323d;
+  --ink: #e9edf2;
+  --sub: #a1acba;
+  --action: #9cdec9;
+  --on-action: #112722;
+}
+body .app.light {
+  --raised: #e8eaf0;
+  --action: #12664f;
+  --on-action: #fff;
+}
+body .app {
+  --gold: var(--action);
+  --brass: var(--sub);
+  --sage: var(--ink);
+  --shade: transparent;
+  background: var(--bg);
+  font: 550 15px/1.45 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.app *,
+.app *::before,
+.app *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+.app
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    button,
+    input,
+    select,
+    textarea,
+    aside strong,
+    .sampleTag
+  ) {
+  font-family: var(--ui) !important;
+  font-style: normal;
+  letter-spacing: normal;
+}
+body .app :is(h1, h2, h3, h4) {
+  color: var(--ink);
+  font-weight: 720 !important;
+  letter-spacing: -0.035em !important;
+  line-height: 1.18;
+}
+body .app :is(.lab, .rp, .library) h1 {
+  font-size: clamp(27px, 2.6vw, 38px) !important;
+  margin: 0;
+}
+body .app :is(.lab, .rp, .library) h2 {
+  font-size: clamp(20px, 1.65vw, 26px) !important;
+}
+body .app :is(h1, h2, h3) em {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+body
+  .app
+  :is(
+    .positionMeta,
+    .sessionCount,
+    .labNumbers b,
+    .labMoves *,
+    .moves button,
+    .evaluation,
+    .player,
+    .player b,
+    time,
+    .clock,
+    .accuracyChip,
+    .rating,
+    .stats b,
+    .notation,
+    .eval,
+    .score
+  ) {
+  font-family: var(--numbers) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+body .app .playerName {
+  font-family: var(--ui);
+}
+body .app aside {
+  background: var(--well);
+  border-right: 1px solid var(--edge);
+}
+body .app aside header strong {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  font-size: 23px;
+}
+body .app aside header strong svg,
+body .app aside header small,
+body .app aside > button:not(.gold) svg.lucide {
+  color: var(--sub) !important;
+  filter: none;
+}
+body .app aside > button:not(.gold) {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--sub);
+  background: none;
+  font-size: 15px;
+  font-weight: 630;
+}
+body .app aside > button:is(.selected, :hover):not(.gold) {
+  background: var(--raised);
+  color: var(--ink);
+  border-color: var(--edge);
+}
+body .app aside :is(.quick, .stats) {
+  background: none;
+  border-radius: 0;
+  border-top: 1px solid var(--edge);
+}
+body .app aside .stats b,
+body .app aside .stats b svg {
+  color: var(--action);
+}
+body .app aside .railGroup {
+  color: var(--sub);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+}
+body .app :is(.lab, .rp, .library, .modal, .stage, .panel) button:not(.sq) {
+  border-radius: 7px;
+  transition:
+    background-color 0.14s,
+    border-color 0.14s;
+  transform: none;
+}
+body .app button.gold:not(.sq),
+body .app aside button.importAction[title] {
+  background: var(--action) !important;
+  color: var(--on-action) !important;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-weight: 760;
+}
+body .app button.gold svg,
+body .app aside button.importAction[title] svg {
+  color: inherit !important;
+}
+body .app button.gold:enabled:hover {
+  filter: brightness(1.08);
+}
+.app :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+body .app :is(.lab, .rp, .home, .stage, .library) {
+  background: var(--bg);
+}
+body
+  .app
+  :is(
+    .puzzleFeature,
+    .focusBand,
+    .rpBox,
+    .growthPanel,
+    .scBox,
+    .studioGrid button,
+    .skillGrid button,
+    .quickSets button,
+    .emptyShelf,
+    .rpIntro,
+    .reportSteps,
+    .puzzlePrompt,
+    .modal,
+    .labSummary,
+    .summit,
+    .reportFocus
+  ) {
+  --tone: var(--sub);
+  --accent: var(--sub) !important;
+  background: var(--tile) !important;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  color: var(--ink);
+}
+body .app :is(.studioGrid, .quickSets, .skillGrid) button:enabled:hover {
+  background: var(--raised) !important;
+  border-color: var(--sub);
+}
+body
+  .app
+  :is(
+    .studioGrid,
+    .quickSets,
+    .skillGrid,
+    .focusBand,
+    .puzzleFeature,
+    .summit,
+    .reportFocus,
+    .lab
+  )
+  :is(small, p, button.quiet) {
+  color: var(--sub);
+}
+body .app :is(.studioGrid, .quickSets, .skillGrid) button svg.lucide {
+  color: var(--sub);
+  background: transparent;
+  filter: none;
+}
+body .app :is(.focusBand, .puzzleFeature, .summit) {
+  padding: 24px;
+  min-height: auto;
+}
+.app :is(.focusBand, .puzzleFeature) > div:first-child {
+  width: 100%;
+  max-width: none;
+}
+.app :is(.focusBand, .puzzleFeature) p {
+  max-width: 62ch;
+  margin: 8px 0 16px;
+}
+.app .lab small {
+  font: 700 13px var(--ui);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.app .lab .skillGrid button {
+  min-height: 120px;
+  padding: 18px;
+}
+.app .lab .skillGrid b {
+  margin-top: 10px;
+}
+.app .lab .skillGrid button svg:first-child {
+  padding: 0;
+  width: 26px;
+  height: 26px;
+}
+.app .lab .skillGrid span {
+  font-size: 13px;
+}
+.app .lab select {
+  border-radius: 7px;
+}
+.app .labNumbers span:last-child b,
+.app .sessionCount span {
+  color: var(--action);
+}
+.app .startDesk {
+  width: 100%;
+  max-width: 1120px;
+  margin: auto;
+  text-align: left;
+}
+.app .startDesk .lab {
+  padding: 0;
+}
+.app .lab.sessionRoom {
+  gap: 16px;
+  min-height: auto;
+}
+.app .lab.sessionRoom header {
+  text-align: left;
+}
+.app .sessionRoom time,
+.app .sessionCount,
+.app .positionMeta {
+  font-size: 13px;
+  color: var(--sub);
+}
+.app .sessionCount {
+  text-align: right;
+}
+.app .sessionCount b {
+  color: var(--ink);
+}
+.app .sessionCount span {
+  display: block;
+  margin-top: 4px;
+}
+.app .labProgress i {
+  height: 3px;
+}
+.app .labProgress .active {
+  background: var(--ink);
+}
+.app .labProgress .clean {
+  background: var(--action);
+}
+.app .labProgress .miss {
+  background: var(--sub);
+}
+.app .challenge {
+  gap: clamp(16px, 2vw, 32px);
+  align-items: start;
+}
+.app .challenge .board {
+  border-radius: 7px;
+}
+.app .puzzlePrompt {
+  padding: clamp(16px, 2vw, 28px);
+  min-width: 0;
+}
+.app .lab .puzzlePrompt small {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 12px;
+  margin-bottom: 22px;
+}
+.app .lab .puzzlePrompt h2 {
+  margin: 10px 0 0;
+}
+.app .lab .puzzlePrompt p {
+  font-size: 15px;
+  margin: 10px 0 16px;
+}
+.app .puzzlePrompt p:empty,
+.app .labMoves:empty {
+  display: none;
+}
+.app .puzzlePrompt > a {
+  font-size: 12px;
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+  color: var(--sub);
+}
+.app .puzzlePrompt .labMoves {
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-start;
+}
+.app .deskLinks {
+  margin-top: 20px;
+  border-block: 1px solid var(--edge);
+  padding: 8px 0;
+}
+.app .deskLinks button {
+  background: none;
+  color: var(--sub);
+  font-size: 14px;
+  padding: 12px 4px;
+  border: none;
+}
+.app .deskLinks button:hover {
+  background: var(--tile);
+  color: var(--ink);
+}
+.app .deskLinks button svg {
+  width: 17px;
+}
+.app .stage .strip button.gold {
+  background: var(--raised) !important;
+  color: var(--ink) !important;
+}
+@media (min-width: 741px) {
+  .app .lab.sessionRoom {
+    max-width: min(1160px, calc(100dvh + 350px));
+    margin-inline: auto;
+  }
+  .app .challenge {
+    grid-template-columns: minmax(0, 1.6fr) minmax(265px, 1fr);
+  }
+  .app .puzzleFeature > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 18px;
+    align-items: center;
+  }
+  .app .puzzleFeature :is(small, h2, p) {
+    grid-column: 1;
+    margin: 4px 0;
+  }
+  .app .puzzleFeature button.gold {
+    grid-area: 1/2/4/3;
+  }
+}
+@media (max-width: 740px) {
+  .app .startDesk {
+    margin: 0;
+  }
+  .app .sessionRoom time,
+  .app .sessionCount {
+    font-size: 11px;
+  }
+  .app .lab .puzzlePrompt small {
+    margin-bottom: 12px;
+    padding-bottom: 5px;
+  }
+  .app .lab.sessionRoom {
+    gap: 12px;
+  }
+  .app .puzzlePrompt > a {
+    margin-top: 14px;
+  }
+  .app .deskLinks button {
+    font-size: 13px;
+  }
+}
+body .app:not(.light) {
+  background: var(--bg);
+}
+.app .focusBand:before,
+.app .focusBand:after,
+.app .rpIntro:before,
+.app .rpIntro:after {
+  display: none;
+}
+.app .rpIntro .sampleBoard,
+.app .sampleTag {
+  transform: none;
+}
+.app .sampleTag {
+  left: 0;
+  bottom: -8%;
+  border-radius: 6px;
+}
+.app .rp.empty .reportSteps,
+.app .emptyShelf {
+  padding: clamp(16px, 2vw, 32px);
+}
+body
+  .app
+  :is(
+    .rp .reportLabel,
+    .rp .rpRow small,
+    .rp.empty .rpTop h1 em,
+    .emptyShelf small,
+    .rpIntro svg,
+    .reportSteps svg,
+    .studioGrid svg.lucide:first-child
+  ) {
+  color: var(--sub) !important;
+  background: none;
+  filter: none;
+}
+.app .stage .strip {
+  background: var(--well);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.app .plyNumber {
+  color: var(--sub);
+  font-size: 0.82em;
+}
+.app .moves button.selected .plyNumber {
+  color: inherit;
+}
+.app article {
+  background: var(--tile);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.app article nav button {
+  background: transparent;
+  color: var(--sub);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.app article nav button.selected,
+.app .strip .moves button.selected {
+  background: var(--raised);
+  color: var(--ink);
+  border-color: var(--edge);
+}
+.app article nav svg.lucide {
+  color: inherit;
+  fill: none;
+}
+.app article nav .analysisGlyph {
+  background: conic-gradient(
+    var(--ink) 25%,
+    var(--sub) 0 50%,
+    var(--ink) 0 75%,
+    var(--sub) 0
+  );
+  transform: none;
+}
+.app .panel .analysisCoach {
+  background: var(--well);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  border-radius: 8px;
+}
+.app .lab .puzzlePrompt button:not(.quiet, .gold, [aria-pressed]) {
+  background: var(--raised);
+  border: 1px solid var(--edge);
+}
+body .app :is(.coach, .courseStrip span, .growthHero) {
+  background: var(--well);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+body .app .growthHero {
+  background: var(--tile);
+}
+.app .growthHero:before,
+.app .coach:before,
+.app .coach:after,
+.app .courseStrip span:after {
+  display: none;
+}
+body .app .growthHero :is(p, small, .sessionMeta),
+.app .analysisCoach small {
+  color: var(--sub);
+}
+body .app .growthHero button:not(.gold),
+.app .coach button:not(.gold, .plain) {
+  background: var(--raised);
+  border-color: var(--edge);
+  color: var(--ink);
+  rotate: 0deg;
+}
+.app .growthHero progress {
+  background: var(--edge);
+  accent-color: var(--ink);
+}
+.app .growthHero progress::-webkit-progress-value {
+  background: var(--ink);
+}
+.app .growthHero .studyBoard .board {
+  border-radius: 5px;
+}
+body
+  .app
+  :is(
+    .lines button,
+    .panel code,
+    .lineInfo,
+    .gameInfo small:not(.lineInfo),
+    .triple.big b,
+    .player strong,
+    .player small,
+    .variation button
+  ) {
+  font-family: var(--numbers) !important;
+  font-variant-numeric: tabular-nums;
+}
+.app .panel .depth button.gold {
+  color: var(--ink) !important;
+  background: var(--raised) !important;
+}
+.app .analysisCoach header code {
+  background: var(--raised);
+  color: var(--ink);
+}
+.app .lab .labSummary {
+  padding: clamp(20px, 4vw, 52px);
+}

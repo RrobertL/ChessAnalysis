@@ -83,6 +83,7 @@ import "@fontsource-variable/nunito-sans";
 import "./style.css";
 import "./finish.css";
 import "./report.css";
+import "./workspace.css";
 import { explain } from "./tactics";
 const imageSrc = (path) => window.packed?.[path] || path;
 function download(name, content) {
@@ -203,7 +204,7 @@ const labels = [
   "Clown",
 ];
 const schemes = [
-  ["#f5edda", "#54806b"],
+  ["#dee3e9", "#697f94"],
   ["#ebeed2", "#779556"],
   ["#f5dfbc", "#b88963"],
   ["#eee", "#888"],
@@ -2310,19 +2311,39 @@ function App() {
                   opt,
                 }}
               >
-                <Welcome
-                  Board={Board}
-                  opt={opt}
-                  scoped={scoped}
-                  puzzles={() => Page("Puzzles")}
-                  lesson={() => Page("Lesson")}
-                  review={() => (end ? go(pos, "Report") : Page("ReviewStart"))}
-                  coach={() => Page("Super Coach")}
-                  report={() => {
-                    RequestReport(null);
-                    Page("Progress");
-                  }}
-                />
+                <div className="startDesk">
+                  <PuzzleLab
+                    daily
+                    home
+                    {...{ Board, opt, scoped, notify }}
+                    hub={() => Page("Puzzles")}
+                    basics={() => Page("Basics")}
+                  />
+                  <div className="deskLinks grid grid-cols-2 lg:grid-cols-4">
+                    {[
+                      [Puzzle, "Explore puzzles", () => Page("Puzzles")],
+                      [
+                        ChartColumn,
+                        "Build my report",
+                        () => {
+                          RequestReport(null);
+                          Page("Progress");
+                        },
+                      ],
+                      [
+                        ScanSearch,
+                        "Review a game",
+                        () => (end ? go(pos, "Report") : Page("ReviewStart")),
+                      ],
+                      [Crown, "Training studio", () => Page("Super Coach")],
+                    ].map(([Icon, name, action]) => (
+                      <button key={name} onClick={action}>
+                        <Icon />
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </PlayerReport>
               <Recent games={games} open={open} Page={Page} />
             </>
@@ -2425,6 +2446,11 @@ function App() {
                       className={pos === i + 1 ? "selected" : ""}
                       onClick={() => go(i + 1)}
                     >
+                      {m.color === "w" && (
+                        <span className="plyNumber">
+                          {m.before.split(" ")[5]}.
+                        </span>
+                      )}
                       {m.san}
                       <Badge n={result[i]?.grade} />
                     </button>
@@ -3083,7 +3109,7 @@ function App() {
   );
 }
 function Grid() {
-  return <span className="grid" />;
+  return <span className="analysisGlyph" />;
 }
 function Recent({ games, open, Page }) {
   const rows = recent(games).slice(0, 3);

@@ -39,6 +39,7 @@ for (const file of [
     .replace('from "./Growth.jsx"', 'from "./.Growth.mjs"')
     .replace('from "./PlayerReport.jsx"', 'from "./.PlayerReport.mjs"')
     .replace('import "./report.css";', "")
+    .replace('import "./workspace.css";', "")
     .replace('from "./supercoach.jsx"', 'from "./.supercoach.mjs"')
     .replace('from "./details"', 'from "./.details.mjs"')
     .replace('from "./art"', 'from "./.art.mjs"')
