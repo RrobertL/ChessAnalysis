@@ -274,7 +274,11 @@ export function Daily({ days }) {
           const d = new Date();
           d.setDate(today.getDate() - ((today.getDay() + 6) % 7) + i);
           return (
-            <div key={i}>
+            <div
+              key={i}
+              aria-current={day(d) === day(today) ? "date" : undefined}
+              title={day(d)}
+            >
               <span className={days.includes(day(d)) ? "lit" : ""} />
               {s}
             </div>

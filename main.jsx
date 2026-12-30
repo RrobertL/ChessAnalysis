@@ -1,3 +1,4 @@
+import { Art } from "./art";
 import { PuzzleLab } from "./PuzzleLab.jsx";
 import { Puzzle } from "lucide-react";
 import { Welcome } from "./Journey.jsx";
@@ -23,7 +24,6 @@ import {
   Flag,
   Search,
   ChevronDown,
-  Wrench,
   FileText,
   Hourglass,
   MonitorDown,
@@ -43,7 +43,6 @@ import { Chess } from "chess.js";
 import { get, set } from "idb-keyval";
 import { toPng } from "html-to-image";
 import {
-  House,
   ChartColumn,
   BookOpen,
   Settings,
@@ -64,8 +63,6 @@ import {
   ArrowRight,
   Check,
   Flame,
-  LibraryBig,
-  GraduationCap,
   ChessKnight,
   Target,
   X,
@@ -1632,6 +1629,24 @@ function App() {
       <i aria-hidden="true" />
     </button>
   );
+  const railButton = (title, action, active = false) => (
+    <button
+      title={title}
+      aria-label={title}
+      aria-current={active ? "page" : undefined}
+      className={active ? "selected" : ""}
+      onClick={() => {
+        Drawer(false);
+        action();
+      }}
+    >
+      <Art name={title} />
+      <span>{title}</span>
+      {["Tools", "Settings"].includes(title) && (
+        <ChevronRight aria-hidden="true" />
+      )}
+    </button>
+  );
   const control = (title, icon, action, active = false) => (
     <Btn
       key={title}
@@ -2130,7 +2145,7 @@ function App() {
       />
       <aside>
         <header>
-          <strong>
+          <strong title="Powered by Stockfish 19">
             <ChessKnight /> Chesslab
           </strong>
           <Btn
@@ -2142,23 +2157,16 @@ function App() {
             }}
           />
         </header>
-        {control("Home", House, () => Page("Home"), page === "Home")}
+        {railButton("Home", () => Page("Home"), page === "Home")}
         <small className="railGroup">Practice</small>
-        {control(
-          "Daily lesson",
-          GraduationCap,
-          () => Page("Lesson"),
-          page === "Lesson",
-        )}
-        {control(
+        {railButton("Daily lesson", () => Page("Lesson"), page === "Lesson")}
+        {railButton(
           "Puzzles",
-          Puzzle,
           () => Page("Puzzles"),
           ["Puzzles", "Basics"].includes(page),
         )}
-        {control(
+        {railButton(
           "Super Coach",
-          Crown,
           () => {
             Auto(false);
             T(null);
@@ -2168,33 +2176,26 @@ function App() {
           page === "Super Coach",
         )}
         <small className="railGroup">Your games</small>
-        {control(
+        {railButton(
           "Report",
-          ChartColumn,
           () => {
             RequestReport(null);
             Page("Progress");
           },
           page === "Progress",
         )}
-        {control(
-          "Game library",
-          LibraryBig,
-          () => Page("Games"),
-          page === "Games",
-        )}
+        {railButton("Game library", () => Page("Games"), page === "Games")}
 
-        {control(
+        {railButton(
           "Game review",
-          ScanSearch,
           () => (end ? go(pos, "Report") : Page("ReviewStart")),
           review || page === "ReviewStart",
         )}
 
         <div className="spacer" />
-        {control("Tools", Wrench, () => M("Tools"))}
-        {control("Settings", Settings, () => M("Settings"))}
-        <footer className="quick">
+        {railButton("Tools", () => M("Tools"))}
+        {railButton("Settings", () => M("Settings"))}
+        <footer className="quick" aria-label="Sound, downloads and appearance">
           <Btn
             title={opt.sound ? "Mute piece sounds" : "Unmute piece sounds"}
             icon={opt.sound ? Volume2 : VolumeX}
@@ -2207,6 +2208,11 @@ function App() {
               onClick={() => download("Chesslab.html")}
             />
           )}
+          <Btn
+            icon={opt.light ? Moon : Sun}
+            title="Switch theme"
+            onClick={() => M("Theme")}
+          />
         </footer>
         <Daily days={days} />
         {accountsEnabled && account && !window.packed ? (
@@ -2228,14 +2234,6 @@ function App() {
             <span>Import games</span>
           </button>
         )}
-        <header>
-          <small>●　Stockfish 19</small>
-          <Btn
-            icon={opt.light ? Moon : Sun}
-            title="Switch theme"
-            onClick={() => M("Theme")}
-          />
-        </header>
       </aside>
       {page === "Progress" || page === "Super Coach" ? (
         <PlayerReport

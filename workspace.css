@@ -20,15 +20,8 @@
   src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2")
     format("woff2");
 }
-@font-face {
-  font-family: "Instrument Serif";
-  font-weight: 400;
-  font-display: swap;
-  src: url("@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2")
-    format("woff2");
-}
 :root {
-  --display: "Instrument Serif", Georgia, serif;
+  --display: var(--ui);
   --ui: "Geist", system-ui, sans-serif;
   --numbers:
     "Geist Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono",
@@ -36,26 +29,32 @@
 }
 body .app:not(.light) {
   color-scheme: dark;
-  --bg: #080809;
-  --well: #0c0c0e;
-  --tile: #101012;
-  --raised: #1b1b1e;
-  --edge: #2a2b2e;
-  --ink: #f1f1f2;
-  --sub: #a6a6ad;
-  --action: #baa7ff;
+  --bg: #181818;
+  --well: #131313;
+  --tile: #242424;
+  --raised: #303030;
+  --edge: #343434;
+  --ink: #fafafa;
+  --sub: #b2b2b2;
+  --action: #ffc127;
   --on-action: #111115;
 }
 body .app.light {
   --raised: #e8eaf0;
-  --action: #6046ad;
+  --action: #875500;
   --on-action: #fff;
+  --key-shadow: #c4c0b8;
+  --active-face: #fffaf0;
+  --key-border: #ddd9d0;
 }
 body .app {
   --gold: var(--action);
   --brass: var(--sub);
   --sage: var(--ink);
-  --shade: transparent;
+  --key-shadow: #090909;
+  --active-face: #131313;
+  --key-border: #343434;
+  --rim: #f99e08;
   background: var(--bg);
   font: 415 15px/1.45 var(--ui);
   font-variant-numeric: tabular-nums;
@@ -63,7 +62,7 @@ body .app {
 .app *,
 .app *::before,
 .app *::after {
-  box-shadow: none !important;
+  box-shadow: none;
   text-shadow: none !important;
 }
 .app
@@ -90,7 +89,7 @@ body .app :is(h1, h2, h3, h4) {
   line-height: 1.18;
 }
 body .app :is(.lab, .rp, .library) h1 {
-  font: 400 clamp(40px, 4vw, 58px)/1.04 var(--display) !important;
+  font: 620 clamp(30px, 2.8vw, 42px)/1.15 var(--display) !important;
   letter-spacing: -0.028em !important;
   margin: 0;
 }
@@ -130,7 +129,7 @@ body .app .playerName {
   font-family: var(--ui);
 }
 body .app aside {
-  background: var(--well);
+  background: var(--bg);
   border-right: 1px solid var(--edge);
 }
 body .app aside header strong {
@@ -678,7 +677,7 @@ body .app aside .railGroup {
   letter-spacing: 0.12em;
 }
 body .app aside header:first-child strong {
-  font: 400 31px/1 var(--display) !important;
+  font: 680 24px/1 var(--display) !important;
   letter-spacing: -0.02em;
 }
 body .app aside > button:not(.gold) {
@@ -721,7 +720,7 @@ body .app .lab .quickSets button {
 }
 body .app .studio .focusBand h2,
 body .app .lab .puzzleFeature h2 {
-  font: 400 clamp(32px, 3vw, 44px)/1.1 var(--display) !important;
+  font: 600 clamp(24px, 2.1vw, 32px)/1.18 var(--display) !important;
   letter-spacing: -0.02em !important;
 }
 .app .lab .puzzleFeature p,
@@ -768,7 +767,7 @@ body .app .studio .focusBand {
     margin-top: 22px;
   }
   body .app .lab.sessionRoom h1 {
-    font-size: 36px !important;
+    font-size: 29px !important;
   }
   .app .sessionRoom time,
   .app .lab .sessionCount {
@@ -793,7 +792,7 @@ body .app .studio .focusBand {
   }
 }
 .app:has(.home) .menu:after {
-  font: 400 25px/1 var(--display);
+  font: 660 21px/1 var(--display);
   letter-spacing: -0.02em;
 }
 body .app .lab header > div > small,
@@ -813,5 +812,396 @@ body .app .studio .rpRow button,
   }
   .app .lab .quickSets span {
     font-size: 15px;
+  }
+}
+
+/* Raised controls share one press distance. Leave board squares and notation alone. */
+body .app aside {
+  --key-depth: 5px;
+  gap: 12px;
+  padding-inline: 11px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+body .app aside > button[title]:not(.gold),
+body
+  .app
+  :is(.deskLinks, .sources, .rpSwitch, .weekActions)
+  > button:not(.gold),
+body .app .lab .puzzlePrompt > button:not(.gold),
+body .app .studio > .rpRow button,
+body .app .lab .quiet:not(.pinPuzzle),
+body .app button.menu {
+  --key-depth: 5px;
+  --bottom: var(--key-shadow);
+  --face: var(--tile);
+  --line: var(--key-border);
+  background: var(--face);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: 0 var(--key-depth) 0 var(--bottom) !important;
+  font-weight: 540;
+  font-size: 16px;
+  min-height: 48px;
+  padding: 10px 17px;
+  gap: 12px;
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.12s ease-out,
+    filter 0.15s;
+}
+body .app aside > button[title]:not(.gold) {
+  padding-inline: 14px;
+  flex: none;
+  min-height: clamp(49px, 5.85vh, 60px);
+  font-size: clamp(16px, 1.22vw, 19px);
+  gap: 14px;
+}
+body .app aside > button[aria-current].selected:not(.gold) {
+  --face: var(--active-face);
+  --line: #ffbe15;
+  --bottom: var(--rim);
+  box-shadow:
+    0 5px var(--bottom),
+    inset 0 4px 8px #0002 !important;
+}
+body .app aside > button[title]:not(.gold) svg.art {
+  display: block;
+  flex: none;
+  width: 31px;
+  height: 31px;
+  filter: drop-shadow(0 2px 1px #0003);
+}
+body .app aside > button[title] > svg.lucide-chevron-right {
+  margin-left: auto;
+  width: 19px;
+  height: 19px;
+  stroke-width: 4;
+  opacity: 0.7;
+}
+body .app aside .railGroup {
+  margin: 5px 3px 0;
+  border-top: 1px solid var(--edge);
+  padding: 9px 6px 0;
+  font-size: 11px;
+  line-height: 1;
+}
+body .app aside :is(.railGroup, header, .quick, .stats) {
+  flex-shrink: 0;
+}
+body .app aside .stats > div {
+  gap: 4px;
+  margin-top: 6px;
+}
+body .app aside .stats > div > div {
+  flex: 1;
+  background: var(--tile);
+  border: 1px solid var(--key-border);
+  border-radius: 6px;
+  box-shadow: 0 3px var(--key-shadow);
+  padding: 5px 0;
+  font: 600 11px var(--numbers);
+}
+body .app aside .stats > div > div[aria-current] {
+  background: var(--active-face);
+  border-color: #ffbf1e;
+  box-shadow: 0 3px var(--rim);
+  color: var(--ink);
+}
+body .app aside .stats span {
+  margin: 0;
+  order: 1;
+}
+body .app .deskLinks {
+  gap: 12px;
+  padding: 16px 0 20px;
+}
+body .app .deskLinks > button:not(.gold) {
+  padding: 10px 6px;
+  font-size: 15px;
+  gap: 8px;
+}
+body .app .deskLinks svg {
+  width: 21px;
+  height: 21px;
+}
+body .app .lab .puzzlePrompt > button:not(.gold) {
+  margin: 6px 8px 7px 0;
+}
+body .app .lab .puzzlePrompt .pinPuzzle {
+  min-height: 42px;
+  min-width: 42px;
+}
+body .app .lab .puzzlePrompt .pinPuzzle svg {
+  width: 22px;
+  height: 22px;
+}
+body .app .lab .puzzlePrompt > button:not(.quiet, .gold),
+body
+  .app
+  :is(.lab, .rp, .library, .modal, .growth, .panel, .courseStrip)
+  button.gold:not(.sq),
+body .app aside button.importAction[title]:not(.gold) {
+  --bottom: #865709;
+  --key-depth: 5px;
+  background: #fcc126 !important;
+  color: #1c1507 !important;
+  border: 1px solid #ffcc45;
+  border-radius: 13px;
+  box-shadow: 0 var(--key-depth) var(--bottom) !important;
+  font-size: 16px;
+  font-weight: 650;
+  min-height: 49px;
+  padding: 12px 20px;
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.12s ease-out,
+    filter 0.15s;
+}
+body .app .panel button.gold:not(.sq),
+body .app .modal button.gold:not(.sq) {
+  min-height: 42px;
+  font-size: 14px;
+  padding: 8px 12px;
+  --key-depth: 3px;
+}
+body .app .panel .depth button.gold {
+  min-height: 34px;
+  padding: 4px;
+}
+body .app .lab .puzzlePrompt > button:not(.gold) {
+  padding-inline: 14px;
+}
+body .app .lab :is(.quickSets, .skillGrid) button,
+body .app .studioGrid button {
+  --bottom: var(--key-shadow);
+  --key-depth: 5px;
+  box-shadow: 0 5px var(--bottom) !important;
+  border: 1px solid var(--key-border);
+}
+body .app .lab .skillGrid {
+  row-gap: 18px;
+}
+body .app .lab .skillGrid button svg:first-child {
+  color: var(--action);
+  width: 32px;
+  height: 32px;
+}
+body .app .lab .sessionRoom header {
+  gap: 6px;
+}
+body .app button.menu {
+  padding: 8px;
+  min-height: 42px;
+}
+body .app .menu svg {
+  width: 24px;
+  height: 24px;
+}
+body .app .sessionRoom .labProgress i {
+  height: 5px;
+}
+body .app .sessionRoom .labProgress .clean {
+  background: #20bd88;
+}
+body .app .sessionRoom .labProgress .miss {
+  background: #eb7373;
+}
+body .app .rp .rpTabs button.selected {
+  border: 1px solid var(--rim);
+  background: var(--active-face);
+  color: var(--ink);
+  box-shadow: 0 4px var(--rim) !important;
+}
+@media (hover: hover) {
+  body
+    .app
+    :is(
+      aside > button,
+      .deskLinks button,
+      .lab button:not(.pinPuzzle),
+      button.gold,
+      .studioGrid button,
+      .sources button
+    ):enabled:hover {
+    filter: brightness(1.12);
+  }
+}
+body
+  .app.app
+  :is(
+    aside > button[title],
+    .deskLinks button,
+    .lab .puzzlePrompt > button,
+    .lab .quiet:not(.pinPuzzle),
+    .skillGrid button,
+    .quickSets button,
+    .studioGrid button,
+    .sources button,
+    .rpSwitch button,
+    .weekActions button,
+    .studio > .rpRow button,
+    button.gold
+  ):enabled:active {
+  transform: translateY(3px) !important;
+  box-shadow: 0 1px var(--bottom, var(--key-shadow)) !important;
+}
+@media (min-width: 1181px) {
+  body .app.compact aside > button[title]:not(.gold) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  body .app.compact aside > button[title] .lucide-chevron-right {
+    display: none;
+  }
+}
+@media (min-width: 891px) and (max-width: 1180px) {
+  body .app:not(.compact) aside > button[title]:not(.gold) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  body .app:not(.compact) aside > button[title] .lucide-chevron-right {
+    display: none;
+  }
+}
+@media (max-height: 850px) {
+  body .app aside {
+    gap: 10px;
+  }
+  body .app aside > button[title]:not(.gold) {
+    min-height: 46px;
+    padding-block: 7px;
+  }
+  body .app aside .railGroup {
+    padding-top: 5px;
+  }
+}
+@media (max-width: 890px) {
+  body .app.drawer aside {
+    width: min(280px, 86vw);
+    padding-inline: 14px;
+  }
+  body .app.drawer aside > button[title]:not(.gold) {
+    min-height: 51px;
+  }
+  body .app .deskLinks > button:not(.gold) {
+    font-size: 14px;
+    gap: 5px;
+  }
+  body .app .studio > .rpRow button {
+    font-size: 14px;
+    padding: 8px 11px;
+  }
+  body .app .sessionRoom h1 {
+    overflow-wrap: anywhere;
+  }
+  body .app .lab .puzzlePrompt > button:not(.gold) {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .app.app button:enabled:active {
+    transform: none !important;
+  }
+}
+
+body .app aside {
+  padding-block: 10px 16px;
+}
+body .app aside > header:first-child {
+  margin: 0;
+  padding: 6px 2px 10px 5px;
+}
+body .app aside .quick {
+  gap: 4px;
+  padding: 4px 0 0;
+}
+body .app aside .quick button {
+  min-width: 0;
+  min-height: 38px;
+  padding: 5px;
+}
+body .app aside .stats {
+  padding: 4px 6px 6px;
+  gap: 0;
+}
+body .app aside .stats header {
+  padding: 0;
+}
+body .app aside > button.importAction[title]:not(.gold) {
+  justify-content: center;
+  padding-inline: 6px;
+  gap: 8px;
+}
+body .app aside > button.importAction[title]:not(.gold) svg.lucide {
+  color: #241b07 !important;
+}
+@media (max-height: 935px) {
+  body .app aside .railGroup {
+    display: none !important;
+  }
+  body .app aside {
+    gap: 9px;
+  }
+  body .app aside > button[title]:not(.gold) {
+    padding-block: 7px;
+  }
+}
+@media (min-width: 891px) and (max-width: 1180px) {
+  body .app.compact aside .quick {
+    flex-direction: row;
+  }
+  body .app.compact aside > button[title]:not(.gold) {
+    padding-inline: 8px;
+    gap: 8px;
+    font-size: 15px;
+  }
+  body .app.compact aside header:first-child strong {
+    font-size: 20px !important;
+  }
+  body .app.compact aside > button[title] svg.art {
+    width: 27px;
+    height: 27px;
+  }
+}
+@media (max-width: 890px) {
+  body .app.drawer aside .quick {
+    flex-direction: row;
+  }
+}
+@media (max-width: 1180px) and (min-width: 891px), (max-height: 820px) {
+  body .app aside .quick button {
+    height: 34px;
+    min-height: 34px;
+  }
+  body .app aside .quick {
+    gap: 2px;
+  }
+}
+@media (max-height: 760px) {
+  body .app aside .stats > div {
+    display: none;
+  }
+  body .app aside .spacer {
+    display: none;
+  }
+}
+@media (min-width: 741px) and (max-width: 1070px) {
+  body .app .lab .puzzlePrompt > button:not(.gold) {
+    font-size: 14px;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+}
+@media (min-width: 891px) {
+  .app .library.home:has(.startDesk) {
+    margin-block: clamp(20px, 4vh, 52px);
+  }
+  .app .startDesk {
+    max-width: clamp(740px, calc(150dvh - 330px), 1100px);
+  }
+  .app .sessionRoom .challenge .board {
+    max-width: max(420px, calc(100dvh - 185px));
   }
 }

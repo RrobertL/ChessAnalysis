@@ -38,6 +38,47 @@ export function Art({ name }) {
         </>
       );
       break;
+    case "Super Coach":
+      shape = (
+        <>
+          <path d="M3 8l7 7 6-11 6 11 7-7-3 16H6Z" fill={f("gold")} />
+          {rect(5, 25, 22, 4, "gold")}
+          {[3, 16, 29].map((x) => (
+            <circle
+              key={x}
+              cx={x}
+              cy={x === 16 ? 4 : 8}
+              r="2.5"
+              fill={f("gold")}
+            />
+          ))}
+          <path d="M16 15l3 4-3 3-3-3Z" fill={f("red")} />
+        </>
+      );
+      break;
+    case "Puzzles":
+      shape = (
+        <path
+          d="M5 8h7a4.5 4.5 0 1 1 8 0h6v8a4.5 4.5 0 1 0 0 8v5H4V9Z"
+          fill={f("gold")}
+        />
+      );
+      break;
+    case "Game library":
+      shape = (
+        <>
+          {rect(2, 5, 8, 24, "blue")}
+          {rect(11, 3, 8, 26, "teal")}
+          <g transform="rotate(-11 25 18)">
+            {rect(21, 7, 8, 22, "red")}
+            {rect(21, 11, 8, 2, "tile")}
+          </g>
+          {rect(2, 10, 8, 2, "tile")}
+          {rect(11, 8, 8, 2, "tile")}
+        </>
+      );
+      break;
+    case "Daily lesson":
     case "Train":
       shape = (
         <>
@@ -59,6 +100,7 @@ export function Art({ name }) {
         </>
       );
       break;
+    case "Game review":
     case "Game Review":
       shape = (
         <>
