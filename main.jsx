@@ -1,5 +1,5 @@
-import { Art } from "./art";
-import { PuzzleLab } from "./PuzzleLab.jsx";
+import { House, GraduationCap, LibraryBig, Wrench } from "lucide-react";
+import { PuzzleLab, TrainingHome } from "./PuzzleLab.jsx";
 import { Puzzle } from "lucide-react";
 import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
@@ -1076,8 +1076,7 @@ function App() {
     analysis = page === "Analysis",
     review = ["Report", "Analysis", "Insights"].includes(page),
     done = data.length === fen.length;
-  effect(() => {
-    if (!review) return;
+  function markTrainingDay() {
     let today = new Date().toDateString();
     if (!days.includes(today)) {
       let values = [...days, today];
@@ -1086,6 +1085,9 @@ function App() {
         localStorage[scoped("tempoDays")] = JSON.stringify(values);
       } catch {}
     }
+  }
+  effect(() => {
+    if (review) markTrainingDay();
   }, [review]);
   effect(() => {
     if (
@@ -1629,24 +1631,34 @@ function App() {
       <i aria-hidden="true" />
     </button>
   );
-  const railButton = (title, action, active = false) => (
-    <button
-      title={title}
-      aria-label={title}
-      aria-current={active ? "page" : undefined}
-      className={active ? "selected" : ""}
-      onClick={() => {
-        Drawer(false);
-        action();
-      }}
-    >
-      <Art name={title} />
-      <span>{title}</span>
-      {["Tools", "Settings"].includes(title) && (
-        <ChevronRight aria-hidden="true" />
-      )}
-    </button>
-  );
+  const railButton = (title, action, active = false) => {
+    const Icon = {
+      Home: House,
+      "Daily lesson": GraduationCap,
+      Puzzles: Puzzle,
+      "Super Coach": Crown,
+      Report: ChartColumn,
+      "Game library": LibraryBig,
+      "Game review": ScanSearch,
+      Tools: Wrench,
+      Settings,
+    }[title];
+    return (
+      <button
+        title={title}
+        aria-label={title === "Home" ? "Today" : title}
+        aria-current={active ? "page" : undefined}
+        className={active ? "selected" : ""}
+        onClick={() => {
+          Drawer(false);
+          action();
+        }}
+      >
+        <Icon aria-hidden="true" />
+        <span>{title === "Home" ? "Today" : title}</span>
+      </button>
+    );
+  };
   const control = (title, icon, action, active = false) => (
     <Btn
       key={title}
@@ -2186,11 +2198,12 @@ function App() {
         )}
         {railButton("Game library", () => Page("Games"), page === "Games")}
 
-        {railButton(
-          "Game review",
-          () => (end ? go(pos, "Report") : Page("ReviewStart")),
-          review || page === "ReviewStart",
-        )}
+        {(end > 0 || review || page === "ReviewStart") &&
+          railButton(
+            "Game review",
+            () => (end ? go(pos, "Report") : Page("ReviewStart")),
+            review || page === "ReviewStart",
+          )}
 
         <div className="spacer" />
         {railButton("Tools", () => M("Tools"))}
@@ -2237,6 +2250,7 @@ function App() {
       </aside>
       {page === "Progress" || page === "Super Coach" ? (
         <PlayerReport
+          markTrainingDay={markTrainingDay}
           key={page}
           studio={page === "Super Coach"}
           puzzles={() => Page("Puzzles")}
@@ -2265,7 +2279,8 @@ function App() {
           key={page}
           {...{ Board, opt, scoped, notify }}
           daily={page === "Lesson"}
-          hub={() => Page("Puzzles")}
+          markTrainingDay={markTrainingDay}
+          home={() => Page("Home")}
           basics={() => Page("Basics")}
         />
       ) : page === "Basics" ? (
@@ -2288,6 +2303,7 @@ function App() {
                 </p>
               )}
               <PlayerReport
+                markTrainingDay={markTrainingDay}
                 dashboard
                 showReport={() => {
                   RequestReport(null);
@@ -2308,39 +2324,16 @@ function App() {
                   opt,
                 }}
               >
-                <div className="startDesk">
-                  <PuzzleLab
-                    daily
-                    home
-                    {...{ Board, opt, scoped, notify }}
-                    hub={() => Page("Puzzles")}
-                    basics={() => Page("Basics")}
-                  />
-                  <div className="deskLinks grid grid-cols-2 lg:grid-cols-4">
-                    {[
-                      [Puzzle, "Explore puzzles", () => Page("Puzzles")],
-                      [
-                        ChartColumn,
-                        "Build my report",
-                        () => {
-                          RequestReport(null);
-                          Page("Progress");
-                        },
-                      ],
-                      [
-                        ScanSearch,
-                        "Review a game",
-                        () => (end ? go(pos, "Report") : Page("ReviewStart")),
-                      ],
-                      [Crown, "Training studio", () => Page("Super Coach")],
-                    ].map(([Icon, name, action]) => (
-                      <button key={name} onClick={action}>
-                        <Icon />
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <TrainingHome
+                  scoped={scoped}
+                  games={games}
+                  page={Page}
+                  review={() => (end ? go(pos, "Report") : Page("ReviewStart"))}
+                  report={() => {
+                    RequestReport(null);
+                    Page("Progress");
+                  }}
+                />
               </PlayerReport>
               <Recent games={games} open={open} Page={Page} />
             </>

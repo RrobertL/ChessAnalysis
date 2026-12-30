@@ -27,7 +27,7 @@ import {
   themes,
   grade,
   newRun,
-  todayTopic,
+  dailyFocus,
 } from "./puzzles.js";
 
 const icons = [
@@ -52,7 +52,7 @@ export function PuzzleLab({
   scoped,
   daily,
   home,
-  hub,
+  markTrainingDay,
   basics,
   notify,
 }) {
@@ -90,17 +90,17 @@ export function PuzzleLab({
   useEffect(fetchPool, []);
   useEffect(() => {
     if (pool && session === "daily" && book.daily?.date !== date)
-      start("daily", todayTopic(date));
+      start("daily", dailyFocus(book, date).group);
   }, [pool, session, date]);
   const back = () => {
-    if (daily) hub();
+    if (daily) home();
     else run(null);
     window.scrollTo(0, 0);
   };
-  const Room = home ? "section" : "main";
+
   if (!pool || (session === "daily" && book.daily?.date !== date))
     return (
-      <Room className="lab">
+      <main className="lab">
         {error ? (
           <h1>Couldn’t load puzzles</h1>
         ) : (
@@ -114,7 +114,7 @@ export function PuzzleLab({
           </div>
         )}
         {error && <button onClick={fetchPool}>Retry</button>}
-      </Room>
+      </main>
     );
   const r = book[session];
   if (r) {
@@ -123,26 +123,17 @@ export function PuzzleLab({
     const update = (patch) => save({ ...book, [session]: { ...r, ...patch } });
     const solved = r.results.length > r.index;
     const finish = (ok) => {
+      markTrainingDay();
       const next = grade(book, current, ok);
       save({ ...next, [session]: { ...r, results: [...r.results, ok] } });
     };
     return (
-      <Room className={home ? "lab sessionRoom" : "lab sessionRoom lessonRoom"}>
+      <main className="lab sessionRoom lessonRoom">
         <header>
           <div>
-            {home ? (
-              <time dateTime={date}>
-                {new Date(date + "T12:00").toLocaleDateString("en", {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </time>
-            ) : (
-              <button className="quiet" onClick={back}>
-                <ChevronLeft /> Puzzles
-              </button>
-            )}
+            <button className="quiet" onClick={back}>
+              <ChevronLeft /> {daily ? "Today" : "Puzzles"}
+            </button>
             <h1>{r.type === "daily" ? "Daily lesson" : title(r)}</h1>
           </div>
           <div className="sessionCount">
@@ -177,6 +168,7 @@ export function PuzzleLab({
           <Challenge
             key={current.id}
             ordinal={r.index + 1}
+            focusReason={r.type === "daily" && r.index === 0 ? r.reason : null}
             {...{ Board, opt, current, finish, solved }}
             pinned={book.saved.includes(current.id)}
             pin={() =>
@@ -211,7 +203,15 @@ export function PuzzleLab({
                   clean +
                   " saved for practice. Solve them without hints to clear them."}
             </p>
-            <button className="gold" onClick={() => start("mix")}>
+            {daily && (
+              <button className="gold" onClick={home}>
+                Back to today <ArrowRight />
+              </button>
+            )}
+            <button
+              className={daily ? "quiet" : "gold"}
+              onClick={() => start("mix")}
+            >
               Five fresh puzzles <ArrowRight />
             </button>
             {book.missed.length > 0 && (
@@ -221,7 +221,7 @@ export function PuzzleLab({
             )}
           </section>
         )}
-      </Room>
+      </main>
     );
   }
   const active =
@@ -276,11 +276,11 @@ export function PuzzleLab({
         </div>
       </section>
       <div className="quickSets">
-        <button onClick={() => start("daily", todayTopic(date))}>
+        <button onClick={() => start("daily", dailyFocus(book, date).group)}>
           <Target />
           <span>
             <small>Daily lesson · {dailyDone}/5</small>
-            {themes[todayTopic(date)][0]}
+            {themes[dailyFocus(book, date).group][0]}
           </span>
           <ArrowUpRight />
         </button>
@@ -365,6 +365,7 @@ function Challenge({
   opt,
   current: p,
   ordinal,
+  focusReason,
   finish,
   solved,
   helped,
@@ -403,6 +404,7 @@ function Challenge({
         lastMove.to +
         ".");
   const tip = themes[p.group][1];
+  const coaching = !solved && !busy && target ? cue(target) : "";
   const Piece = icons[p.group];
   async function play(u) {
     if (busy || solved) return;
@@ -476,9 +478,12 @@ function Challenge({
           {solved
             ? comment || "Starting position. Select a move to review the line."
             : teach
-              ? tip
+              ? step && coaching
+                ? coaching
+                : tip
               : "Find the best continuation. Play through your opponent’s replies."}
         </p>
+        {focusReason && !solved && <p className="focusReason">{focusReason}</p>}
         <div className="labMoves">
           {solved && (
             <button
@@ -534,9 +539,9 @@ function Challenge({
                   "Look at " +
                     target.from +
                     ". " +
-                    (teach
-                      ? "Consider every legal move from that square."
-                      : tip),
+                    (step && teach
+                      ? "Compare its legal destinations."
+                      : coaching || tip),
                 );
               }}
             >
@@ -551,6 +556,141 @@ function Challenge({
         >
           Lichess · {p.id} <ArrowUpRight />
         </a>
+      </div>
+    </div>
+  );
+}
+
+// Only describe properties of a legal move in this exact position.
+function cue(move) {
+  const before = new Chess(move.before);
+  if (before.inCheck())
+    return "You’re in check. Compare king moves, captures and blocks before choosing.";
+  if (move.promotion)
+    return "Look at promotion squares. Which new piece keeps the initiative?";
+  const after = new Chess(move.after);
+  if (after.isCheckmate())
+    return "Find a check that covers every escape. Can they take the checking piece or block the line?";
+  if (after.inCheck()) {
+    const count = after.moves().length;
+    return count === 1
+      ? "Find a check that leaves just one legal reply."
+      : "Look for a check. Calculate all " +
+          count +
+          " replies to the strongest one.";
+  }
+  if (move.captured)
+    return "Compare captures. Which exchanges leave you ahead after their best reply?";
+  return "Look for a quiet move. Check what your piece will attack or defend from its new square.";
+}
+
+export function TrainingHome({ scoped, games, page, report, review }) {
+  const [date, tick] = useState(dayKey);
+  useEffect(() => {
+    const t = setInterval(() => tick(dayKey()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  const book = readBook(scoped("puzzleBook1"));
+  const { group, reason } = dailyFocus(book, date);
+  const [topic, tip] = themes[group];
+  const run = book.daily?.date === date ? book.daily : null;
+  const count = run?.results.length || 0,
+    total = run?.ids.length || 5;
+  const complete = count === total;
+  const practice = book.practice;
+  const resume = practice && practice.index < practice.ids.length;
+  const practiceText = resume
+    ? title(practice) +
+      " · " +
+      practice.results.length +
+      " of " +
+      practice.ids.length +
+      " solved"
+    : book.missed.length
+      ? book.missed.length + " to revisit in Mistake review"
+      : "Six skills, mixed sets and saved positions";
+  const block = (heading, items) => (
+    <section>
+      <h2>{heading}</h2>
+      {items.map(([name, detail, onClick]) => (
+        <button key={name} onClick={onClick}>
+          <span>
+            <strong>{name}</strong>
+            <span>{detail}</span>
+          </span>
+          <ArrowUpRight aria-hidden="true" />
+        </button>
+      ))}
+    </section>
+  );
+  return (
+    <div className="todayDesk">
+      <section className="todayLead">
+        <div>
+          <time dateTime={date}>
+            {new Date(date + "T12:00").toLocaleDateString("en", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}
+          </time>
+          <h1>{complete ? "Lesson complete" : "Today’s training"}</h1>
+          <div className="dailyTopic">
+            Daily lesson　/　{topic}　·　{count} of {total}
+          </div>
+          <p>
+            {complete
+              ? run.results.filter(Boolean).length +
+                " of " +
+                total +
+                " solved on your first try. " +
+                (book.missed.length
+                  ? "Revisit missed lines in Puzzles."
+                  : "Try a mixed set to test a different skill.")
+              : reason || tip}
+          </p>
+          <button className="gold" onClick={() => page("Lesson")}>
+            {complete
+              ? run.index === total
+                ? "Review results"
+                : "Finish lesson"
+              : run
+                ? "Continue lesson"
+                : "Start daily lesson"}{" "}
+            <ArrowRight />
+          </button>
+        </div>
+        <img
+          src={window.packed?.["/orbit.webp"] || "/orbit.webp"}
+          alt=""
+          width="620"
+          height="600"
+          fetchPriority="high"
+        />
+      </section>
+      <div className="todayPaths">
+        {block("Practice", [
+          ["Explore puzzles", practiceText, () => page("Puzzles")],
+          [
+            "Training studio",
+            "Super Coach, Woodpecker and sparring",
+            () => page("Super Coach"),
+          ],
+        ])}
+        {block("Your games", [
+          [
+            "Review a game",
+            games.length
+              ? games.length + " in your library"
+              : "Import from Chess.com, Lichess or PGN",
+            games.length ? () => page("Games") : review,
+          ],
+          [
+            "Build my report",
+            "Turn recent mistakes into a personal plan",
+            report,
+          ],
+        ])}
       </div>
     </div>
   );

@@ -8,7 +8,9 @@ let css = text(asset(".css")).replace(
   /url\(["']?\/(assets\/[^)"']+\.woff2)["']?\)/g,
   (_, p) => "url(data:font/woff2;base64," + encoded(p) + ")",
 );
-const files = {};
+const files = {
+  "/orbit.webp": "data:image/webp;base64," + encoded("orbit.webp"),
+};
 for (const folder of [
   "tempo",
   "walnut",
@@ -26,7 +28,13 @@ for (const folder of [
     let p = folder + "/" + image;
     files["/" + p] = "data:image/svg+xml;base64," + encoded(p);
   }
-for (const p of ["font-licenses.txt","puzzles.json","openings.tsv", "credits.txt", "Copying.txt"])
+for (const p of [
+  "font-licenses.txt",
+  "puzzles.json",
+  "openings.tsv",
+  "credits.txt",
+  "Copying.txt",
+])
   files["/" + p] = text(p);
 const engine = "stockfish-19-lite-single";
 let bootstrap =

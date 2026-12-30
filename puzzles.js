@@ -121,6 +121,11 @@ export function grade(book, p, clean) {
   };
 }
 export function newRun(pool, book, type, group, date) {
+  const focus = type === "daily" ? dailyFocus(book, date) : null;
+  if (focus) {
+    if (book.daily?.date === date) return book;
+    group = focus.group;
+  }
   const batch =
     type === "retry" || type === "saved"
       ? (type === "retry"
@@ -135,6 +140,7 @@ export function newRun(pool, book, type, group, date) {
     type,
     group,
     date,
+    reason: focus?.reason,
     ids: batch.map((p) => p.id),
     index: 0,
     results: [],
@@ -142,6 +148,38 @@ export function newRun(pool, book, type, group, date) {
   };
   return {
     ...reserve(book, batch),
+    previousTopic: focus ? book.daily?.group : book.previousTopic,
     [type === "daily" ? "daily" : "practice"]: run,
   };
+}
+
+// Alternate discovery days with targeted practice. Never schedule the last
+// two topics again immediately, even when one is consistently difficult.
+export function dailyFocus(book, date) {
+  if (book.daily?.date === date)
+    return { group: book.daily.group, reason: book.daily.reason };
+  const recent = [book.daily?.group, book.previousTopic];
+  const order = themes
+    .map((_, i) => (todayTopic(date) + i) % themes.length)
+    .filter((i) => !recent.includes(i));
+  if (dayNumber(date) % 2 === 0) {
+    const weak = order
+      .map((group) => {
+        const [clean, n] = book.stats[group] || [0, 0];
+        return { group, clean, n, loss: (n - clean) / (n + 3) };
+      })
+      .filter((x) => x.n >= 5 && x.loss >= 0.2)
+      .sort((a, b) => b.loss - a.loss)[0];
+    if (weak)
+      return {
+        group: weak.group,
+        reason:
+          "You solved " +
+          weak.clean +
+          " of " +
+          weak.n +
+          " on your first try in this skill. Try five fresh positions.",
+      };
+  }
+  return { group: order[0] };
 }

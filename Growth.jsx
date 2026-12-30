@@ -428,8 +428,9 @@ export function Growth(props) {
       ? (task && task !== tasks[0] ? lessons[focus] : props.lesson)[0]
       : "Read today’s lesson";
   const [lesson, read] = useState(false);
+  const unread = !done.includes("lesson");
   const primary = () => {
-    if (t) return start(due, focus);
+    if (t && !unread) return start(due, focus);
     if (complete) return go(3);
     read(true);
     requestAnimationFrame(() =>
@@ -494,11 +495,13 @@ export function Growth(props) {
               <progress max={total} value={completed} />
               <div className="weekActions">
                 <button className="gold" onClick={primary}>
-                  {t
-                    ? "Practice now"
-                    : complete
-                      ? "Review roadmap"
-                      : "Open lesson"}
+                  {unread
+                    ? "Read lesson"
+                    : t
+                      ? "Practice now"
+                      : complete
+                        ? "Review roadmap"
+                        : "Open lesson"}
                   <ArrowRight />
                 </button>
                 <button onClick={showCoach}>All exercises</button>
@@ -521,11 +524,25 @@ export function Growth(props) {
               <Flag className="finishFlag" />
             )}
           </div>
-          {lesson && !complete && (
+          {lesson && unread && (
             <section className="growthPanel homeLesson">
               <h2>{props.lesson[0]}</h2>
               <p>{props.lesson[1]}</p>
-              <button onClick={() => props.mark()}>Mark lesson read</button>
+              <button
+                className="gold"
+                onClick={() => {
+                  props.mark();
+                  read(false);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Mark lesson read
+              </button>
+              {t && (
+                <button onClick={() => start(due, focus)}>
+                  Skip to practice
+                </button>
+              )}
             </section>
           )}
           <GameTrend full={full} open={props.open} />
@@ -562,15 +579,15 @@ export function Growth(props) {
           </button>
         </>
       )}
-      <div className={page === 0 ? "growthPair" : "growthSingle"}>
-        {(page === 0 || page === 1) && (
-          <Skills {...settings} more={() => go(1)} />
-        )}
-        {(page === 0 || page === 2) && (
-          <Mistakes key={props.date} {...settings} more={() => go(2)} />
-        )}
-        {page === 3 && <Roadmap {...settings} />}
-      </div>
+      {page !== 0 && (
+        <div className="growthSingle">
+          {page === 1 && <Skills {...settings} more={() => go(1)} />}
+          {page === 2 && (
+            <Mistakes key={props.date} {...settings} more={() => go(2)} />
+          )}
+          {page === 3 && <Roadmap {...settings} />}
+        </div>
+      )}
     </div>
   );
 }

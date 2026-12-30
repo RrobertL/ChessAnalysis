@@ -75,6 +75,7 @@ export function PlayerReport({
   studio,
   puzzles,
   dashboard,
+  markTrainingDay,
   children,
   showReport,
   showCoach,
@@ -438,6 +439,7 @@ export function PlayerReport({
   function mark(t, clean) {
     const id = t ? practiceKey(t) : "lesson";
     if (done.includes(id)) return;
+    markTrainingDay?.();
     const memory = { ...saved.memory };
     if (t) memory[id] = recordAttempt(memory[id], date, clean);
     const history = { ...saved.history };

@@ -65,7 +65,11 @@ try {
   await p.reload();
   await p.locator(".lessonRoom").waitFor();
   assert.match(await p.title(), /Chesslab · Daily lesson/);
-  await nav("Game review");
+  await nav("Home");
+  await p
+    .getByRole("button", { name: /Review a game/ })
+    .first()
+    .click();
   await p.waitForURL("**/#review");
   await shot("review");
   await p.setViewportSize({ width: 390, height: 844 });

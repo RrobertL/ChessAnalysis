@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import {
+  dailyFocus,
   initialBook,
   grade,
   loadPuzzles,
@@ -39,3 +40,26 @@ for (const p of bank) {
   if (p.group < 2) assert.ok(c.isCheckmate());
 }
 console.log("All 12000 lines legal, 4000 mates confirmed");
+const player = {
+  ...initialBook(),
+  stats: { 0: [10, 10], 1: [1, 10], 2: [6, 10] },
+};
+const targetDay = "2026-01-02";
+let focused = player;
+let targeted = false;
+for (let i = 0; i < 24; i++) {
+  const date = new Date(Date.parse(targetDay) + i * 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const choice = dailyFocus(focused, date);
+  assert.notEqual(choice.group, focused.daily?.group);
+  assert.notEqual(choice.group, focused.previousTopic);
+  if (choice.reason && choice.group === 1) targeted = true;
+  focused = newRun(bank, focused, "daily", -1, date);
+  assert.equal(choice.group, focused.daily.group);
+  assert.equal(newRun(bank, focused, "daily", -1, date), focused);
+}
+assert(targeted);
+console.log(
+  "Adaptive selection, two-topic cooldown and same-day continuity passed",
+);
