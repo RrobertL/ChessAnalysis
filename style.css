@@ -183,26 +183,8 @@ aside > button:not(.gold) svg,
 nav svg.lucide {
   height: 26px;
   width: 26px;
-  color: #4dcabb;
-  fill: #267771;
-  filter: drop-shadow(0 3px 2px #09090957);
-}
-aside button:nth-of-type(1) svg,
-nav button:last-child svg.lucide {
-  color: #8eabef;
-  fill: #43558a;
-}
-aside button:nth-of-type(2) svg {
-  color: #dfa563;
-  fill: #ba7342;
-}
-aside button:nth-of-type(4) svg {
-  color: #ff8964;
-  fill: #ab4226;
-}
-aside button:nth-of-type(6) svg {
-  color: #95aecc;
-  fill: #59637b;
+  color: inherit;
+  fill: none;
 }
 aside hr {
   border: none;
@@ -1126,15 +1108,6 @@ aside > button {
 .sq .tint {
   opacity: 0.48;
 }
-nav .lucide-chart-column,
-aside .lucide-chart-column {
-  stroke: #14bca3 !important;
-  stroke-width: 5 !important;
-}
-nav .lucide-chart-column path:last-child,
-aside .lucide-chart-column path:last-child {
-  stroke: #ffa51c;
-}
 aside > header:first-child {
   border-bottom: 1px solid #8882;
   padding: 8px 0 14px 9px;
@@ -1147,24 +1120,6 @@ aside > header:first-child strong {
 aside > button {
   font-size: 15px;
   gap: 14px;
-}
-aside > button:is([title="Train"], [title="Tools"])::after {
-  content: "›";
-  margin-left: auto;
-  font-size: 28px;
-  line-height: 18px;
-  color: var(--sub);
-}
-aside > button.selected::after {
-  color: var(--gold);
-}
-aside button[title="Train"] svg {
-  fill: #c64625;
-  stroke: #fe7852;
-}
-aside button[title="Tools"] svg {
-  fill: #28796e;
-  stroke: #35a994;
 }
 aside button.more {
   font-size: 13px;
@@ -1677,10 +1632,6 @@ form nav button svg.lucide,
 .modal form nav button svg.lucide {
   width: 32px;
   height: 32px;
-}
-form nav button:first-child svg.lucide {
-  fill: #76ae31;
-  color: #a6da5c !important;
 }
 form textarea {
   font-family: monospace;

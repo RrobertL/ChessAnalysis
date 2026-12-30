@@ -29,7 +29,10 @@ for (const file of [
       "state(initialPage)",
       "state(globalThis.page || (location.hash==='#supercoach'?'Super Coach':initialPage))",
     )
-    .replace('[modal, M] = state("")', "[modal, M] = state(globalThis.modal)")
+    .replace(
+      '[modal, M] = state(location.hash === "#import" ? "Import games" : "")',
+      "[modal, M] = state(globalThis.modal)",
+    )
     .replace('from "./Journey.jsx"', 'from "./.Journey.mjs"')
     .replace('from "./Growth.jsx"', 'from "./.Growth.mjs"')
     .replace('from "./PlayerReport.jsx"', 'from "./.PlayerReport.mjs"')
@@ -59,7 +62,7 @@ assert(renderToStaticMarkup(createElement(Fresh)).includes("Start training"));
 globalThis.location.hash = "";
 globalThis.page = "Games";
 assert(
-  renderToStaticMarkup(createElement(Fresh)).includes("Import your first game"),
+  renderToStaticMarkup(createElement(Fresh)).includes("EXAMPLE REVIEW"),
 );
 globalThis.page = "";
 globalThis.location.hash =
@@ -95,7 +98,7 @@ for (let page of ["Home", "Games", "Analysis", "Insights", "Report"]) {
     : [""]) {
     globalThis.modal = modal;
     const markup = renderToStaticMarkup(createElement(App));
-    assert(markup.includes("Tempo"));
+    assert(markup.includes("Chesslab"));
     if (page === "Analysis") assert(markup.includes("Qb8+"));
     if (page === "Insights") assert(markup.includes("Accuracy per move"));
     if (page === "Report") assert(markup.includes("Start review"));

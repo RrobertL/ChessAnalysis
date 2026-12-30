@@ -282,5 +282,5 @@ const server = createServer(async (req, res) => {
   }
 });
 server.listen(port, process.env.HOST || "127.0.0.1", () =>
-  console.log("Tempo at " + origin),
+  console.log("Chesslab at " + origin),
 );

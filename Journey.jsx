@@ -183,7 +183,18 @@ export function Welcome(props) {
   }, []);
   return <DailyWelcome {...props} key={date} date={date} />;
 }
-function DailyWelcome({ Board, opt, report, coach, review, scoped, date }) {
+function DailyWelcome({
+  Board,
+  opt,
+  report,
+  coach,
+  review,
+  scoped,
+  date,
+  daily = false,
+  leave,
+  lesson,
+}) {
   const { name, tip, why, positions } = starter(dayNumber(date));
   const key = scoped("dailyLesson");
   const [record, save] = useState(() => {
@@ -193,12 +204,13 @@ function DailyWelcome({ Board, opt, report, coach, review, scoped, date }) {
       return null;
     }
   });
-  const [step, set] = useState(null),
+  const [step, set] = useState(daily ? 0 : null),
     [hint, help] = useState(false),
     [message, say] = useState(""),
     [solution, solve] = useState(null),
     [clean, count] = useState(0);
   function open(n) {
+    if (n === null && daily) return leave();
     set(n);
     help(false);
     say("");
@@ -241,7 +253,7 @@ function DailyWelcome({ Board, opt, report, coach, review, scoped, date }) {
               record?.date === date
                 ? "Completed · Replay lesson"
                 : "2 min · Daily lesson",
-              () => open(0),
+              lesson,
             ],
             [BookOpen, "Review a game", "Chess.com, Lichess or PGN", review],
             [

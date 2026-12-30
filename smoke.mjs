@@ -63,7 +63,7 @@ async function login(create) {
   await p.locator(".profileAccess").click();
   const email = user + "@example.com";
   if (create) {
-    await click("Create a Tempo account");
+    await click("Create a Chesslab account");
     await p.locator("[name=email]").fill(email);
     assert.equal(await p.locator("[name=password]").count(), 0);
     await click("Send verification code");

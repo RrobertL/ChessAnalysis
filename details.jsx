@@ -10,6 +10,7 @@ import {
   Shield,
   ChevronRight,
   TriangleAlert,
+  Flame,
   Flag,
   Lightbulb,
 } from "lucide-react";
@@ -263,7 +264,9 @@ export function Daily({ days }) {
   return (
     <section className="stats">
       <header>
-        <b>🔥 {streak}</b>
+        <b>
+          <Flame aria-hidden="true" /> {streak}
+        </b>
         <small>DAY STREAK</small>
       </header>
       <div>

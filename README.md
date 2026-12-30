@@ -1,4 +1,4 @@
-# Tempo
+# Chesslab
 
 ## Guest testing
 
@@ -8,9 +8,9 @@ For launch, configure email and storage as described below, set `accountsEnabled
 
 ## Run the app
 
-Use Node 24. From this directory run `npm ci`, `npm run build`, then `npm start`. Open http://localhost:3000. A prebuilt dist directory only needs Node 24 and `node server.mjs`. A static file host or dist/Tempo.html supports guest mode only. The guest app still needs internet access to fetch public games.
+Use Node 24. From this directory run `npm ci`, `npm run build`, then `npm start`. Open http://localhost:3000. A prebuilt dist directory only needs Node 24 and `node server.mjs`. A static file host or dist/Chesslab.html supports guest mode only. The guest app still needs internet access to fetch public games.
 
-When accounts are enabled, choose **Sign in → Create a Tempo account**. Enter an email, verify the six-digit code and choose a separate password of 12–128 characters. Existing username accounts can keep using their password and add a verified email through **Settings → Account settings**. Use **Send me a code instead** to sign in with a verified email.
+When accounts are enabled, choose **Sign in → Create a Chesslab account**. Enter an email, verify the six-digit code and choose a separate password of 12–128 characters. Existing username accounts can keep using their password and add a verified email through **Settings → Account settings**. Use **Send me a code instead** to sign in with a verified email.
 
 ### Email delivery
 
@@ -22,7 +22,7 @@ For cloud sync, sign in before creating a report when accounts are enabled. Gues
 
 The Node server uses a local SQLite database, scrypt with a unique random salt per account, and random seven-day sessions stored as token hashes. Session cookies are HTTP-only and SameSite Strict. Writes are scoped by the authenticated account. The server stores the last successful username for each provider, completed game PGNs and evaluations, the latest report selection, and current daily progress. It reconstructs the report and plan from saved reviews. The latest save wins. Guest data and a per-account cache remain on the device after logout. Clear site data on shared computers.
 
-For a temporary HTTPS host, use a single Node instance behind a TLS reverse proxy with persistent storage. Set PUBLIC_ORIGIN to the exact external origin (e.g. https://tempo.example.org, without a trailing slash), TEMPO_DB to a private persistent file outside dist, and PORT to the assigned port. HOST defaults to 127.0.0.1. Set HOST to 0.0.0.0 only if required by the hosting platform. A different origin requires signing in again. Retain the same database to keep accounts. Serve only through the Node server. Do not expose database files or include them in source control. The previous Firebase integration is inactive.
+For a temporary HTTPS host, use a single Node instance behind a TLS reverse proxy with persistent storage. Set PUBLIC_ORIGIN to the exact external origin (e.g. https://chesslab.example.org, without a trailing slash), TEMPO_DB to a private persistent file outside dist, and PORT to the assigned port. HOST defaults to 127.0.0.1. Set HOST to 0.0.0.0 only if required by the hosting platform. A different origin requires signing in again. Retain the same database to keep accounts. Serve only through the Node server. Do not expose database files or include them in source control. The previous Firebase integration is inactive.
 
 This build is for private testing. Before public registration, add recovery and account deletion, test backup and restore, set retention and privacy terms, enforce storage quotas and configure proxy rate limits. The built-in attempt limit is per process and uses the socket address, which may be shared by everyone behind a proxy. Vercel uses api/[route].js with a private Blob store connected via BLOB_READ_WRITE_TOKEN. Each account stores private records, password derivation data and hashed session identifiers. Sessions expire in seven days. Expired records need periodic cleanup. The sign-in throttle is per warm instance. Use only for testing.
 

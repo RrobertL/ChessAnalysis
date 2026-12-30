@@ -5,7 +5,7 @@ import { moveSound } from "./feedback.js";
 import { PlayerReport } from "./PlayerReport.jsx";
 
 import { providers, recent, mergeHistory } from "./history.js";
-import { Art } from "./art";
+
 import {
   ranked,
   describeLine,
@@ -26,7 +26,7 @@ import {
   Hourglass,
   MonitorDown,
   Palette,
-  AudioLines,
+  ScanSearch,
   Clipboard,
   Pause,
 } from "lucide-react";
@@ -88,7 +88,7 @@ function download(name, content) {
   a.download = name;
   a.href = content
     ? URL.createObjectURL(new Blob([content], { type: "text/plain" }))
-    : "/Tempo.html";
+    : "/Chesslab.html";
   a.click();
   if (content) setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -201,7 +201,7 @@ const labels = [
   "Clown",
 ];
 const schemes = [
-  ["#e8ecf1", "#4c7398"],
+  ["#f5edda", "#54806b"],
   ["#ebeed2", "#779556"],
   ["#f5dfbc", "#b88963"],
   ["#eee", "#888"],
@@ -228,24 +228,65 @@ function Badge({ n }) {
     </i>
   );
 }
-function Btn({ art, icon: I, children, onClick, ...props }) {
+function Btn({ icon: I, children, onClick, ...props }) {
   return (
-    <button onClick={onClick} {...props}>
-      {art ? <Art name={art} /> : I && <I />}
+    <button
+      aria-label={!children ? props.title : undefined}
+      onClick={onClick}
+      {...props}
+    >
+      {I && <I aria-hidden="true" />}
       {children}
     </button>
   );
 }
 function Modal({ title, close, children }) {
+  const dialog = useRef(null);
+  effect(() => {
+    const previous = document.activeElement;
+    const root = dialog.current;
+    root.focus();
+    return () => previous?.focus?.({ preventScroll: true });
+  }, []);
+  function contain(event) {
+    if (event.key !== "Tab") return;
+    const fields = Array.from(
+      dialog.current.querySelectorAll(
+        "button:enabled, input:enabled, select:enabled, textarea:enabled, a[href]",
+      ),
+    ).filter((el) => el.getClientRects().length);
+    const first = fields[0],
+      last = fields.at(-1);
+    if (!first) return event.preventDefault();
+    if (
+      event.shiftKey &&
+      (event.target === first || event.target === dialog.current)
+    ) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && event.target === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
   return (
     <div
       className="shade"
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
-      <section className="modal" data-title={title}>
+      <section
+        ref={dialog}
+        onKeyDown={contain}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="modal"
+        data-title={title}
+      >
         <header>
           <strong>{title}</strong>
-          <Btn icon={X} onClick={close} />
+          <Btn title={"Close " + title} icon={X} onClick={close} />
         </header>
         {children}
       </section>
@@ -744,13 +785,13 @@ function AccountDialog({ close }) {
     step === "profile"
       ? "My account"
       : step === "login"
-        ? "Sign in to Tempo"
+        ? "Sign in to Chesslab"
         : step === "code"
           ? "Check your email"
           : step === "password"
             ? "Create your password"
             : purpose === "signup"
-              ? "Create a Tempo account"
+              ? "Create a Chesslab account"
               : purpose === "link"
                 ? "Link your email"
                 : "Sign in by email";
@@ -890,7 +931,7 @@ function AccountDialog({ close }) {
               className="plain"
               onClick={() => switchTo("email", "signup")}
             >
-              Create a Tempo account
+              Create a Chesslab account
             </button>
           </>
         ) : (
@@ -920,13 +961,32 @@ function AccountDialog({ close }) {
     </Modal>
   );
 }
+const routes = {
+  Home: ["", "Home"],
+  Progress: ["#report", "Player report"],
+  "Super Coach": ["#supercoach", "Super Coach"],
+  Games: ["#library", "Game library"],
+  History: ["#history", "Review history"],
+  Lesson: ["#lesson", "Daily lesson"],
+  ReviewStart: ["#review", "Game review"],
+  Report: ["#review", "Game review"],
+  Analysis: ["#analysis", "Analysis"],
+  Insights: ["#insights", "Insights"],
+};
+function destination(hash, hasGame) {
+  if (["#review", "#analysis", "#insights"].includes(hash))
+    return hasGame
+      ? {
+          "#review": "Report",
+          "#analysis": "Analysis",
+          "#insights": "Insights",
+        }[hash]
+      : "ReviewStart";
+  return Object.keys(routes).find((name) => routes[name][0] === hash) || "Home";
+}
 const initialPage = shared
   ? "Analysis"
-  : location.hash === "#report"
-    ? "Progress"
-    : location.hash === "#supercoach"
-      ? "Super Coach"
-      : "Home";
+  : destination(location.hash, saved.length > 0);
 function App() {
   const [syncIssue, showIssue] = state(syncFailed);
   effect(() => {
@@ -934,6 +994,12 @@ function App() {
     if (syncFailed) showIssue(true);
   }, []);
   const [requestReport, RequestReport] = state(null);
+  const [importSource, chooseImport] = state(null);
+  function beginImport(provider = null) {
+    chooseImport(provider);
+    M("Import games");
+    Drawer(false);
+  }
   let [games, G] = state([...(shared ? [shared] : []), ...saved]),
     [g, Game] = state(shared || saved[0] || emptyGame),
     [page, Page] = state(initialPage),
@@ -948,7 +1014,7 @@ function App() {
         }
       })(),
     }),
-    [modal, M] = state(""),
+    [modal, M] = state(location.hash === "#import" ? "Import games" : ""),
     [flip, F] = state(false),
     [branch, B] = state(shared?.branch ?? null),
     [data, D] = state(g.data || []),
@@ -975,19 +1041,33 @@ function App() {
       }
     });
   effect(() => {
-    if (!window.history || shared) return;
-    if (page === "Progress") window.history.replaceState(null, "", "#report");
-    else if (page === "Super Coach" && location.hash !== "#supercoach")
-      window.history.replaceState(null, "", "#supercoach");
-    else if (
-      page !== "Super Coach" &&
-      ["#supercoach", "#report"].includes(location.hash)
-    )
-      window.history.replaceState(
-        null,
-        "",
-        location.pathname + location.search,
-      );
+    const [hash, label] = routes[page] || routes.Home;
+    const importing = modal === "Import games";
+    document.title = "Chesslab · " + (importing ? "Import games" : label);
+    if (!shared && window.history) {
+      const path = importing ? "#import" : hash;
+      if (location.hash !== path)
+        window.history.replaceState(
+          null,
+          "",
+          location.pathname + location.search + path,
+        );
+    }
+    if (!importing) chooseImport(null);
+  }, [page, modal]);
+  effect(() => {
+    if (shared) return;
+    const change = () => {
+      if (location.hash.startsWith("#game=")) return location.reload();
+      M(location.hash === "#import" ? "Import games" : "");
+      Drawer(false);
+      Page(destination(location.hash, !!g.moves.length));
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, [g]);
+  effect(() => {
+    window.scrollTo(0, 0);
   }, [page]);
   const [dismissed, Dismiss] = state(g);
   const { moves, h, fen } = g,
@@ -1537,6 +1617,17 @@ function App() {
   );
   const highlight = result.findIndex((r) => r.grade === 0),
     share = () => M("Share this move");
+  const soundToggle = (
+    <button
+      className="audioSetting"
+      role="switch"
+      aria-checked={opt.sound}
+      onClick={() => setOpt("sound", !opt.sound)}
+    >
+      {opt.sound ? <Volume2 /> : <VolumeX />} Piece sounds{" "}
+      <i aria-hidden="true" />
+    </button>
+  );
   const control = (title, icon, action, active = false) => (
     <Btn
       key={title}
@@ -1922,7 +2013,7 @@ function App() {
                   <button
                     onClick={() => explore(current, solution, 0, "Show moves")}
                   >
-                    <Art name="Show" />
+                    <Play />
                     <span>
                       Show
                       <br />
@@ -1936,12 +2027,12 @@ function App() {
                       explore(fen[pos - 1], best, 1, "Best alternative")
                     }
                   >
-                    <Art name="Best" />
+                    <Target />
                     Best
                   </button>
                 )}
                 <button className="gold" onClick={share}>
-                  <Art name="Share" />
+                  <Share2 />
                   Share
                 </button>
               </>
@@ -2036,7 +2127,7 @@ function App() {
       <aside>
         <header>
           <strong>
-            <ChessKnight /> Tempo
+            <ChessKnight /> Chesslab
           </strong>
           <Btn
             title="Toggle sidebar"
@@ -2075,16 +2166,15 @@ function App() {
           () => Page("Games"),
           page === "Games",
         )}
-        {control(
-          "Train",
-          Target,
-          () => M(end ? "Train" : "Import games"),
-          review,
-        )}
+        {control("Train", Target, () => Page("Lesson"), page === "Lesson")}
         {control("Tools", Wrench, () => M("Tools"))}
         <hr />
-        {control("Game Review", LibraryBig, () => go(pos, "Report"), false)}
-        {control("Import games", Import, () => M("Import games"))}
+        {control(
+          "Game review",
+          ScanSearch,
+          () => (end ? go(pos, "Report") : Page("ReviewStart")),
+          review || page === "ReviewStart",
+        )}
 
         <div className="spacer" />
         {control("Settings", Settings, () => M("Settings"))}
@@ -2097,9 +2187,8 @@ function App() {
           {!window.packed && (
             <Btn
               title="Download offline copy"
-              art="Download"
               icon={MonitorDown}
-              onClick={() => download("Tempo.html")}
+              onClick={() => download("Chesslab.html")}
             />
           )}
         </footer>
@@ -2107,16 +2196,20 @@ function App() {
         {accountsEnabled && account && !window.packed ? (
           <button
             className="gold profileAccess"
-            title={profile ? "My account" : "Sign in to Tempo"}
+            title={profile ? "My account" : "Sign in to Chesslab"}
             onClick={() => M("Account")}
           >
             <UserRound />
             <span>{profile?.displayName || profile?.email || "Sign in"}</span>
           </button>
         ) : (
-          <button className="gold" onClick={() => M("Import games")}>
+          <button
+            title="Import games"
+            className="importAction"
+            onClick={() => beginImport()}
+          >
             <Import />
-            <span>New review</span>
+            <span>Import games</span>
           </button>
         )}
         <header>
@@ -2152,6 +2245,15 @@ function App() {
             requestReport: page === "Progress" ? requestReport : null,
           }}
         />
+      ) : page === "Lesson" ? (
+        <main className="library home">
+          <Welcome
+            daily
+            {...{ Board, opt, scoped }}
+            leave={() => Page("Home")}
+            report={() => Page("Progress")}
+          />
+        </main>
       ) : !review ? (
         <main className={page === "Home" ? "library home" : "library"}>
           {page === "Home" ? (
@@ -2187,7 +2289,8 @@ function App() {
                   Board={Board}
                   opt={opt}
                   scoped={scoped}
-                  review={() => M("Import games")}
+                  lesson={() => Page("Lesson")}
+                  review={() => (end ? go(pos, "Report") : Page("ReviewStart"))}
                   coach={() => Page("Super Coach")}
                   report={() => {
                     RequestReport(null);
@@ -2204,14 +2307,54 @@ function App() {
               {...{ games, open, M }}
             />
           ) : (
-            <div className="emptyLibrary">
-              <LibraryBig />
-              <h2>Game library</h2>
-              <p>Import your first game to see it here.</p>
-              <button className="gold" onClick={() => M("Import games")}>
-                Import games <ArrowRight />
-              </button>
-            </div>
+            <section className="emptyShelf">
+              <small>
+                {page === "ReviewStart" ? "GAME REVIEW" : "GAME LIBRARY"}
+              </small>
+              <h1>
+                {page === "ReviewStart" ? (
+                  <>
+                    Review your <em>first game.</em>
+                  </>
+                ) : (
+                  <>
+                    Your games, <em>in one place.</em>
+                  </>
+                )}
+              </h1>
+              <p>
+                Choose a source to import a game. Stockfish will find the
+                turning points and show you what to try next.
+              </p>
+              <div className="sources">
+                {[
+                  ["Chess.com", ChessPawn],
+                  ["Lichess.org", ChessKnight],
+                  ["PGN", FileText],
+                ].map(([provider, Icon]) => (
+                  <button key={provider} onClick={() => beginImport(provider)}>
+                    <Icon />
+                    {provider === "PGN" ? "Upload PGN" : provider}
+                    <ArrowRight />
+                  </button>
+                ))}
+              </div>
+              <div className="exampleGame">
+                <Board
+                  opt={opt}
+                  small
+                  fen="r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
+                />
+                <div>
+                  <small>EXAMPLE REVIEW</small>
+                  <h2>Italian Game</h2>
+                  <span>White vs Black · 28 moves</span>
+                </div>
+                <div>
+                  <b>86%</b> Accuracy
+                </div>
+              </div>
+            </section>
           )}
         </main>
       ) : (
@@ -2304,7 +2447,6 @@ function App() {
               ].map(([p, Icon]) => (
                 <Btn
                   key={p}
-                  art={p}
                   icon={Icon}
                   className={page === p ? "selected" : ""}
                   onClick={() => go(pos, p)}
@@ -2313,7 +2455,6 @@ function App() {
                 </Btn>
               ))}
               <Btn
-                art="Settings"
                 title="Review settings"
                 icon={Settings}
                 onClick={() => M("Game")}
@@ -2572,17 +2713,13 @@ function App() {
             control("Account settings", UserRound, () => M("Account"))}
           {!account && (
             <p>
-              Games, reports and training progress are saved in this browser.
+              Games, reports, and training progress are saved in this browser.
               Clearing site data removes them.
             </p>
           )}
           {control("Board and game settings", Settings, () => M("Game"))}
           {control("Appearance", Sun, () => M("Theme"))}
-          {control(
-            opt.sound ? "Mute piece sounds" : "Enable piece sounds",
-            opt.sound ? Volume2 : VolumeX,
-            () => setOpt("sound", !opt.sound),
-          )}
+          {soundToggle}
         </Modal>
       )}
       {accountsEnabled && account && modal === "Account" && (
@@ -2593,22 +2730,22 @@ function App() {
           {accountsEnabled &&
             account &&
             !window.packed &&
-            control(profile ? "My account" : "Tempo account", UserRound, () =>
-              M("Account"),
+            control(
+              profile ? "My account" : "Chesslab account",
+              UserRound,
+              () => M("Account"),
             )}
-          {control("Game library", LibraryBig, () => {
+          {control("Daily lesson", GraduationCap, () => {
             M("");
-            Page("Games");
+            Page("Lesson");
           })}
-          {control("Import games", Import, () => M("Import games"))}
+          {!!end && control("Practice missed moves", Target, () => M("Train"))}
           {!!end &&
-            control("Export PGN", FileText, () => download("game.pgn", g.raw))}
-          {!window.packed &&
-            control("Download offline copy", MonitorDown, () =>
-              download("Tempo.html"),
+            control("Export PGN", FileText, () =>
+              download("Chesslab-game.pgn", g.raw),
             )}
-          {control("Review settings", Settings, () => M("Game"))}
           {!!end && control("Deep review", Zap, () => M("Deep review"))}
+          {control("Board themes", Palette, () => M("Style"))}
         </Modal>
       )}
       {modal === "Deep review" && (
@@ -2661,11 +2798,7 @@ function App() {
           {modal === "Game" ? (
             <>
               {control("Flip board", FlipVertical2, () => F(!flip))}
-              {control(
-                opt.sound ? "Mute piece sounds" : "Unmute piece sounds",
-                opt.sound ? VolumeX : Volume2,
-                () => setOpt("sound", !opt.sound),
-              )}
+              {soundToggle}
               {!!end &&
                 control("Recompute analysis", RotateCw, () => rescan(false))}
               {!!end && control("Share game", Share2, share)}
@@ -2741,9 +2874,14 @@ function App() {
                             " 0)",
                         }}
                         title={
-                          ["Blue", "Green", "Sand", "Gray", "Wood", "Midnight"][
-                            i
-                          ]
+                          [
+                            "Forest",
+                            "Green",
+                            "Sand",
+                            "Gray",
+                            "Wood",
+                            "Midnight",
+                          ][i]
                         }
                         onClick={() => setOpt("palette", i)}
                       />
@@ -2757,11 +2895,14 @@ function App() {
                   {sets.map((set) => (
                     <button
                       key={set}
-                      title={set}
+                      title={set === "tempo" ? "Chesslab" : set}
                       className={opt.pieces === set ? "selected" : ""}
                       onClick={() => setOpt("pieces", set)}
                     >
-                      <img alt={set} src={imageSrc("/" + set + "/wN.svg")} />
+                      <img
+                        alt={set === "tempo" ? "Chesslab" : set}
+                        src={imageSrc("/" + set + "/wN.svg")}
+                      />
                     </button>
                   ))}
                 </div>
@@ -2824,7 +2965,11 @@ function App() {
       )}
       {modal === "Import games" && (
         <Modal title={modal} close={() => M("")}>
-          <Importer {...{ games, store, Page, M, notify }} />
+          <Importer
+            initialSource={importSource}
+            reviewNow={page === "ReviewStart"}
+            {...{ games, store, Page, M, notify, open }}
+          />
         </Modal>
       )}
       {modal === "Fork" && (
@@ -2864,7 +3009,7 @@ function App() {
               onClick={async () => {
                 let url =
                   (window.packed
-                    ? "https://tempo-chess-review-2612.easymarch9.chatgpt.site/"
+                    ? "https://trychesslab.vercel.app/"
                     : location.href.split("#")[0]) +
                   "#game=" +
                   encodeURIComponent(
@@ -2947,6 +3092,8 @@ function Recent({ games, open, Page }) {
   );
 }
 function Importer({
+  initialSource,
+  reviewNow,
   home = false,
   launch,
   open,
@@ -2957,9 +3104,10 @@ function Importer({
   notify,
 }) {
   const preferred =
-    (handles["Lichess.org"]?.at ?? -1) > (handles["Chess.com"]?.at ?? -1)
+    initialSource ||
+    ((handles["Lichess.org"]?.at ?? -1) > (handles["Chess.com"]?.at ?? -1)
       ? "Lichess.org"
-      : "Chess.com";
+      : "Chess.com");
   const drafts = useRef({});
   const [source, S] = state(preferred),
     [user, U] = state(handles[preferred]?.name || ""),
@@ -3100,7 +3248,8 @@ function Importer({
         ...games.filter((x) => !records.some((y) => y.id === x.id)),
       ]);
       M("");
-      if (home && (report || (pgn && imported.length === 1))) open(imported[0]);
+      if (reviewNow || (home && (report || (pgn && imported.length === 1))))
+        open(imported[0]);
       else {
         Page("Games");
         notify(
@@ -3123,7 +3272,7 @@ function Importer({
   }
   return (
     <form onSubmit={submit}>
-      <strong className="gameTag">Game Review</strong>
+      <strong className="gameTag">Game review</strong>
       {busy && (
         <button
           type="button"
@@ -3180,10 +3329,10 @@ function Importer({
         {pgn ? (
           <>
             <header>
-              PGN Content
+              PGN content
               <label className="fileButton">
                 <Import />
-                Import PGN File
+                Import PGN file
                 <input
                   type="file"
                   accept=".pgn,.txt"
@@ -3297,10 +3446,10 @@ function Importer({
             {busy
               ? "Loading games…"
               : pgn
-                ? "Import PGN Games"
+                ? "Import PGN games"
                 : batch.length
                   ? "Import selected games"
-                  : "Review Games"}{" "}
+                  : "Review games"}{" "}
             <ArrowRight />
           </button>
         </div>
@@ -3311,6 +3460,7 @@ function Importer({
         )}
         {!pgn && (
           <div className="shortcuts">
+            <small>Try a sample player</small>
             {[
               ["Magnus Carlsen", "MagnusCarlsen", "DrNykterstein"],
               ["GothamChess", "GothamChess", "GothamChess"],
@@ -3542,7 +3692,7 @@ function Library({ games, open, M, reviewedOnly }) {
             disabled={!list.length}
             onClick={() =>
               download(
-                "Tempo-games.pgn",
+                "Chesslab-games.pgn",
                 list.map(({ x }) => x.raw.trim()).join("\n\n"),
               )
             }
@@ -3576,7 +3726,7 @@ function Library({ games, open, M, reviewedOnly }) {
             aria-expanded={expanded}
             onClick={() => Expand(!expanded)}
           >
-            <Art name="Report" />
+            <ChartColumn />
             <span>
               Game report
               <small>
@@ -3678,9 +3828,9 @@ function Library({ games, open, M, reviewedOnly }) {
                 </div>
                 {pro && score && (
                   <div className="reviewDetail">
-                    <Art name="Analysis" />
+                    <ScanSearch />
                     <span>
-                      {x.deep ? "Deep Game Review" : "Game Review"}
+                      {x.deep ? "Deep game review" : "Game review"}
                       <small>
                         {brilliant} brilliant · {errors.length} to practice
                       </small>

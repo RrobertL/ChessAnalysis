@@ -1,4 +1,5 @@
 {
+  "name": "chesslab",
   "scripts": {
     "build": "vite build && node offline.mjs",
     "start": "node server.mjs"

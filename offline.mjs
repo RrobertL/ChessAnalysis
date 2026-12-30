@@ -50,4 +50,4 @@ let html = text("index.html")
       ) +
       "</script></html>",
   );
-writeFileSync("dist/Tempo.html", html);
+writeFileSync("dist/Chesslab.html", html);

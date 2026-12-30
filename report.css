@@ -2001,7 +2001,7 @@
   }
 }
 
-/* Tempo training room */
+/* Chesslab training room */
 .app:not(.light) {
   --bg: #101717;
   --tile: #192323;
@@ -2634,7 +2634,7 @@
 }
 @media (max-width: 890px) {
   .app:has(.home) .menu:after {
-    content: "Tempo";
+    content: "Chesslab";
     font-size: 18px;
     letter-spacing: -0.5px;
   }
@@ -3296,4 +3296,378 @@
     min-height: 40px;
     padding: 0 6px;
   }
+}
+
+/* Chesslab shared surfaces */
+.app {
+  --brass: #ffda97;
+  --sage: #96d4bd;
+  --line: color-mix(in srgb, var(--ink) 13%, transparent);
+  color-scheme: dark;
+}
+.app.light {
+  --brass: #815611;
+  --sage: #205944;
+  color-scheme: light;
+}
+html:has(.app),
+.app * {
+  scrollbar-width: thin;
+  scrollbar-color: #748e8077 transparent;
+}
+.app svg.lucide {
+  stroke-width: 1.7;
+}
+.app :is(button, .fileButton):is(:enabled, :hover, :disabled),
+.app .fileButton,
+.app .modal {
+  box-shadow: none;
+}
+.app button:active:enabled {
+  transform: none;
+}
+.app button:not(.plain, .gold, .selected) {
+  border-color: transparent;
+}
+.app :is(.modal, .library, .studio, .stage, article) button.gold {
+  border: 0;
+  background: linear-gradient(110deg, #ffe1a6, #efbd71);
+  color: #251c0b;
+  border-radius: 32px;
+  box-shadow: none;
+}
+.app button:focus-visible,
+.app input:focus-visible,
+.app select:focus-visible {
+  outline: 3px solid #63bb9e;
+  outline-offset: 2px;
+}
+.app :is(select, input[type="month"]) {
+  color-scheme: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.app select,
+.app .rp.empty form select {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%2381998d' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 14px;
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+}
+.app input[type="month"] {
+  word-spacing: normal;
+  letter-spacing: normal;
+}
+.app input[type="month"]::-webkit-calendar-picker-indicator {
+  opacity: 0.95;
+  cursor: pointer;
+}
+.app .modal {
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  outline: none;
+}
+.app .modal > header > button {
+  background: none;
+  color: var(--sub);
+  min-height: 36px;
+  width: 36px;
+  border-radius: 50%;
+  border: none;
+  padding: 7px;
+}
+.app .modal > header > button:hover {
+  background: var(--well);
+}
+.app .modal :is(button, nav, fieldset, form) svg.lucide {
+  color: inherit;
+}
+.app .modal .shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.app .shortcuts small {
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  color: var(--sub);
+}
+.app .shortcuts button svg.lucide {
+  color: var(--sage);
+}
+.app .modal .audioSetting {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.audioSetting i {
+  position: relative;
+  width: 44px;
+  height: 25px;
+  border-radius: 20px;
+  background: #71837e;
+  margin-left: auto;
+  flex: none;
+}
+.audioSetting i:after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  height: 17px;
+  width: 17px;
+  border-radius: 50%;
+  background: #fff;
+}
+.audioSetting[aria-checked="true"] i {
+  background: #328465;
+}
+.audioSetting[aria-checked="true"] i:after {
+  left: 23px;
+}
+.app aside header strong {
+  font-size: 23px;
+  white-space: nowrap;
+}
+.app aside header strong svg {
+  color: var(--brass);
+  width: 25px;
+  margin-right: 0;
+}
+.app aside button svg.lucide,
+.app aside .quick button svg.lucide,
+.app aside > button:not(.gold) svg.lucide {
+  color: inherit;
+  stroke-width: 1.65;
+  filter: none;
+  fill: none;
+}
+.app aside button[title]:before,
+.app aside button[title]:after {
+  display: none !important;
+}
+.app aside button[title="Import games"].importAction {
+  border: 1px solid var(--line);
+  box-shadow: none;
+  background: transparent;
+  min-height: 42px;
+  color: var(--ink);
+}
+.app aside button[title="Import games"].importAction:hover {
+  background: var(--tile);
+}
+.app aside .stats b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brass);
+  font-size: 19px;
+}
+.app aside .stats b svg {
+  width: 21px;
+  height: 21px;
+}
+.app aside .quick button:first-child {
+  display: inline-flex !important;
+}
+.app aside .quick button {
+  background: none;
+  box-shadow: none;
+  color: var(--sub);
+}
+.app aside .quick button svg {
+  width: 21px;
+  height: 21px;
+}
+.app.compact aside .quick {
+  display: flex;
+  flex-direction: column;
+}
+.app .board .sq b,
+.app .board .sq em {
+  font-size: 2.45cqw;
+  font-weight: 750;
+  line-height: 1.05;
+  pointer-events: none;
+}
+.app .board .sq b {
+  left: 7%;
+  top: 6%;
+}
+.app .board .sq em {
+  right: 8%;
+  bottom: 6%;
+}
+.app .lessonGrid button.plain {
+  border: 1px solid var(--line);
+  padding: 10px 24px;
+  background: var(--tile);
+  color: var(--ink);
+  border-radius: 28px;
+}
+.app .rp.empty h1,
+.app .reportFocus h2,
+.app .studio h1,
+.emptyShelf h1 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.045em;
+}
+.app .focusBand h2 em {
+  color: #ffda97;
+}
+.app .studio h1 {
+  font-size: clamp(34px, 4vw, 54px);
+}
+.app .rp.empty .rpTop h1 {
+  letter-spacing: -0.045em;
+  font-weight: 400;
+}
+.app .paths {
+  gap: 0;
+}
+.app .paths button {
+  padding: 10px clamp(12px, 1.5vw, 28px);
+  border-radius: 0;
+}
+.app .paths button:first-child {
+  padding-left: 0;
+}
+.app .paths button + button {
+  border-left: 1px solid var(--line);
+}
+.app .paths button:last-child {
+  padding-right: 0;
+}
+.emptyShelf {
+  margin: auto;
+  max-width: 770px;
+  width: 100%;
+  text-align: left;
+  padding: clamp(18px, 4vw, 55px) 0;
+}
+.emptyShelf small {
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.16em;
+  color: var(--sage);
+}
+.emptyShelf h1 {
+  font-size: clamp(38px, 5vw, 66px);
+  line-height: 1.04;
+  margin: 18px 0;
+}
+.emptyShelf em {
+  color: var(--brass);
+}
+.emptyShelf p {
+  max-width: 53ch;
+  line-height: 1.65;
+  color: var(--sub);
+  font-size: 17px;
+}
+.emptyShelf .sources {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 32px 0;
+}
+.emptyShelf .sources button {
+  background: var(--tile);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  justify-content: start;
+  padding: 18px 16px;
+  gap: 10px;
+}
+.emptyShelf .sources button:hover {
+  border-color: var(--sage);
+}
+.emptyShelf .sources svg {
+  color: var(--sage);
+  width: 22px;
+  flex: none;
+}
+.emptyShelf .sources svg:last-child {
+  margin-left: auto;
+  width: 17px;
+}
+.exampleGame {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 25px 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+.exampleGame .board {
+  width: 100px;
+  flex: none;
+}
+.exampleGame h2 {
+  font-size: 22px;
+  margin: 6px 0;
+  color: var(--ink);
+}
+.exampleGame div:last-child {
+  margin-left: auto;
+}
+.exampleGame b {
+  display: block;
+  font-size: 26px;
+  color: var(--sage);
+}
+@media (min-width: 891px) and (max-width: 1180px) {
+  .app:not(.compact) aside .quick {
+    display: flex;
+    flex-direction: column;
+  }
+}
+@media (max-width: 740px) {
+  .app .paths button,
+  .app .paths button + button {
+    padding: 16px 0;
+    border-left: none;
+  }
+  .app .paths button + button {
+    border-top: 1px solid var(--line);
+  }
+  .emptyShelf .sources {
+    grid-template-columns: 1fr;
+  }
+  .exampleGame {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .exampleGame .board {
+    width: 68px;
+  }
+  .exampleGame h2 {
+    font-size: 17px;
+  }
+  .exampleGame b {
+    font-size: 20px;
+  }
+}
+.app.light .studioGrid svg.lucide:first-child {
+  background: color-mix(in srgb, var(--accent) 14%, white);
+  color: color-mix(in srgb, var(--accent) 58%, #12382a);
+}
+.app.light .studio > .rpRow small {
+  color: var(--brass);
+}
+.app .studioGrid button:hover {
+  border-color: var(--accent);
+}
+.app .modal nav button.selected {
+  border: 1px solid var(--sage);
+  color: var(--sage);
+}
+.app .modal .selected svg.lucide {
+  stroke: currentColor;
+  fill: none;
 }

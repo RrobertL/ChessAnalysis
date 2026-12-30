@@ -53,15 +53,15 @@ async function deliver(email, code, purpose) {
     },
     signal: AbortSignal.timeout(6500),
     body: JSON.stringify({
-      from: "Chesstempo <" + emailOf(process.env.EMAIL_FROM) + ">",
+      from: "Chesslab <" + emailOf(process.env.EMAIL_FROM) + ">",
       to: [email],
-      subject: "Your Chesstempo verification code",
+      subject: "Your Chesslab verification code",
       text:
         "Use " +
         code +
         " to " +
         action +
-        " on Chesstempo. This code expires in 10 minutes. Never share it. If you didn’t request it, ignore this message.",
+        " on Chesslab. This code expires in 10 minutes. Never share it. If you didn’t request it, ignore this message.",
     }),
   });
   if (response.ok) return;

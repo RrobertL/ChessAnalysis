@@ -229,7 +229,7 @@ export function PlayerReport({
         reviewed.map((g) => cloud.saveGame(g)),
       );
       if (result.some((x) => x.status === "rejected"))
-        fail("Some games did not sync. Reopen Tempo to retry.");
+        fail("Some games did not sync. Reopen Chesslab to retry.");
     }
     save({
       source,
@@ -610,7 +610,7 @@ export function PlayerReport({
                 " · " +
                 full.length +
                 " games · " +
-                (cloud ? "Tempo account" : "Saved on this device")
+                (cloud ? "Chesslab account" : "Saved on this device")
               : "See where your games turn and what to practice next. Start with your last 20 games on Chess.com or Lichess."}
           </span>
         </div>
@@ -1034,7 +1034,7 @@ function Overview({ rows, open, select, notify }) {
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(
-                  "Tempo · " +
+                  "Chesslab · " +
                     rows.length +
                     " games · " +
                     wins +
