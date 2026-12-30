@@ -6,7 +6,9 @@
   },
   "type": "module",
   "dependencies": {
-    "@fontsource-variable/nunito-sans": "^5.3.1",
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/geist-mono": "^6.0.1",
+    "@fontsource/instrument-serif": "^6.0.0",
     "@vercel/blob": "^3.0.1",
     "chess.js": "^1.4.0",
     "firebase": "12.19.0",

@@ -26,7 +26,7 @@ for (const folder of [
     let p = folder + "/" + image;
     files["/" + p] = "data:image/svg+xml;base64," + encoded(p);
   }
-for (const p of ["puzzles.json","openings.tsv", "credits.txt", "Copying.txt"])
+for (const p of ["font-licenses.txt","puzzles.json","openings.tsv", "credits.txt", "Copying.txt"])
   files["/" + p] = text(p);
 const engine = "stockfish-19-lite-single";
 let bootstrap =

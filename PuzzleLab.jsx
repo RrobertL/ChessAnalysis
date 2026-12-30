@@ -153,7 +153,7 @@ export function PuzzleLab({
             <span>
               {r.results.length
                 ? Math.round((clean / r.results.length) * 100) + "% first try"
-                : "No attempts yet"}
+                : "First try · —"}
             </span>
           </div>
         </header>
@@ -403,6 +403,7 @@ function Challenge({
         lastMove.to +
         ".");
   const tip = themes[p.group][1];
+  const Piece = icons[p.group];
   async function play(u) {
     if (busy || solved) return;
     if (u !== target.lan) {
@@ -448,7 +449,7 @@ function Challenge({
       />
       <div className="puzzlePrompt">
         <small>
-          {label}
+          <Piece className="themeGlyph" aria-hidden="true" /> {label}
           <button
             className="quiet pinPuzzle"
             aria-pressed={pinned}
@@ -459,7 +460,8 @@ function Challenge({
           </button>
         </small>
         <div className="positionMeta">
-          Position {String(ordinal).padStart(2, "0")}　/　Rating {p.rating}
+          Position {String(ordinal).padStart(2, "0")}　/　Rating{" "}
+          <b>{p.rating}</b>
         </div>
         <h2>
           {solved

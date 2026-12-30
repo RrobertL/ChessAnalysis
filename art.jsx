@@ -215,3 +215,70 @@ export function Art({ name }) {
     </svg>
   );
 }
+
+// Lathed graphite study for the training room. Highlights follow each bevel.
+export function RookStudy() {
+  const id = "rook" + useId().replace(/\W/g, "");
+  const metal = "url(#" + id + ")";
+  return (
+    <svg className="rookStudy" viewBox="0 0 220 230" aria-hidden="true">
+      <defs>
+        <linearGradient id={id}>
+          {[
+            "#25252b",
+            "#a2a2ac",
+            "#333438",
+            "#18191c",
+            "#101013",
+            "#09090c",
+            "#17171b",
+            "#33343b",
+            "#111115",
+            "#080809",
+            "#34343e",
+            "#888495",
+          ].map((color, i) => (
+            <stop key={i} offset={i / 11} stopColor={color} />
+          ))}
+        </linearGradient>
+        <linearGradient id={id + "t"} x2="0" y2="1">
+          <stop stopColor="#aaaab3" />
+          <stop offset=".22" stopColor="#44454c" />
+          <stop offset="1" stopColor="#121216" />
+        </linearGradient>
+      </defs>
+      <g
+        transform="rotate(12 110 115)"
+        stroke="#53535d"
+        strokeWidth=".7"
+        fill={metal}
+      >
+        <path d="M42 187q0-14 68-14t68 14v11c0 23-136 23-136 0Z" />
+        <ellipse cx="110" cy="187" rx="68" ry="15" fill={"url(#" + id + "t)"} />
+        <path d="M48 184q2-14 20-22c8-4 76-4 84 0q18 8 20 22c-1 17-123 17-124 0Z" />
+        <path d="M61 165q-1-6 6-9c17-6 69-6 86 0q7 3 6 9c0 13-98 13-98 0Z" />
+        <path d="M69 156q12-36 10-85h62q-2 49 10 85c0 12-82 12-82 0Z" />
+        <path
+          d="M78 91q32 8 64 0"
+          fill="none"
+          stroke="#b099ee"
+          strokeOpacity=".74"
+          strokeWidth="1.4"
+        />
+        <path d="M64 67h92l-10 14c-4 10-68 10-72 0Z" />
+        <path d="M58 59h104v9c-1 15-103 15-104 0Z" />
+        <ellipse cx="110" cy="34" rx="51" ry="11" fill={"url(#" + id + "t)"} />
+        <ellipse cx="110" cy="34" rx="37" ry="6" fill="#141419" />
+        <path d="M59 34l15 5v12l14 2V41l30 1v12l15-1V41l18-3v11l10-4v15c0 15-102 15-102 0Z" />
+        <path
+          fill="#696a72"
+          d="M59 34l10-5 15 4-10 6ZM88 41l6-6 24 1v6ZM133 41l-4-6 16-3 6 6Z"
+        />
+        <path
+          fill="#101014"
+          d="M74 39l10-6v14l-10 4ZM118 42v-6l-5 5v12l5 1ZM151 38l-6-6v12l6 5Z"
+        />
+      </g>
+    </svg>
+  );
+}

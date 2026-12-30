@@ -1,3 +1,4 @@
+import { RookStudy } from "./art";
 import { pick, readBook, reserve, loadPuzzles } from "./puzzles.js";
 import { dayNumber } from "./coaching.js";
 
@@ -264,6 +265,7 @@ export function SuperCoach(props) {
               </button>
             </div>
 
+          <RookStudy />
           </section>
           {personal && daily}
           <div className="rpRow">

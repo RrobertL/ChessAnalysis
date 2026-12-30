@@ -2024,7 +2024,7 @@
 }
 .app aside header strong {
   font:
-    900 24px "Nunito Sans Variable",
+    900 24px var(--ui),
     sans-serif;
   letter-spacing: -1px;
 }
@@ -3685,7 +3685,7 @@ html:has(.app),
     radial-gradient(ellipse at 65% -10%, #233b3b88, transparent 50%), var(--bg);
 }
 .app:not(.light) aside {
-  background: #10161a;
+  background: var(--well);
   border-right: 1px solid #ffffff0e;
 }
 .app.light {

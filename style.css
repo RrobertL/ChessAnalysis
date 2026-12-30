@@ -5,7 +5,7 @@ body {
   margin: 0;
   background: #181818;
   font:
-    600 14px "Nunito Sans Variable",
+    600 14px var(--ui),
     sans-serif;
 }
 button,
@@ -341,7 +341,7 @@ small {
   position: absolute;
   left: 5%;
   top: 1%;
-  font: 700 2.8cqw "Nunito Sans Variable";
+  font: 700 2.8cqw var(--ui);
 }
 .sq em {
   inset: auto 4% 0 auto;

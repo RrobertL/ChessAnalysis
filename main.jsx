@@ -79,7 +79,6 @@ import {
 } from "lucide-react";
 import { worker, parse, names, colors, line, win, grades } from "./engine";
 
-import "@fontsource-variable/nunito-sans";
 import "./style.css";
 import "./finish.css";
 import "./report.css";
@@ -204,7 +203,7 @@ const labels = [
   "Clown",
 ];
 const schemes = [
-  ["#dee3e9", "#697f94"],
+  ["#e2e1e6", "#777689"],
   ["#ebeed2", "#779556"],
   ["#f5dfbc", "#b88963"],
   ["#eee", "#888"],
