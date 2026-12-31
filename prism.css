@@ -541,23 +541,23 @@ body .app aside button[title]:enabled:is(:hover, :active) {
 /* A single translucent pane per set of related controls. */
 body .app {
   --frost:
-    linear-gradient(115deg, #dbeaff39, #adc8f615 44%, #b9e1ff24),
-    radial-gradient(ellipse at 12% 0%, #99def52e, transparent 58%),
-    radial-gradient(70% 160% at 68% 0%, #537ea660, transparent), #23374e83;
-  --glass-edge: #c6ddff42;
-  --glass-text: #eff6ff;
+    linear-gradient(115deg, #dbeaff12, #adc8f604 48%, #b9e1ff0a),
+    radial-gradient(ellipse at 12% 0%, #99c5f50a, transparent 50%),
+    radial-gradient(70% 160% at 68% 0%, #53719a1c, transparent), #11151c99;
+  --glass-edge: #c6ddff20;
+  --glass-text: #c3cbd8;
 }
 body .app.light {
-  --frost: linear-gradient(140deg, #ffffffb5, #dbeaff55), #adc9dd88;
+  --frost: linear-gradient(140deg, #ffffff69, #e1e8f035), #b5bfcc66;
   --glass-edge: #809bb960;
   --glass-text: #1a344b;
 }
 body .app:not(.light) aside {
   background:
-    radial-gradient(ellipse 90% 250px at 16% 20%, #335f7b95, transparent),
-    radial-gradient(ellipse 75% 190px at 93% 32%, #334f94a0, transparent),
-    radial-gradient(ellipse 90% 155px at 30% 100%, #4260886b, transparent),
-    #0b1018 !important;
+    radial-gradient(ellipse 90% 250px at 16% 20%, #39597136, transparent),
+    radial-gradient(ellipse 75% 190px at 93% 32%, #344b7830, transparent),
+    radial-gradient(ellipse 90% 155px at 30% 100%, #40577820, transparent),
+    #0b0d12 !important;
 }
 body
   .app
@@ -572,10 +572,10 @@ body
   background: var(--frost);
   border: 1px solid var(--glass-edge);
   box-shadow:
-    inset 0 1px 0 #ffffff38,
-    inset 0 -1px 1px #ffffff0a;
-  backdrop-filter: blur(20px) saturate(145%);
-  -webkit-backdrop-filter: blur(20px) saturate(145%);
+    inset 0 1px 0 #ffffff12,
+    inset 0 -1px 1px #ffffff05;
+  backdrop-filter: blur(20px) saturate(110%);
+  -webkit-backdrop-filter: blur(20px) saturate(110%);
   border-radius: 17px;
   padding: 7px;
   gap: 4px;
@@ -661,7 +661,7 @@ body
     .trendPicker
   )
   button:is(:hover, [aria-expanded="true"]):enabled {
-  background-color: #ffffff17 !important;
+  background-color: #ffffff0c !important;
 }
 body
   .app.app
@@ -680,11 +680,11 @@ body
     [data-current="true"][aria-expanded="false"]
   ):enabled {
   color: #fafbff !important;
-  background: linear-gradient(115deg, #191b27, #343745) !important;
-  border-color: #171c2c !important;
+  background: linear-gradient(115deg, #090b10, #10131b) !important;
+  border-color: #080a0e !important;
   box-shadow:
-    inset 0 1px 1px #ffffff13,
-    0 1px 1px #ffffff20 !important;
+    inset 0 1px 1px #ffffff08,
+    0 1px 1px #ffffff19 !important;
 }
 body .app :is(.growth nav, .rp.loaded .rpTabs) button svg.lucide {
   color: inherit !important;
@@ -819,7 +819,7 @@ body .app.app .coachTrend .retryFocus {
   border: 1px solid var(--glass-edge);
   border-radius: 11px;
   color: var(--glass-text);
-  box-shadow: inset 0 1px 0 #ffffff23 !important;
+  box-shadow: inset 0 1px 0 #ffffff10 !important;
 }
 body .app.app .rpSwitch:is(.segments, :has(> button.selected)) {
   padding: 4px;
