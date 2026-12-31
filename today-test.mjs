@@ -1,3 +1,4 @@
+import { seedReport } from "./report-fixture.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,10 +12,15 @@ try {
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.clock.setFixedTime(new Date(2026, 0, 1, 12));
-  await p.goto(process.env.TEST_URL || "http://localhost:3050");
+  await seedReport(p);
+  const lesson = async () => {
+    await p.locator(".menu[title=Menu]").click();
+    await p.locator("aside [title=Train]").click();
+    await p.locator('aside [title="Daily lesson"]').click();
+  };
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
-  await click("Start daily lesson");
+  await lesson();
   await p.locator(".puzzlePrompt").waitFor();
   const get = () =>
     p.evaluate(() => JSON.parse(localStorage.puzzleBook1).daily);
@@ -37,19 +43,19 @@ try {
     if (id === run.ids[0]) {
       await click("Today");
       await p.reload();
-      await click("Continue lesson");
+      await lesson();
       assert.equal((await get()).index, 1);
     }
   }
   await click("Back to today");
-  await p.getByText("Lesson complete", { exact: true }).waitFor();
+  await p.locator(".growthHero").waitFor();
   assert.equal(
     await p.evaluate(() => JSON.parse(localStorage.tempoDays).length),
     1,
   );
   await p.clock.setFixedTime(new Date(2026, 0, 2, 12));
   await p.reload();
-  await click("Start daily lesson");
+  await lesson();
   await p.locator(".puzzlePrompt").waitFor();
   const next = await get();
   assert.notEqual(next.group, run.group);

@@ -1,3 +1,4 @@
+import { seedReport } from "./report-fixture.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -22,7 +23,8 @@ try {
       assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
     };
     await shot("home");
-    await click(/Explore puzzles/);
+    await seedReport(page);
+    await page.goto(new URL("/#puzzles", page.url()).href);
     await click(/Mate basics/);
     await shot("lesson");
     const move = async (u) => {
@@ -39,7 +41,8 @@ try {
     await click(/Finish lesson/);
     await page.getByText(/1\/2 FIRST TRY/).waitFor();
     await click(/Back home/);
-    await click(/Training studio/);
+    await page.goto(new URL("/#supercoach", page.url()).href);
+    await page.locator(".growthHero, .studio").first().waitFor();
     await shot("studio");
     assert.deepEqual(errors, []);
     console.log("Lesson and studio passed", width);

@@ -32,7 +32,7 @@ const pages = [
   ["Roadmap", Route],
 ];
 const label = (n) => (n == null ? "—" : n);
-const opponent = (t) => t.g.h[t.m.color === "w" ? "Black" : "White"];
+
 function Radar({ axes, selected, choose }) {
   const point = (i, r) => [
     150 + Math.sin((i * 2 * Math.PI) / 7) * r,
@@ -373,7 +373,7 @@ function Mistakes({
               </div>
               <div>
                 <small>
-                  VS {opponent(t)} · MOVE {Math.floor(t.i / 2) + 1}
+                  {t.phase} · {t.m.color === "w" ? "White" : "Black"} to play
                 </small>
                 <h3>
                   {t.m.san} <span>→</span> {t.best.san}
@@ -601,14 +601,7 @@ export function Growth(props) {
                 {complete
                   ? "Review your results or challenge yourself with a weekly assessment."
                   : t
-                    ? "Against " +
-                      opponent(t) +
-                      ", move " +
-                      (Math.floor(t.i / 2) + 1) +
-                      ". " +
-                      (t.m.color === "w" ? "White" : "Black") +
-                      " to play. " +
-                      (task === tasks[0] ? props.lesson : lessons[focus])[1]
+                    ? (task === tasks[0] ? props.lesson : lessons[focus])[1]
                     : props.lesson[1]}
               </p>
               <div className="sessionMeta">
@@ -630,7 +623,6 @@ export function Growth(props) {
                         : "Open lesson"}
                   <ArrowRight />
                 </button>
-                <button onClick={showCoach}>All exercises</button>
               </div>
             </div>
             {dashboard ? (

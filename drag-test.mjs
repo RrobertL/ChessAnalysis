@@ -1,3 +1,4 @@
+import { seedReport } from "./report-fixture.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -33,7 +34,7 @@ try {
           "The diagonal to e1 is open. The king has no safe square.",
         ],
       ].map(([title, fen, answer, reason]) => ({ title, fen, answer, reason }));
-      localStorage.setItem("tempoCycle", JSON.stringify({ set: starters }));
+      window.testCycle = { set: starters };
       window.tones = 0;
       const start = OscillatorNode.prototype.start;
       OscillatorNode.prototype.start = function (...args) {
@@ -79,6 +80,7 @@ try {
       else await p.mouse.up();
       await p.locator("[data-dragging]").waitFor({ state: "detached" });
     }
+    await seedReport(p, process.env.TEST_URL || "http://localhost:3043");
     await p.goto(
       (process.env.TEST_URL || "http://localhost:3043") + "/#supercoach",
     );

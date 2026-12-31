@@ -134,6 +134,10 @@ try {
   await click("Mark lesson read");
   await p.locator(".taskRows>button").nth(1).click();
   await p.locator(".practicePane").waitFor();
+  const rewind = p.locator(".contextToggle");
+  await rewind.click();
+  assert.match(await rewind.innerText(), /Replay/);
+  await rewind.click();
   await p.screenshot({ path: "/tmp/coach.png" });
   for (let i = 0; i < 3; i++) {
     await click("Hint");

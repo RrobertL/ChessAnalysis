@@ -5,7 +5,7 @@ import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import { critical, evidence, structure } from "./development.js";
 import { moveSound } from "./feedback.js";
-import { PlayerReport } from "./PlayerReport.jsx";
+import { PlayerReport, hasReport } from "./PlayerReport.jsx";
 
 import { providers, recent, mergeHistory } from "./history.js";
 
@@ -19,6 +19,8 @@ import {
 import { sets, reviewStreak, Daily, Insights, Principles } from "./details";
 import {
   House,
+  FolderOpen,
+  Dumbbell,
   Wrench,
   UserRound,
   ChessPawn,
@@ -1013,6 +1015,20 @@ function App() {
   effect(() => {
     if (page !== "Super Coach") enterStudio("Today");
   }, [page]);
+  const [rail, expand] = state("");
+  const [reportVersion, refreshReport] = state(0);
+  const ready = useMemo(
+    () => hasReport(scoped("playerReport2"), cloud, games),
+    [games, reportVersion],
+  );
+  const needsReport =
+    !ready && ["Lesson", "Puzzles", "Basics", "Super Coach"].includes(page);
+  effect(() => {
+    if (needsReport) {
+      RequestReport(null);
+      Page("Progress");
+    }
+  }, [page, needsReport]);
   const [failure, Failure] = state(false);
   const [deep, Deep] = state(false),
     [autoplay, Auto] = state(false),
@@ -1622,6 +1638,30 @@ function App() {
       <i aria-hidden="true" />
     </button>
   );
+  function menuGroup(label, Icon, selected, children) {
+    const opened = rail === label;
+    return (
+      <>
+        <button
+          type="button"
+          title={label}
+          className="railToggle"
+          aria-label={label}
+          aria-controls={"rail-" + label}
+          aria-expanded={opened}
+          data-current={selected}
+          onClick={() => expand(opened ? "" : label)}
+        >
+          <Icon />
+          <span>{label}</span>
+          <ChevronDown />
+        </button>
+        <div className="railOptions" hidden={!opened} id={"rail-" + label}>
+          {children}
+        </div>
+      </>
+    );
+  }
   const railButton = (title, action, active = false) => {
     const crystal = {
       "Daily lesson": 3,
@@ -1641,6 +1681,7 @@ function App() {
         className={active ? "selected" : ""}
         onClick={() => {
           Drawer(false);
+          expand("");
           action();
         }}
       >
@@ -1900,14 +1941,16 @@ function App() {
           </div>
         </details>
         <Principles {...{ moves, result, go, side: ownColor || "w" }} />
-        <label>
-          Practice moves
-          <select value={scope} onChange={(e) => Scope(e.target.value)}>
-            <option>Both</option>
-            <option value="w">White {ownColor === "w" ? "(you)" : ""}</option>
-            <option value="b">Black {ownColor === "b" ? "(you)" : ""}</option>
-          </select>
-        </label>
+        {ready && (
+          <label>
+            Practice moves
+            <select value={scope} onChange={(e) => Scope(e.target.value)}>
+              <option>Both</option>
+              <option value="w">White {ownColor === "w" ? "(you)" : ""}</option>
+              <option value="b">Black {ownColor === "b" ? "(you)" : ""}</option>
+            </select>
+          </label>
+        )}
         <button className="full" onClick={() => M("Deep review")}>
           <Zap />
           {g.deep ? "Repeat deep review" : "Deep review"}
@@ -1916,7 +1959,7 @@ function App() {
       <button className="gold full" onClick={() => go(0)}>
         Start review <ArrowRight />
       </button>
-      {errors.length > 0 && (
+      {ready && errors.length > 0 && (
         <button className="full" onClick={() => train(0)}>
           Learn from your mistakes
         </button>
@@ -2162,7 +2205,16 @@ function App() {
         className="menu"
         onClick={() => Drawer(!drawer)}
       />
-      <aside>
+      <aside
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && rail) {
+            e.currentTarget
+              .querySelector(".railToggle[aria-expanded=true]")
+              ?.focus();
+            expand("");
+          }
+        }}
+      >
         <header>
           <strong title="Powered by Stockfish 19">
             <ChessKnight /> Chesslab
@@ -2177,24 +2229,6 @@ function App() {
           />
         </header>
         {railButton("Home", () => Page("Home"), page === "Home")}
-        <small className="railGroup">Practice</small>
-        {railButton("Daily lesson", () => Page("Lesson"), page === "Lesson")}
-        {railButton(
-          "Puzzles",
-          () => Page("Puzzles"),
-          ["Puzzles", "Basics"].includes(page),
-        )}
-        {railButton(
-          "Super Coach",
-          () => {
-            Auto(false);
-            T(null);
-            B(null);
-            Page("Super Coach");
-          },
-          page === "Super Coach",
-        )}
-        <small className="railGroup">Your games</small>
         {railButton(
           "Report",
           () => {
@@ -2203,61 +2237,103 @@ function App() {
           },
           page === "Progress",
         )}
-        {railButton("Game library", () => Page("Games"), page === "Games")}
-
-        {(end > 0 || review || page === "ReviewStart") &&
-          railButton(
-            "Game review",
-            () => (end ? go(pos, "Report") : Page("ReviewStart")),
-            review || page === "ReviewStart",
+        {railButton(
+          "Game review",
+          () => (end ? go(pos, "Report") : Page("ReviewStart")),
+          review || page === "ReviewStart",
+        )}
+        <div className="railDivider" />
+        {ready &&
+          menuGroup(
+            "Train",
+            Dumbbell,
+            ["Lesson", "Puzzles", "Basics", "Super Coach"].includes(page),
+            <>
+              {" "}
+              {railButton(
+                "Daily lesson",
+                () => Page("Lesson"),
+                page === "Lesson",
+              )}
+              {railButton(
+                "Puzzles",
+                () => Page("Puzzles"),
+                ["Puzzles", "Basics"].includes(page),
+              )}
+              {railButton(
+                "Super Coach",
+                () => {
+                  Auto(false);
+                  T(null);
+                  B(null);
+                  Page("Super Coach");
+                },
+                page === "Super Coach",
+              )}
+            </>,
           )}
-
+        {menuGroup(
+          "Games",
+          FolderOpen,
+          ["Games", "History"].includes(page),
+          <>
+            {railButton("Game library", () => Page("Games"), page === "Games")}
+            <button
+              title="Import games"
+              onClick={() => {
+                expand("");
+                beginImport();
+              }}
+            >
+              <Import />
+              <span>Import games</span>
+            </button>
+          </>,
+        )}
+        {menuGroup(
+          "More",
+          Wrench,
+          false,
+          <>
+            {railButton("Tools", () => M("Tools"))}{" "}
+            <footer
+              className="quick"
+              aria-label="Sound, downloads and appearance"
+            >
+              <Btn
+                title={opt.sound ? "Mute piece sounds" : "Unmute piece sounds"}
+                icon={opt.sound ? Volume2 : VolumeX}
+                onClick={() => setOpt("sound", !opt.sound)}
+              />
+              {!window.packed && (
+                <Btn
+                  title="Download offline copy"
+                  icon={MonitorDown}
+                  onClick={() => download("Chesslab.html")}
+                />
+              )}
+              <Btn
+                icon={opt.light ? Moon : Sun}
+                title="Switch theme"
+                onClick={() => M("Theme")}
+              />
+            </footer>
+          </>,
+        )}
         <div className="spacer" />
-        {railButton("Tools", () => M("Tools"))}
+        {ready && <Daily days={days} />}
         {railButton("Settings", () => M("Settings"))}
-        <footer className="quick" aria-label="Sound, downloads and appearance">
-          <Btn
-            title={opt.sound ? "Mute piece sounds" : "Unmute piece sounds"}
-            icon={opt.sound ? Volume2 : VolumeX}
-            onClick={() => setOpt("sound", !opt.sound)}
-          />
-          {!window.packed && (
-            <Btn
-              title="Download offline copy"
-              icon={MonitorDown}
-              onClick={() => download("Chesslab.html")}
-            />
-          )}
-          <Btn
-            icon={opt.light ? Moon : Sun}
-            title="Switch theme"
-            onClick={() => M("Theme")}
-          />
-        </footer>
-        <Daily days={days} />
-        {accountsEnabled && account && !window.packed ? (
-          <button
-            className="gold profileAccess"
-            title={profile ? "My account" : "Sign in to Chesslab"}
-            onClick={() => M("Account")}
-          >
+        {accountsEnabled && account && !window.packed && (
+          <button className="profileAccess" onClick={() => M("Account")}>
             <UserRound />
-            <span>{profile?.displayName || profile?.email || "Sign in"}</span>
-          </button>
-        ) : (
-          <button
-            title="Import games"
-            className="importAction"
-            onClick={() => beginImport()}
-          >
-            <Import />
-            <span>Import games</span>
+            {profile?.displayName || profile?.email || "Sign in"}
           </button>
         )}
       </aside>
-      {page === "Progress" || page === "Super Coach" ? (
+      {needsReport ? null : page === "Progress" || page === "Super Coach" ? (
         <PlayerReport
           markTrainingDay={markTrainingDay}
+          onReportReady={() => refreshReport((v) => v + 1)}
           key={page}
           studio={page === "Super Coach"}
           studioEntry={studioEntry}
@@ -2337,20 +2413,17 @@ function App() {
                 }}
               >
                 <TrainingHome
-                  scoped={scoped}
-                  games={games}
-                  page={Page}
-                  review={() => (end ? go(pos, "Report") : Page("ReviewStart"))}
                   report={() => {
                     RequestReport(null);
                     Page("Progress");
                   }}
                 />
               </PlayerReport>
-              <Recent games={games} open={open} Page={Page} />
+              {ready && <Recent games={games} open={open} Page={Page} />}
             </>
           ) : games.length ? (
             <Library
+              ready={ready}
               reviewedOnly={page === "History"}
               key={page + games[0].id}
               {...{ games, open, M }}
@@ -2794,16 +2867,17 @@ function App() {
             !window.packed &&
             control(
               profile ? "My account" : "Chesslab account",
-              House,
-              Wrench,
               UserRound,
               () => M("Account"),
             )}
-          {control("Mate basics", ChessPawn, () => {
-            M("");
-            Page("Basics");
-          })}
-          {!!end && control("Practice missed moves", Target, () => M("Train"))}
+          {ready &&
+            control("Mate basics", ChessPawn, () => {
+              M("");
+              Page("Basics");
+            })}
+          {ready &&
+            !!end &&
+            control("Practice missed moves", Target, () => M("Train"))}
           {!!end &&
             control("Export PGN", FileText, () =>
               download("Chesslab-game.pgn", g.raw),
@@ -3556,7 +3630,7 @@ function Importer({
     </form>
   );
 }
-function Library({ games, open, M, reviewedOnly }) {
+function Library({ ready, games, open, M, reviewedOnly }) {
   let [source, S] = state(
       reviewedOnly ? "All accounts" : games[0].user + " · " + games[0].source,
     ),
@@ -3672,28 +3746,30 @@ function Library({ games, open, M, reviewedOnly }) {
         );
   return (
     <>
-      <div className="coach libraryCoach">
-        {practice.length ? (
-          <>
-            <span>
-              Revisit {practice[0].errors.length}{" "}
-              {practice[0].errors.length === 1 ? "move" : "moves"} from{" "}
-              {practice[0].h.White} vs {practice[0].h.Black}.
-            </span>
-            <button
-              className="gold"
-              onClick={() => open(practice[0].x, practice[0].errors[0])}
-            >
-              <Target />
-              Learn from your mistakes
-            </button>
-          </>
-        ) : reviewed.length ? (
-          "No mistakes to practice in the selected reviews."
-        ) : (
-          "Select Analyze on a game to see its accuracy, tactics and key moments."
-        )}
-      </div>
+      {ready && (
+        <div className="coach libraryCoach">
+          {practice.length ? (
+            <>
+              <span>
+                Revisit {practice[0].errors.length}{" "}
+                {practice[0].errors.length === 1 ? "move" : "moves"} from{" "}
+                {practice[0].h.White} vs {practice[0].h.Black}.
+              </span>
+              <button
+                className="gold"
+                onClick={() => open(practice[0].x, practice[0].errors[0])}
+              >
+                <Target />
+                Learn from your mistakes
+              </button>
+            </>
+          ) : reviewed.length ? (
+            "No mistakes to practice in the selected reviews."
+          ) : (
+            "Select Analyze on a game to see its accuracy, tactics and key moments."
+          )}
+        </div>
+      )}
       <section className="account">
         <span className="profileIcon">
           {source.endsWith("PGN") ? (
@@ -3814,10 +3890,13 @@ function Library({ games, open, M, reviewedOnly }) {
           {expanded && (
             <div className="historyDetail">
               <b>{totals(reviewed)}</b>
-              <p>
-                {practice.reduce((n, r) => n + r.errors.length, 0)} moves to
-                practice across {practice.length} games
-              </p>
+              {ready && practice.length > 0 && (
+                <p>
+                  {practice.reduce((n, r) => n + r.errors.length, 0)} moves to
+                  practice across {practice.length}{" "}
+                  {practice.length === 1 ? "game" : "games"}
+                </p>
+              )}
               {reviewed
                 .filter((row) => row.brilliant)
                 .slice(0, 5)
@@ -3904,10 +3983,13 @@ function Library({ games, open, M, reviewedOnly }) {
                     <span>
                       {x.deep ? "Deep game review" : "Game review"}
                       <small>
-                        {brilliant} brilliant · {errors.length} to practice
+                        {brilliant} brilliant
+                        {ready && errors.length > 0
+                          ? " · " + errors.length + " to practice"
+                          : ""}
                       </small>
                     </span>
-                    {errors.length > 0 && (
+                    {ready && errors.length > 0 && (
                       <button onClick={() => open(x, errors[0])}>
                         <BookOpen />
                         Train {errors.length}

@@ -83,6 +83,10 @@ try {
     await p.waitForTimeout(250);
     assert.equal(await p.evaluate(() => document.body.scrollWidth), width);
   };
+  assert.doesNotMatch(
+    await p.locator(".growthHero").innerText(),
+    /Against .*move/i,
+  );
   await click("Mistake patterns");
   await p.locator(".patternCoach button").waitFor();
   assert.equal(
@@ -177,6 +181,7 @@ try {
   await shot("guideM");
   await size(1440);
   await p.keyboard.press("Escape");
+  await nav("Train");
   await nav("Super Coach");
   await click("Repertoire");
   await shot("rep");
@@ -186,7 +191,7 @@ try {
   await size(390);
   await shot("repM");
   await size(1440);
-  await p.getByRole("button", { name: /Retry move/ }).click();
+  await p.getByRole("button", { name: /Retry this position/ }).click();
   await p.locator(".practicePane").waitFor();
   await click("← Back");
   await p.locator(".lineStudy").waitFor();

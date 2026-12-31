@@ -1,3 +1,4 @@
+import { seedReport } from "./report-fixture.mjs";
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -24,6 +25,7 @@ try {
       name,
     );
   };
+  await seedReport(p);
   await p.goto((process.env.TEST_URL || "http://localhost:3050") + "/#puzzles");
   await p.locator(".skillGrid").waitFor();
   await shot("hub");
@@ -68,6 +70,7 @@ try {
   assert.ok((await get()).practice.ids.every((id) => !ids.includes(id)));
   await p.setViewportSize({ width: 1440, height: 960 });
   await shot("desktop");
+  await p.locator("aside [title=Train]").click();
   await p.locator('aside [title="Daily lesson"]').click();
   await p.waitForURL("**/#lesson");
   await p.locator(".challenge").waitFor();

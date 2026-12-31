@@ -683,155 +683,30 @@ function cue(move) {
   return "Look for a quiet move. Check what your piece will attack or defend from its new square.";
 }
 
-export function TrainingHome({ scoped, games, page, report, review }) {
-  const [date, tick] = useState(dayKey);
-  useEffect(() => {
-    const t = setInterval(() => tick(dayKey()), 30000);
-    return () => clearInterval(t);
-  }, []);
-  const book = readBook(scoped("puzzleBook1"));
-  const recall = reviews(book, date);
-  const { group, reason } = dailyFocus(book, date);
-  const [topic, tip] = themes[group];
-  const run = book.daily?.date === date ? book.daily : null;
-  const count = run?.results.length || 0,
-    total = run?.ids.length || 5;
-  const complete = count === total;
-  const practice = book.practice;
-  const resume = practice && practice.index < practice.ids.length;
-  const practiceText = resume
-    ? title(practice) +
-      " · " +
-      practice.results.length +
-      " of " +
-      practice.ids.length +
-      " solved"
-    : recall.ids.length
-      ? recall.ids.length + " to revisit in Mistake review"
-      : recall.next
-        ? "Mistake review · " +
-          (recall.next === 1 ? "tomorrow" : "in " + recall.next + " days")
-        : "Six skills, mixed sets and saved positions";
-  const block = (heading, items) => (
-    <section>
-      <h2>{heading}</h2>
-      {items.map(([name, detail, onClick]) => (
-        <button key={name} onClick={onClick}>
-          <Crystal
-            index={
-              {
-                "Explore puzzles": 2,
-                "Training studio": 1,
-                "Review a game": 5,
-                "Build my report": 4,
-              }[name]
-            }
-          />
-          <span>
-            <strong>{name}</strong>
-            <span>{detail}</span>
-          </span>
-          <ArrowUpRight aria-hidden="true" />
-        </button>
-      ))}
-    </section>
-  );
+export function TrainingHome({ report }) {
   return (
     <div className="todayDesk">
       <section className="todayLead">
         <div>
-          <time dateTime={date}>
-            {new Date(date + "T12:00").toLocaleDateString("en", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
-          </time>
+          <small>First session</small>
           <h1>
-            {complete ? (
-              "Lesson complete"
-            ) : (
-              <>
-                {
-                  [
-                    "Find the",
-                    "Calculate",
-                    "Spot the",
-                    "Break the",
-                    "Protect",
-                    "Master the",
-                  ][group]
-                }
-                <br />
-                <em>
-                  {
-                    [
-                      "checkmate.",
-                      "the mate.",
-                      "fork.",
-                      "defense.",
-                      "loose pieces.",
-                      "endgame.",
-                    ][group]
-                  }
-                </em>
-              </>
-            )}
+            Start with
+            <br />
+            <em>your games.</em>
           </h1>
-          <div className="dailyTopic">
-            <span>{topic}</span>
-            <span className="lessonCount">
-              {count} / {total}
-            </span>
-          </div>
           <p>
-            {complete
-              ? run.results.filter(Boolean).length +
-                " of " +
-                total +
-                " solved on your first try. " +
-                (recall.ids.length
-                  ? "Revisit missed lines in Puzzles."
-                  : "Try a mixed set to test a different skill.")
-              : reason || tip}
+            Analyze up to 20 recent games to see where you lose ground. Your
+            report turns those moments into a daily plan.
           </p>
-          <button className="gold" onClick={() => page("Lesson")}>
-            {complete
-              ? run.index === total
-                ? "Review results"
-                : "Finish lesson"
-              : run
-                ? "Continue lesson"
-                : "Start daily lesson"}{" "}
-            <ArrowRight />
+          <button className="gold" onClick={report}>
+            Build my report <ArrowRight />
           </button>
+          <div className="reportSources">
+            Chess.com　·　Lichess　·　PGN file
+          </div>
         </div>
-        <Sculpture complete={complete} />
+        <Sculpture />
       </section>
-      <div className="todayPaths">
-        {block("Practice", [
-          ["Explore puzzles", practiceText, () => page("Puzzles")],
-          [
-            "Training studio",
-            "Super Coach, Woodpecker and sparring",
-            () => page("Super Coach"),
-          ],
-        ])}
-        {block("Your games", [
-          [
-            "Review a game",
-            games.length
-              ? games.length + " in your library"
-              : "Import from Chess.com, Lichess or PGN",
-            games.length ? () => page("Games") : review,
-          ],
-          [
-            "Build my report",
-            "Turn recent mistakes into a personal plan",
-            report,
-          ],
-        ])}
-      </div>
     </div>
   );
 }

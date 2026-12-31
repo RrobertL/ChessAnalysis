@@ -77,7 +77,18 @@ function load(key, cloud) {
     return null;
   }
 }
+export function hasReport(key, cloud, games) {
+  const report = load(key, cloud);
+  return (
+    !!report?.user &&
+    Array.isArray(report.keys) &&
+    games.some(
+      (g) => g.data?.length === g.fen.length && report.keys.includes(keyOf(g)),
+    )
+  );
+}
 export function PlayerReport({
+  onReportReady,
   studio,
   studioEntry = "Today",
   showRepertoire,
@@ -265,6 +276,7 @@ export function PlayerReport({
     range(0);
     select("Overview");
     edit(false);
+    onReportReady?.();
     view("Guide");
     step(0);
     finish(null);
@@ -985,7 +997,7 @@ function ReportFocus({
   const next = group?.drills.find(pending);
   const complete = completed === total;
   const side = next?.m.color === "w" ? "White" : "Black";
-  const opponent = next?.g.h[side === "White" ? "Black" : "White"];
+
   return (
     <section className="reportFocus">
       <div className="focusCopy">
@@ -1006,11 +1018,7 @@ function ReportFocus({
         </h2>
         <p>
           {next ? (
-            <>
-              {side} to move{opponent ? " against " + opponent : ""} on move{" "}
-              {Math.floor(next.i / 2) + 1}. Can you improve on{" "}
-              <b>{next.m.san}</b>?
-            </>
+            <>{side} to move. Find a stronger continuation.</>
           ) : complete ? (
             "Review your results below or update your report after your next game."
           ) : (
@@ -2078,10 +2086,7 @@ function Insight({ rows, tab, all, start, Board, opt }) {
           </h2>
           <p>
             {biggest
-              ? "Against " +
-                biggest.g.h[biggest.m.color === "w" ? "Black" : "White"] +
-                ", " +
-                biggest.m.san +
+              ? biggest.m.san +
                 (biggest.reply
                   ? " allowed " + biggest.reply.san + ". "
                   : " was a turning point. ") +
@@ -2237,12 +2242,17 @@ function Practice({
   );
   const target = sequence[ply],
     flip = t.m.color === "b";
-  const opponent = g.h[flip ? "White" : "Black"];
+
   const gameLine = line(t.m.after, g.data[t.i + 1].pv.slice(0, 3));
+  const [beforeReply, rewind] = state(false);
+  const previous =
+    !exam && !solved && !ply && t.i > 0 ? g.moves[t.i - 1] : null;
+  const preview = beforeReply && previous;
   const [reviewStep, seek] = state(0);
   const frames = review ? [t.m, ...gameLine] : sequence;
   const current = frames[reviewStep - 1];
   function reset(i) {
+    rewind(false);
     accept(null);
     choose(i);
     setPly(0);
@@ -2356,8 +2366,7 @@ function Practice({
                 reset(retry);
               }}
             >
-              Retry move {Math.floor(list[retry].i / 2) + 1} against{" "}
-              {list[retry].g.h[list[retry].m.color === "w" ? "Black" : "White"]}
+              Retry this position
             </button>
           )}
         </section>
@@ -2386,40 +2395,63 @@ function Practice({
         </div>
         <div className="position" ref={position}>
           <div className="rpRow">
-            {["White", "Black"].map((k) => (
-              <b key={k}>
-                {g.h[k]} {g.h[k + "Elo"] || ""}
-              </b>
-            ))}
+            <b>
+              {preview
+                ? "Before " + previous.san
+                : solved
+                  ? "Review"
+                  : (flip ? "Black" : "White") + " to move"}
+            </b>
+            {previous && (
+              <button
+                className="contextToggle"
+                disabled={checking}
+                aria-pressed={!!preview}
+                onClick={() => rewind(!beforeReply)}
+              >
+                {preview ? "Replay " + previous.san : "Before " + previous.san}
+              </button>
+            )}
           </div>
           <Board
             key={idx + "-" + ply}
-            {...{ opt, fen, flip }}
-            play={solved || checking ? undefined : play}
-            move={accepted || (solved ? current : sequence[ply - 1])}
-            arrows={!solved && hint === 2 ? [[target.lan, "#23bf8d"]] : []}
+            {...{ opt, flip }}
+            fen={preview ? previous.before : fen}
+            play={preview || solved || checking ? undefined : play}
+            move={
+              preview
+                ? undefined
+                : accepted || (solved ? current : sequence[ply - 1] || previous)
+            }
+            arrows={
+              preview
+                ? [[previous.lan, "#669aff"]]
+                : !solved && hint === 2
+                  ? [[target.lan, "#23bf8d"]]
+                  : []
+            }
           />
         </div>
         <Coach>
           <div role="status">
-            {message ||
-              (exam ? (
-                (flip ? "Black" : "White") +
-                " to play. Find the best continuation."
-              ) : (
-                <>
-                  Against {opponent}, you played <b>{t.m.san}</b> on move{" "}
-                  {Math.floor(t.i / 2) + 1}.{" "}
-                  {t.allowed
-                    ? threat(t)
-                    : t.type
-                      ? "Look for a " + t.type.toLowerCase() + "."
-                      : lessons[subject][0] + "."}{" "}
-                  {flip ? "Black" : "White"} to move.
-                </>
-              ))}
+            {preview
+              ? "What changes after " +
+                previous.san +
+                "? Check which pieces are now attacked or undefended."
+              : message ||
+                (exam ? (
+                  "Find the best continuation."
+                ) : (
+                  <>
+                    {t.allowed
+                      ? threat(t)
+                      : t.type
+                        ? "Look for a " + t.type.toLowerCase() + "."
+                        : lessons[subject][0] + "."}{" "}
+                  </>
+                ))}
           </div>
-          {!solved && hint > 0 && (
+          {!preview && !solved && hint > 0 && (
             <p>
               {hint === 1
                 ? "Start with the piece on " + target.from + "."
@@ -2442,7 +2474,7 @@ function Practice({
         {!solved ? (
           <div className="rpRow">
             <button
-              disabled={checking || hint === 2}
+              disabled={!!preview || checking || hint === 2}
               onClick={() => {
                 helped.current.add(idx);
                 assist(true);
@@ -2610,6 +2642,6 @@ function responseNote(m) {
 function threat(t) {
   if (t.allowed.includes("mate")) return "Find a way to keep your king safe.";
   if (t.allowed === "Loose piece" || t.allowed === "Favorable capture")
-    return "Which of your pieces would be exposed after that move?";
+    return "Which of your pieces needs protection?";
   return "Watch for a " + t.allowed.toLowerCase() + ".";
 }

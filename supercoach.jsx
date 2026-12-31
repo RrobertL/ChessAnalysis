@@ -54,10 +54,7 @@ function exercise(t) {
     cue: diagnose(t).tip,
     reason: coachingPoint(t.m, t.best, t.reply),
     reply: t.reply?.san,
-    source:
-      t.g.h[t.m.color === "w" ? "Black" : "White"] +
-      " · move " +
-      (Math.floor(t.i / 2) + 1),
+    source: t.phase,
   };
 }
 export function SuperCoach(props) {
@@ -675,7 +672,7 @@ function Notes({ list, Board, opt, spar }) {
         >
           {list.map((item, i) => (
             <option key={i} value={i}>
-              {item.source || item.title}
+              {i + 1} · {item.source || item.title}
             </option>
           ))}
         </select>
@@ -835,10 +832,7 @@ function Repertoire({ rows, Board, opt, spar, showReport, start, scoped }) {
         <p>
           {m
             ? explain(m) || "Look at which squares this move controls."
-            : r.side +
-              " against " +
-              r.opponent +
-              ". Select a move to see the position."}
+            : r.side + " to play" + ". Select a move to see the position."}
         </p>
         <div className="rpRow">
           <button disabled={!ply} onClick={() => step(ply - 1)}>
@@ -852,7 +846,7 @@ function Repertoire({ rows, Board, opt, spar, showReport, start, scoped }) {
         {here && (
           <>
             <button className="gold" onClick={() => start([here], "Openings")}>
-              Retry move {Math.floor(here.i / 2) + 1} <ArrowRight />
+              Retry this position <ArrowRight />
             </button>
             <button
               onClick={() => {
@@ -865,8 +859,7 @@ function Repertoire({ rows, Board, opt, spar, showReport, start, scoped }) {
             </button>
             {revealed && (
               <p>
-                On move {Math.floor(here.i / 2) + 1}, try <b>{here.best.san}</b>{" "}
-                instead of {here.m.san}.{" "}
+                Try <b>{here.best.san}</b> instead of {here.m.san}.{" "}
                 {coachingPoint(here.m, here.best, here.reply)}
               </p>
             )}

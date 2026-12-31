@@ -401,3 +401,122 @@ body .app .library .todayPaths button:not(.sq):enabled:hover {
     min-width: 0;
   }
 }
+.railDivider {
+  height: 1px;
+  background: var(--edge);
+  margin: 10px 8px;
+  flex: none;
+}
+body .app aside > button.railToggle[title]:not(.gold) {
+  background: none;
+  border: 1px solid transparent;
+  box-shadow: none !important;
+  min-height: 46px;
+  color: var(--sub);
+  border-radius: 10px;
+}
+body
+  .app
+  aside
+  > button.railToggle[title]:is(
+    [aria-expanded="true"],
+    [data-current="true"],
+    :hover
+  ):not(.gold) {
+  background: var(--raised);
+  color: var(--ink);
+}
+body .app aside > button.railToggle[title]:not(.gold) svg:last-child {
+  width: 16px;
+  margin-left: auto;
+  transition: transform 0.16s;
+}
+.railToggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.railOptions[hidden] {
+  display: none !important;
+}
+.railOptions {
+  display: grid;
+  gap: 2px;
+  flex: none;
+  padding: 0 4px 4px 13px;
+}
+body .app aside .railOptions > button[title] {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  gap: 10px;
+  background: none;
+  border: 0;
+  box-shadow: none !important;
+  border-radius: 9px;
+  color: var(--sub);
+  font-size: 15px;
+  padding: 7px 12px;
+}
+body .app aside .railOptions > button[title]:is(:hover, .selected) {
+  background: var(--selected-face);
+  color: var(--ink);
+}
+body .app .railOptions .crystal {
+  width: 26px;
+}
+.railOptions svg {
+  width: 21px;
+}
+.railOptions .quick {
+  display: flex;
+  justify-content: space-around;
+}
+body .app aside .railOptions button[title="Tools"] svg:last-child {
+  display: none;
+}
+@media (min-width: 1181px) {
+  .app.compact aside .railOptions {
+    padding: 0;
+  }
+  .app.compact aside .railToggle svg:last-child {
+    display: none;
+  }
+  .app.compact aside .railOptions .quick {
+    flex-direction: column !important;
+  }
+}
+@media (min-width: 891px) and (max-width: 1180px) {
+  .app:not(.compact) aside .railOptions {
+    padding: 0;
+  }
+  .app:not(.compact) aside .railToggle svg:last-child {
+    display: none;
+  }
+  .app:not(.compact) aside .railOptions .quick {
+    flex-direction: column !important;
+  }
+}
+body .app aside .railOptions > button[title] span:first-of-type {
+  min-width: 0;
+}
+.reportSources {
+  margin-top: 22px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.todayLead small {
+  letter-spacing: 0.1em;
+  color: var(--ice);
+  text-transform: uppercase;
+}
+body .app .library.home:has(.reportSources) {
+  justify-content: center;
+}
+body .app .practicePane .position .contextToggle {
+  font-size: 14px;
+  padding: 7px 12px;
+  min-height: 38px;
+  color: var(--ice);
+}

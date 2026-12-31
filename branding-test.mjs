@@ -51,25 +51,22 @@ try {
       ),
   );
   await nav("Toggle sidebar");
+  await nav("More");
   await shot("compact");
   assert.ok(await p.locator("aside .quick button").first().isVisible());
   await nav("Switch theme");
   await p.getByRole("button", { name: "Light", exact: true }).click();
   await nav("Toggle sidebar");
-  await nav("Super Coach");
-  await shot("lightcoach");
   await nav("Home");
   await shot("light");
-  await nav("Daily lesson");
-  await p.waitForURL("**/#lesson");
-  await p.reload();
-  await p.locator(".lessonRoom").waitFor();
-  assert.match(await p.title(), /Chesslab · Daily lesson/);
-  await nav("Home");
-  await p
-    .getByRole("button", { name: /Review a game/ })
-    .first()
-    .click();
+  assert.equal(await p.locator('aside [title="Train"]').count(), 0);
+  await p.getByRole("button", { name: "Build my report" }).click();
+  await p.waitForURL("**/#report");
+  for (const hash of ["lesson", "puzzles", "supercoach", "basics"]) {
+    await p.goto(new URL("/#" + hash, p.url()).href);
+    await p.waitForURL("**/#report");
+  }
+  await nav("Game review");
   await p.waitForURL("**/#review");
   await shot("review");
   await p.setViewportSize({ width: 390, height: 844 });
