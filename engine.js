@@ -145,28 +145,67 @@ function resultSwing(data, i, side) {
 }
 // Legal static exchange evaluation. Each side can decline a recapture.
 // The initial capture counts, so a defended queen trade is not a queen sacrifice.
-function exchangeGain(board, square, memo) {
+function exchangeGain(board, square, memo = new Map()) {
   const key = board.fen();
   if (memo.has(key)) return memo.get(key);
-  let gain = 0;
-  for (const capture of board.moves({ verbose: true })) {
-    if (capture.to !== square || !capture.captured) continue;
-    const proceeds =
-      value[capture.captured] +
-      (capture.promotion ? value[capture.promotion] - 1 : 0);
-    if (proceeds <= gain) continue;
-    const reply = exchangeGain(new Chess(capture.after), square, memo);
-    gain = Math.max(gain, proceeds - reply);
+  let best = { gain: 0 };
+  for (const from of board.attackers(square, board.turn())) {
+    for (const capture of board.moves({ square: from, verbose: true })) {
+      if (capture.to !== square || !capture.captured) continue;
+      const proceeds =
+        value[capture.captured] +
+        (capture.promotion ? value[capture.promotion] - 1 : 0);
+      if (proceeds <= best.gain) continue;
+      const reply = exchangeGain(new Chess(capture.after), square, memo);
+      const gain = proceeds - reply.gain;
+      if (gain > best.gain) best = { gain, capture };
+    }
   }
-  memo.set(key, gain);
-  return gain;
+  memo.set(key, best);
+  return best;
+}
+
+// Look for a legal, profitable acceptance even when the opponent declined.
+// A discovered offer must expose material that wasn't already hanging.
+export function sacrificeOffer(move) {
+  if (move.promotion || move.san.endsWith("#")) return null;
+  const taken = value[move.captured] || 0;
+  const after = new Chess(move.after);
+  const enemy = after.turn();
+  let prior;
+  function offer(square, piece) {
+    if (value[piece] - taken < 2 || !after.isAttacked(square, enemy))
+      return null;
+    const { gain, capture } = exchangeGain(after, square);
+    if (gain <= taken) return null;
+    if (square !== move.to) {
+      const parts = move.before.split(" ");
+      parts[1] = enemy;
+      parts[3] = "-";
+      prior ??= new Chess(parts.join(" "));
+      if (exchangeGain(prior, square).gain > 0) return null;
+    }
+    return {
+      square,
+      piece,
+      cost: gain - taken,
+      lan: capture.lan,
+      san: capture.san,
+    };
+  }
+  let strongest = offer(move.to, move.piece);
+  for (const row of after.board()) {
+    for (const p of row) {
+      if (!p || p.color !== move.color || p.square === move.to) continue;
+      if (value[p.type] - taken <= (strongest?.cost || 0)) continue;
+      const exposed = offer(p.square, p.type);
+      if (exposed && exposed.cost > (strongest?.cost || 0)) strongest = exposed;
+    }
+  }
+  return strongest;
 }
 export function sacrificeCost(move) {
-  const taken = value[move.captured] || 0;
-  if (value[move.piece] - taken < 2 || move.promotion) return 0;
-  const board = new Chess(move.after);
-  if (!board.isAttacked(move.to, board.turn())) return 0;
-  return Math.max(0, exchangeGain(board, move.to, new Map()) - taken);
+  return sacrificeOffer(move)?.cost || 0;
 }
 // Compare candidate moves at the same depth. Keep just enough evidence for a
 // second-best gap and for recognizing sound alternatives in a saved game.
@@ -219,14 +258,7 @@ export function grades(g, data, book) {
     const forced = new Chess(m.before).moves().length === 1;
     if (forced || m.san.endsWith("#")) loss = 0;
     const sac =
-      best &&
-      !forced &&
-      !theory &&
-      side * b.score > 0 &&
-      (side * a.score < 600 || a.mate * side > 0 || (gap ?? 0) > 10) &&
-      m.piece !== "p" &&
-      !m.san.endsWith("#") &&
-      sacrificeCost(m) > 0;
+      best && !forced && !(b.mate * side < 0) ? sacrificeOffer(m) : null;
     let grade = m.san.endsWith("#")
       ? 2
       : loss > 19
@@ -264,6 +296,7 @@ export function grades(g, data, book) {
                           : 4;
     const item = {
       grade,
+      sacrifice: sac,
       forced,
       gap,
       missedMate: !!missedMate && !best && !forced,

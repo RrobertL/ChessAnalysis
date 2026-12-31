@@ -838,3 +838,125 @@ body
   outline: 2px solid var(--glass-text);
   outline-offset: 1px;
 }
+
+/* Keep the feedback close to the control or move that changed. */
+body .app .brilliantReview {
+  width: 100%;
+  text-align: left;
+}
+body .app .brilliantReview > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 9px;
+}
+body .app .brilliantReview button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--tile);
+  border: 1px solid var(--edge);
+  font: 500 14px var(--numbers);
+}
+body .app .brilliantReview .moveMark {
+  width: 21px;
+  height: 21px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-motion="true"]
+    :is(
+      .glassRail,
+      .analysisCoach,
+      .scoreSheet,
+      .brilliantReview,
+      .weekActions,
+      .coachTrend,
+      .rpTabs,
+      .growth nav,
+      .puzzlePrompt,
+      .panel > footer
+    )
+    button:enabled:not(.sq, .gameBars button) {
+    transition:
+      scale 140ms ease-out,
+      background-color 150ms,
+      border-color 150ms;
+  }
+  .app[data-motion="true"]
+    :is(
+      .glassRail,
+      .analysisCoach,
+      .scoreSheet,
+      .brilliantReview,
+      .weekActions,
+      .coachTrend,
+      .rpTabs,
+      .growth nav,
+      .puzzlePrompt,
+      .panel > footer
+    )
+    button:enabled:not(.sq, .gameBars button):active {
+    scale: 0.97;
+    transition-duration: 65ms;
+  }
+  .app[data-motion="true"] .analysisCoach header .moveMark[data-grade="0"] {
+    animation: gradeReveal 350ms ease-out;
+  }
+  .app[data-motion="true"] .gameBars i {
+    transition: height 240ms ease-out;
+  }
+  .app[data-motion="true"] .railOptions:not([hidden]) {
+    animation: railEnter 155ms ease-out;
+  }
+}
+@keyframes gradeReveal {
+  from {
+    scale: 0.75;
+    opacity: 0.55;
+  }
+  55% {
+    scale: 1.12;
+    filter: drop-shadow(0 0 5px #3ecdbc77);
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes railEnter {
+  from {
+    opacity: 0.45;
+    translate: 0 -4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+  }
+}
+body .app .panel .depth button:first-child {
+  height: 40px;
+  border-radius: 9px;
+  background: linear-gradient(
+      to right,
+      var(--ice) var(--pct),
+      var(--edge) var(--pct)
+    )
+    left bottom/100% 2px no-repeat;
+}
+body .app .panel .depth button:first-child code {
+  color: var(--sub);
+  background: transparent;
+  border: 0;
+  font: 500 13px var(--ui);
+}
+body .app .panel .depth button:first-child:enabled:hover code {
+  color: var(--ink);
+}
+body .app .panel .depth button:last-child {
+  min-height: 40px;
+  min-width: 40px;
+}

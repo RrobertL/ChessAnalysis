@@ -746,14 +746,17 @@ function progressSample(full) {
   return { ordered, n, recent };
 }
 
-function nextFocus(games) {
-  const errors = games
+function trainingErrors(games) {
+  return games
     .flatMap((g) => g.turns)
     .filter(
       (t) =>
         ["Blunder", "Mistake", "Miss"].includes(t.grade) &&
         t.best.lan !== t.m.lan,
     );
+}
+function nextFocus(games) {
+  const errors = trainingErrors(games);
   const ideas = [
     [
       "Clock",
@@ -800,6 +803,7 @@ function nextFocus(games) {
         label,
         tip,
         list,
+        match,
         count: new Set(list.map((t) => t.g)).size,
       };
     })
@@ -816,6 +820,14 @@ function GameTrend({ full, open, start }) {
   const index = rows.findIndex((r) => r.g === selected);
   const chosen = rows[index];
   const focus = nextFocus(chosen ? [chosen] : recent);
+  const previousCount =
+    comparing && !chosen
+      ? new Set(
+          trainingErrors(ordered.slice(0, n))
+            .filter(focus.match)
+            .map((t) => t.g),
+        ).size
+      : null;
   const drills = [
     ...new Map(focus.list.map((t) => [practiceKey(t), t])).values(),
   ].slice(0, 3);
@@ -904,13 +916,23 @@ function GameTrend({ full, open, start }) {
                 {focus.list.length === 1 ? "error" : "errors"} {focus.label}
               </h3>
               <p>
-                {!chosen &&
-                  recent.length > 1 &&
-                  "In " +
+                {previousCount != null
+                  ? "This happened in " +
                     focus.count +
-                    " of your latest " +
-                    recent.length +
-                    " games. "}
+                    " of your last " +
+                    n +
+                    " games, compared with " +
+                    previousCount +
+                    " of the previous " +
+                    n +
+                    ". "
+                  : !chosen && recent.length > 1
+                    ? "This happened in " +
+                      focus.count +
+                      " of your last " +
+                      recent.length +
+                      " games. "
+                    : ""}
                 {focus.tip}
               </p>
               <button

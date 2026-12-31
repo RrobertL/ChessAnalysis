@@ -219,6 +219,54 @@ const defaults = {
 };
 const gradeOrder = [0, 1, 2, 3, 4, 5, 10, 6, 7, 8, 9];
 const displayGrade = (r) => (r?.forced ? 10 : r?.grade);
+// Only search a hypothetical capture when the player asks to see it.
+function Acceptance({ move, offer, solution, explore, notify }) {
+  const [busy, wait] = state(false);
+  const active = useRef(null);
+  effect(
+    () => () => {
+      const pending = active.current;
+      active.current = null;
+      pending?.stop();
+    },
+    [],
+  );
+  async function show() {
+    if (active.current) return;
+    const capture = line(move.after, [offer.lan])[0];
+    if (!capture) return;
+    let pv = solution[0] === offer.lan ? solution.slice(1, 6) : [];
+    if (!pv.length && !new Chess(capture.after).isGameOver()) {
+      let search;
+      try {
+        search = worker();
+        active.current = search;
+        wait(true);
+        const rows = await search.run(capture.after, 1, "movetime 600");
+        if (active.current !== search) return;
+        pv = rows[0]?.pv?.slice(0, 5) || [];
+      } catch {
+        if (active.current !== search && search) return;
+      } finally {
+        if (search && active.current === search) {
+          active.current = null;
+          search.stop();
+          wait(false);
+        }
+      }
+      if (!pv.length)
+        notify("Only the capture is available. Try again to check the reply.");
+    }
+    explore(move.after, [offer.lan, ...pv], 1, "If taken");
+  }
+  return (
+    <button className="gold" disabled={busy} onClick={show}>
+      <Play />
+      {busy ? "Checking…" : "If taken"}
+    </button>
+  );
+}
+
 function Btn({ icon: I, children, onClick, ...props }) {
   return (
     <button
@@ -1006,6 +1054,8 @@ function App() {
     [branch, B] = state(shared?.branch ?? null),
     [data, D] = state(g.data || []),
     [lines, L] = state([]),
+    [liveFailed, setLiveFailed] = state(false),
+    [liveRetry, retryLive] = state(0),
     [depth, Depth] = state(0),
     [mini, Mini] = state(""),
     [version, V] = state(0),
@@ -1183,19 +1233,6 @@ function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => Toast(""), 2700);
   }
-  function press(e) {
-    const button = e.target.closest("button:enabled");
-    if (!button || button.closest("aside") || button.matches(".sq")) return;
-    if (
-      opt.animate &&
-      button.animate &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      button.animate([{ scale: "0.985" }, { scale: "1" }], {
-        duration: 140,
-        easing: "ease-out",
-      });
-  }
   function store(all) {
     G(all);
     if (!end && all.length) {
@@ -1356,11 +1393,20 @@ function App() {
     return () => window.removeEventListener("keydown", key);
   });
   effect(() => {
-    document.querySelector(".moves .selected")?.scrollIntoView({
-      block: "nearest",
-      inline: "center",
-      behavior: opt.animate ? "smooth" : "instant",
-    });
+    const selected = document.querySelector(".strip .moves .selected");
+    if (!selected) return;
+    const strip = selected.parentElement;
+    function center() {
+      const item = selected.getBoundingClientRect();
+      const viewport = strip.getBoundingClientRect();
+      strip.scrollLeft +=
+        item.left - viewport.left + (item.width - viewport.width) / 2;
+    }
+    center();
+    const observer = new ResizeObserver(center);
+    observer.observe(strip);
+    observer.observe(selected);
+    return () => observer.disconnect();
   }, [pos, page]);
   effect(() => {
     if (!review || done) return;
@@ -1416,7 +1462,11 @@ function App() {
     Preview("");
   }, [current]);
   effect(() => {
-    if (!analysis || !opt.live || practice != null) return;
+    setLiveFailed(false);
+    if (!analysis || !opt.live || practice != null) {
+      L([]);
+      return;
+    }
     if (new Chess(current).isGameOver()) {
       L([]);
       return;
@@ -1426,18 +1476,18 @@ function App() {
     try {
       w = worker();
     } catch {
+      setLiveFailed(true);
       notify("Live engine unavailable. Toggle it to retry.");
       return;
     }
     w.run(current, 3, "depth " + (depth || opt.depth), L).then((rows) => {
-      if (active && !rows.length)
-        notify("Live engine stopped. Toggle it to retry.");
+      if (active && !rows.length) setLiveFailed(true);
     });
     return () => {
       active = false;
       w.stop();
     };
-  }, [current, analysis, opt.live, depth, opt.depth, practice]);
+  }, [current, analysis, opt.live, depth, opt.depth, practice, liveRetry]);
   const average = (color, from, to) => accuracy(moves, result, color, from, to);
   const stages = useMemo(() => phases(moves, book), [moves]);
   const ratings =
@@ -1560,50 +1610,65 @@ function App() {
         ? "Your opponent can respond with " + response[0].san + "."
         : "";
   const tactical = move && !branch ? explain(move) : "";
-  const message =
-    n === 10
+  const offer = n === 0 ? result[pos - 1]?.sacrifice : null;
+  const offeredPiece =
+    offer && { n: "knight", b: "bishop", r: "rook", q: "queen" }[offer.piece];
+  const message = offer
+    ? "The " +
+      offeredPiece +
+      " on " +
+      offer.square +
+      " can be taken with " +
+      offer.san +
+      ". " +
+      (r?.mate * (move.color === "w" ? 1 : -1) > 0
+        ? "Even the best defense can’t stop mate."
+        : solution[0] === offer.lan && response[1]
+          ? "After that, " + response[1].san + " is the follow-up."
+          : response[0] && response[0].lan !== offer.lan
+            ? "The strongest reply is " + response[0].san + "."
+            : "Look for the follow-up after the capture.")
+    : n === 10
       ? "This was the only legal move, so it doesn’t affect accuracy."
       : (move && describeLine(move)) ||
         (mate
           ? "Checkmate. The king has no legal escape."
-          : n === 0
-            ? "Brilliant idea! You leave a piece hanging for "
-            : n === 5
-              ? "This is a known opening move. " +
-                (book.get(
-                  moves
-                    .slice(0, pos)
-                    .map((m) => m.san)
-                    .join(" "),
-                ) || "")
-              : n >= 6
-                ? detail +
-                  (better
-                    ? missed.startsWith(better + " ")
-                      ? " " + missed
-                      : " Instead, try " + better + ". " + missed
-                    : "")
-                : tactical
-                  ? tactical
-                  : move?.san.includes("+")
-                    ? "Check! Your opponent must respond to the threat."
-                    : move?.captured
-                      ? "This capture removes the " +
-                        {
-                          p: "pawn",
-                          r: "rook",
-                          n: "knight",
-                          q: "queen",
-                          b: "bishop",
-                        }[move.captured] +
-                        " on " +
-                        move.to +
-                        "."
-                      : n === 2
-                        ? "This is Stockfish’s top choice."
-                        : pos
-                          ? "This keeps the position close to the engine’s preferred line."
-                          : "Ready to review your game?");
+          : n === 5
+            ? "This is a known opening move. " +
+              (book.get(
+                moves
+                  .slice(0, pos)
+                  .map((m) => m.san)
+                  .join(" "),
+              ) || "")
+            : n >= 6
+              ? detail +
+                (better
+                  ? missed.startsWith(better + " ")
+                    ? " " + missed
+                    : " Instead, try " + better + ". " + missed
+                  : "")
+              : tactical
+                ? tactical
+                : move?.san.includes("+")
+                  ? "Check! Your opponent must respond to the threat."
+                  : move?.captured
+                    ? "This capture removes the " +
+                      {
+                        p: "pawn",
+                        r: "rook",
+                        n: "knight",
+                        q: "queen",
+                        b: "bishop",
+                      }[move.captured] +
+                      " on " +
+                      move.to +
+                      "."
+                    : n === 2
+                      ? "This is Stockfish’s top choice."
+                      : pos
+                        ? "This keeps the position close to the engine’s preferred line."
+                        : "Ready to review your game?");
   const arrows =
     practice != null
       ? []
@@ -1628,7 +1693,11 @@ function App() {
   const board = (
     <Board {...{ fen: current, flip, opt, move, n, arrows, play }} />
   );
-  const highlight = result.findIndex((r) => r.grade === 0),
+  const highlights = result.flatMap((r, i) =>
+      r.grade === 0 && (scope === "Both" || moves[i].color === scope)
+        ? [i]
+        : [],
+    ),
     share = () => M("Share this move");
   const soundToggle = (
     <button
@@ -1807,29 +1876,23 @@ function App() {
           </button>
         </section>{" "}
         <div className="coach">
-          {highlight >= 0 ? (
-            <>
-              <span>
-                You found{" "}
-                <b>
-                  {result.filter((r) => r.grade === 0).length} brilliant{" "}
-                  {result.filter((r) => r.grade === 0).length === 1
-                    ? "move"
-                    : "moves"}
-                </b>{" "}
-                here. Go on, show someone.
-              </span>
-              <button
-                className="gold"
-                onClick={() => {
-                  I(highlight + 1);
-                  share();
-                }}
-              >
-                <Share2 />
-                Share this move
-              </button>
-            </>
+          {highlights.length ? (
+            <div className="brilliantReview">
+              <b>
+                {highlights.length} brilliant{" "}
+                {highlights.length === 1 ? "move" : "moves"}
+              </b>
+              <div>
+                {highlights.map((i) => (
+                  <button key={i} onClick={() => go(i + 1)}>
+                    <Badge n={0} />
+                    {Math.floor(i / 2) + 1}
+                    {moves[i].color === "w" ? ". " : "… "}
+                    {moves[i].san}
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : (
             <>
               {" "}
@@ -1986,12 +2049,21 @@ function App() {
             <code>{fmt(score)}</code>
           </header>
           <div>
-            {variationFeedback ||
-              describeLine(move) ||
-              explain(move) ||
-              (move
-                ? "Follow the continuation below."
-                : "Watch the engine’s recommended continuation.")}
+            {branch.title === "If taken" && branch.at === 1 && branch.moves[1]
+              ? "After " +
+                move.san +
+                ", play " +
+                branch.moves[1].san +
+                ". " +
+                (describeLine(branch.moves[1]) ||
+                  explain(branch.moves[1]) ||
+                  "Step forward to see the continuation.")
+              : variationFeedback ||
+                describeLine(move) ||
+                explain(move) ||
+                (move
+                  ? "Follow the continuation below."
+                  : "Watch the engine’s recommended continuation.")}
           </div>
           <p className="variation">
             {branch.previous && (
@@ -2053,7 +2125,7 @@ function App() {
         <>
           <header>
             <span>
-              <Badge n={n} /> <b>{move?.san || "Game review"}</b>{" "}
+              <Badge key={pos} n={n} /> <b>{move?.san || "Game review"}</b>{" "}
               {n != null && " · " + quality[n]}
             </span>
             <code>{fmt(r)}</code>
@@ -2079,13 +2151,6 @@ function App() {
             {better &&
               (n === 3 || n === 4) &&
               " Stockfish prefers " + better + ". " + explain(alternative)}
-            {n === 0 &&
-              message.endsWith("for ") &&
-              (r?.mate ? (
-                <u onClick={() => M("Checkmate finish")}>mate.</u>
-              ) : (
-                "a stronger attack."
-              ))}
           </div>
           <footer>
             {!pos ? (
@@ -2094,7 +2159,13 @@ function App() {
               </button>
             ) : (
               <>
-                {!mate && solution.length > 0 && (
+                {offer && (
+                  <Acceptance
+                    key={current}
+                    {...{ move, offer, solution, explore, notify }}
+                  />
+                )}
+                {!mate && solution.length > 0 && solution[0] !== offer?.lan && (
                   <button
                     onClick={() => explore(current, solution, 0, "Show moves")}
                   >
@@ -2133,20 +2204,32 @@ function App() {
     <>
       <header className="depth">
         <button
-          title="Go deeper"
-          disabled={!opt.live || (depth || opt.depth) >= 35}
-          onClick={() => Depth((depth || opt.depth) + 5)}
+          title={liveFailed ? "Retry live analysis" : "Go deeper"}
+          disabled={!opt.live || (!liveFailed && (depth || opt.depth) >= 35)}
+          onClick={() =>
+            liveFailed
+              ? retryLive((v) => v + 1)
+              : Depth(Math.min(35, (depth || opt.depth) + 5))
+          }
           style={{
             "--pct": (100 * (live?.d || 0)) / (depth || opt.depth) + "%",
           }}
         >
           <code>
-            {live?.d || 0}
-            {(depth || opt.depth) < 35 ? " +" : ""}
+            {!opt.live
+              ? "Live analysis off"
+              : liveFailed
+                ? "Retry live analysis"
+                : !live?.d
+                  ? "Analyzing…"
+                  : "Depth " +
+                    live.d +
+                    ((depth || opt.depth) < 35 ? " · Go deeper" : "")}
           </code>
         </button>
         <Btn
           title="Live engine"
+          aria-pressed={opt.live}
           icon={Zap}
           className={opt.live ? "gold" : ""}
           onClick={() => setOpt("live", !opt.live)}
@@ -2193,7 +2276,6 @@ function App() {
   );
   return (
     <div
-      onClickCapture={press}
       data-motion={opt.animate}
       className={
         "app " +
@@ -2592,29 +2674,6 @@ function App() {
               />
             </nav>
             <section className="panel">
-              {analysis &&
-                opt.animate &&
-                n === 0 &&
-                !branch &&
-                practice == null && (
-                  <div
-                    className="sparkles"
-                    key={"spark" + pos}
-                    aria-hidden="true"
-                  >
-                    {Array.from({ length: 22 }, (_, i) => (
-                      <span
-                        key={i}
-                        style={{
-                          "--dx": Math.sin(i * 18.3) * 110 + "px",
-                          "--dy": -38 - ((i * 73) % 100) + "px",
-                          "--r": i * 179 + "deg",
-                          animationDelay: (i % 5) * 0.045 + "s",
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
               {!done && analysis && progress}
               {practice != null ? (
                 <>

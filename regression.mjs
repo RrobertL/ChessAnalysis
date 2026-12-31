@@ -122,3 +122,48 @@ for (const pv of [["d6c7", "c1c7"], ["d6d8"]]) {
 assert.equal(sacrificeCost(games[0].moves[30]), 9);
 assert(sacrificeCost(games[0].moves[18]) > 0);
 console.log("Qxc7 trade and genuine sacrifice checks passed");
+
+// Best exchange sacrifices still count in winning positions and book lines.
+const testGrade = (
+  move,
+  score = 0,
+  after = score,
+  lan = move.lan,
+  opening = new Map(),
+) =>
+  grades(
+    { moves: [move] },
+    [
+      { score, pv: [lan] },
+      { score: after, pv: [] },
+    ],
+    opening,
+  ).result[0];
+const rook = games[0].moves[24];
+assert.equal(grades(games[0], cache[0], book).result[24].grade, 0);
+assert.equal(
+  testGrade(rook, 762, 740, rook.lan, new Map([[rook.san, "Study"]])).grade,
+  0,
+);
+assert.equal(testGrade(rook).sacrifice.cost, 2);
+assert.notEqual(testGrade(rook, 130, -25, "h1g1").grade, 0);
+const black = new Chess(
+  "2kr4/ppp2ppp/1q6/4p3/4P1b1/4Q3/P2N1PPP/4KB1R b K - 0 16",
+).move("Qb1+");
+assert.equal(testGrade(black, -2000).sacrifice.san, "Nxb1");
+const legalTrap = parse(
+  "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 *",
+)[0].moves.at(-1);
+assert.equal(testGrade(legalTrap).sacrifice.square, "d1");
+const pinned = new Chess("4k3/4n3/8/8/8/2B5/8/K3R3 w - - 0 1").move("Bf6");
+assert.equal(sacrificeCost(pinned), 0);
+const unrelated = new Chess("6k1/8/8/8/8/r7/8/Q5K1 w - - 0 1").move("Kh1");
+assert.equal(sacrificeCost(unrelated), 0);
+const forcedBlock = new Chess("rr5k/8/8/8/8/8/2B5/K7 w - - 0 1");
+const block = forcedBlock.move("Ba4");
+assert.ok(sacrificeCost(block) > 0);
+assert.equal(testGrade(block).forced, true);
+assert.notEqual(testGrade(block).grade, 0);
+console.log(
+  "Exchange, drawing, declined, indirect and black sacrifices passed",
+);

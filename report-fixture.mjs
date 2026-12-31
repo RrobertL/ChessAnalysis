@@ -4,16 +4,17 @@ import { keyOf, dayKey } from "./report.js";
 export async function seedReport(
   p,
   base = process.env.TEST_URL || "http://localhost:3050",
+  index = 1,
 ) {
   await p.goto(base);
   await p.locator("aside").waitFor({ state: "attached" });
   const raw = read("fixtures/examples.pgn", "utf8"),
     cache = JSON.parse(read("examples.json"));
-  const game = parse(raw, "Chess.com", "Paul Morphy")[1];
+  const game = parse(raw, "Chess.com", "Paul Morphy")[index];
   game.h.Date = dayKey().replaceAll("-", ".");
   game.h.TimeControl = "600";
   game.reviewedAt = Date.now();
-  game.data = cache[1];
+  game.data = cache[index];
   const games = [game];
   const saved = {
     keys: games.map(keyOf),

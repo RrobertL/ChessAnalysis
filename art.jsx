@@ -346,7 +346,7 @@ export const badgeColors = [
   "#bbc1dc",
 ];
 export const descriptions = [
-  "A strong sacrifice that keeps the advantage.",
+  "The top move offers a piece or an exchange that can legally be taken for a material gain.",
   "A standout move that changes the game or beats the alternatives.",
   "The engine’s first choice at the reviewed depth.",
   "Almost as strong as the engine’s first choice.",
