@@ -393,42 +393,6 @@ body .app aside {
   margin: 9px 10px;
   flex: none;
 }
-body .app aside > button[title]:not(.gold) {
-  display: flex;
-  align-items: center;
-  min-height: 50px;
-  padding: 9px 15px;
-  margin: 0;
-  gap: 14px;
-  color: var(--sub);
-  font: 500 16px/1.3 var(--ui);
-  letter-spacing: -0.02em;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  box-shadow: none !important;
-  transition:
-    color 0.14s,
-    background 0.14s;
-}
-body .app aside > button[title]:not(.gold) svg.lucide {
-  width: 22px;
-  height: 22px;
-  stroke-width: 1.7;
-  flex: none;
-}
-body .app aside > button[title]:is(:hover, [aria-expanded="true"]):not(.gold) {
-  color: var(--ink);
-  background: var(--tile);
-}
-body
-  .app
-  aside
-  > button[title]:is([aria-current="page"], [data-current="true"]):not(.gold) {
-  color: var(--ice);
-  background: color-mix(in srgb, var(--ice) 11%, transparent);
-  border-color: color-mix(in srgb, var(--ice) 14%, transparent);
-}
 body .app aside .stats {
   padding: 12px 10px 6px;
 }
@@ -459,7 +423,7 @@ body .app aside .railOptions button[title="Import games"]::after {
 body .app aside .railOptions button[title="Import games"] {
   box-shadow: none !important;
 }
-body .app aside > button.railToggle[title]:not(.gold) svg:last-child {
+body .app aside .railToggle[title] svg:last-child {
   width: 16px;
   margin-left: auto;
   transition: transform 0.16s;
@@ -573,4 +537,304 @@ body .app aside button[title]:enabled:is(:hover, :active) {
     transform: none !important;
     rotate: 180deg;
   }
+}
+/* A single translucent pane per set of related controls. */
+body .app {
+  --frost:
+    linear-gradient(115deg, #dbeaff39, #adc8f615 44%, #b9e1ff24),
+    radial-gradient(ellipse at 12% 0%, #99def52e, transparent 58%),
+    radial-gradient(70% 160% at 68% 0%, #537ea660, transparent), #23374e83;
+  --glass-edge: #c6ddff42;
+  --glass-text: #eff6ff;
+}
+body .app.light {
+  --frost: linear-gradient(140deg, #ffffffb5, #dbeaff55), #adc9dd88;
+  --glass-edge: #809bb960;
+  --glass-text: #1a344b;
+}
+body .app:not(.light) aside {
+  background:
+    radial-gradient(ellipse 90% 250px at 16% 20%, #335f7b95, transparent),
+    radial-gradient(ellipse 75% 190px at 93% 32%, #334f94a0, transparent),
+    radial-gradient(ellipse 90% 155px at 30% 100%, #4260886b, transparent),
+    #0b1018 !important;
+}
+body
+  .app
+  :is(
+    .glassRail,
+    .growth nav[aria-label="Personal training"],
+    .rp.loaded .rpTabs,
+    .rpSwitch.segments,
+    .rpSwitch:has(> button.selected),
+    .trendPicker
+  ) {
+  background: var(--frost);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 #ffffff38,
+    inset 0 -1px 1px #ffffff0a;
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border-radius: 17px;
+  padding: 7px;
+  gap: 4px;
+}
+body .app .glassRail {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+}
+body .app .glassRail .railDivider {
+  background: var(--glass-edge);
+  margin: 4px 10px;
+}
+body .app .glassRail > button[title] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  margin: 0;
+  gap: 13px;
+  padding: 10px 13px;
+  min-height: 50px;
+  font: 500 16px/1.3 var(--ui);
+  letter-spacing: -0.02em;
+}
+body .app .glassRail > button[title] svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.7;
+  color: inherit !important;
+  flex: none;
+}
+body .app .glassRail .railOptions {
+  border-color: var(--glass-edge);
+  margin-left: 23px;
+  padding-left: 6px;
+}
+body .app .glassRail .railOptions button[title] {
+  padding-inline: 9px;
+}
+body
+  .app.app
+  :is(
+    .glassRail,
+    .growth nav[aria-label="Personal training"],
+    .rp.loaded .rpTabs,
+    .rpSwitch.segments,
+    .rpSwitch:has(> button.selected),
+    .trendPicker
+  )
+  button[title],
+body
+  .app.app
+  :is(
+    .growth nav[aria-label="Personal training"],
+    .rp.loaded .rpTabs,
+    .rpSwitch.segments,
+    .rpSwitch:has(> button.selected),
+    .trendPicker
+  )
+  button {
+  color: var(--glass-text) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  font-weight: 500;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+  transform: none;
+  filter: none;
+}
+body
+  .app.app
+  :is(
+    .glassRail,
+    .growth nav[aria-label="Personal training"],
+    .rp.loaded .rpTabs,
+    .rpSwitch.segments,
+    .rpSwitch:has(> button.selected),
+    .trendPicker
+  )
+  button:is(:hover, [aria-expanded="true"]):enabled {
+  background-color: #ffffff17 !important;
+}
+body
+  .app.app
+  :is(
+    .glassRail,
+    .growth nav[aria-label="Personal training"],
+    .rp.loaded .rpTabs,
+    .rpSwitch.segments,
+    .rpSwitch:has(> button.selected),
+    .trendPicker
+  )
+  button:is(
+    [aria-current="page"],
+    [aria-pressed="true"],
+    .selected,
+    [data-current="true"][aria-expanded="false"]
+  ):enabled {
+  color: #fafbff !important;
+  background: linear-gradient(115deg, #191b27, #343745) !important;
+  border-color: #171c2c !important;
+  box-shadow:
+    inset 0 1px 1px #ffffff13,
+    0 1px 1px #ffffff20 !important;
+}
+body .app :is(.growth nav, .rp.loaded .rpTabs) button svg.lucide {
+  color: inherit !important;
+}
+body .app .growth nav[aria-label="Personal training"] {
+  margin-bottom: 18px;
+}
+@media (min-width: 1181px) {
+  body .app.compact aside .glassRail {
+    padding: 4px;
+  }
+  body .app.compact aside .glassRail button[title] {
+    padding-inline: 0;
+    justify-content: center;
+  }
+}
+@media (min-width: 891px) and (max-width: 1180px) {
+  body .app:not(.compact) aside .glassRail {
+    padding: 4px;
+  }
+  body .app:not(.compact) aside .glassRail button[title] {
+    padding-inline: 0;
+    justify-content: center;
+  }
+  body .app.compact aside .glassRail button[title] {
+    padding-inline: 7px;
+    gap: 7px;
+    font-size: 15px;
+  }
+}
+.coachTrend {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.coachTrend header,
+.trendPicker,
+.metricChange {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.coachTrend header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+body .app .coachTrend h2 {
+  font: 530 24px var(--ui);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+body .app .coachTrend .trendPicker {
+  padding: 4px;
+  border-radius: 14px;
+}
+body .app .coachTrend .trendPicker button {
+  padding: 7px 14px;
+  font-size: 14px;
+  min-height: 38px;
+}
+.trendBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6%;
+}
+.metricChange {
+  font: 500 28px var(--numbers);
+  color: var(--sub);
+  margin: 7px 0;
+}
+.metricChange b {
+  color: var(--ice);
+  font-weight: 550;
+}
+body .app .coachTrend .gameBars button {
+  height: 76px;
+  display: flex;
+  align-items: end;
+  padding: 0 1px;
+  min-height: 0;
+}
+body .app .coachTrend .gameBars i {
+  background: var(--sub);
+  opacity: 0.54;
+}
+body .app .coachTrend .gameBars [data-recent="true"] i {
+  background: var(--ice);
+  opacity: 0.88;
+}
+body .app .coachTrend .gameBars button:is(:hover, [aria-pressed="true"]) i {
+  opacity: 1;
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+body .app .coachTrend h3 {
+  font: 520 21px/1.25 var(--ui);
+  letter-spacing: -0.03em;
+  margin: 9px 0;
+}
+body .app .coachTrend p {
+  font: 400 15px/1.55 var(--ui);
+  color: var(--sub);
+  margin: 0 0 12px;
+}
+body .app .coachTrend .retryFocus {
+  color: var(--ice);
+  background: var(--tile);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-height: 44px;
+  font: 500 15px var(--ui);
+  margin-right: 8px;
+}
+@media (max-width: 760px) {
+  .trendBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  body .app .coachTrend .trendPicker button {
+    min-height: 44px;
+  }
+}
+
+body
+  .app.app
+  :is(.growthTop, .coachTrend, .rpHeader, .rpHead, .rpSwitch)
+  > button:not(.selected, .plain, .gold, [aria-pressed="true"], .editPlayer),
+body .app.app .coachTrend .retryFocus {
+  background: var(--frost);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-edge);
+  border-radius: 11px;
+  color: var(--glass-text);
+  box-shadow: inset 0 1px 0 #ffffff23 !important;
+}
+body .app.app .rpSwitch:is(.segments, :has(> button.selected)) {
+  padding: 4px;
+  border-radius: 14px;
+}
+body .app.app .rpSwitch:is(.segments, :has(> button.selected)) > button {
+  box-shadow: none !important;
+}
+body .app.app .glassRail .railOptions {
+  border-color: var(--glass-edge);
+}
+body
+  .app
+  :is(.glassRail, .rp.loaded .rpTabs, .growth nav, .trendPicker)
+  button:focus-visible {
+  outline: 2px solid var(--glass-text);
+  outline-offset: 1px;
 }

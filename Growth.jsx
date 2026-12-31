@@ -682,7 +682,7 @@ export function Growth(props) {
               )}
             </section>
           )}
-          <GameTrend full={full} open={props.open} />
+          <GameTrend full={full} open={props.open} start={start} />
           <button className="roadLink" onClick={() => go(3)}>
             <Route />
             <div>
@@ -729,69 +729,216 @@ export function Growth(props) {
   );
 }
 
-// Keep the two samples disjoint and compare games at a single pace.
-function GameTrend({ full, open }) {
-  const bySpeed = new Map();
-  for (const r of full) {
-    if (!bySpeed.has(r.pace)) bySpeed.set(r.pace, []);
-    bySpeed.get(r.pace).push(r);
+// A comparison uses equal, non-overlapping windows at a single pace.
+function progressSample(full) {
+  const speeds = new Map();
+  for (const game of full) {
+    if (!Number.isFinite(game.acc)) continue;
+    if (!speeds.has(game.pace)) speeds.set(game.pace, []);
+    speeds.get(game.pace).push(game);
   }
-  const pool = [...bySpeed.values()].sort((a, b) => b.length - a.length)[0];
-  const [picked, pick] = useState(null);
-  if (!pool || pool.length < 8) return null;
-  const n = Math.floor(pool.length / 2);
-  const ordered = pool.slice(0, 2 * n).reverse();
-  const counts = ordered.map(
-    (r) => r.turns.filter((t) => t.grade === "Blunder").length,
+  const pool =
+    [...speeds.values()].sort((a, b) => b.length - a.length)[0] || [];
+  const games = pool.sort((a, b) => b.date.localeCompare(a.date));
+  const n = Math.floor(games.length / 2);
+  const ordered = games.slice(0, n * 2).reverse();
+  const recent = n >= 4 ? ordered.slice(n) : games.slice().reverse();
+  return { ordered, n, recent };
+}
+
+function nextFocus(games) {
+  const errors = games
+    .flatMap((g) => g.turns)
+    .filter(
+      (t) =>
+        ["Blunder", "Mistake", "Miss"].includes(t.grade) &&
+        t.best.lan !== t.m.lan,
+    );
+  const ideas = [
+    [
+      "Clock",
+      "under time pressure",
+      "When your clock runs low, check for threats to your king and loose pieces before choosing a move.",
+      (t) => t.tags.includes("Clock"),
+    ],
+    [
+      "Conversion",
+      "while ahead",
+      "Look for your opponent’s strongest check before trading into a simpler position.",
+      (t) => t.tags.includes("Conversion"),
+    ],
+    [
+      "Tactics",
+      "with a tactic available",
+      "Calculate checks and captures first. For each one, find the strongest reply before you commit.",
+      (t) => t.type && !t.found,
+    ],
+    [
+      "Openings",
+      "in the opening",
+      "Before developing another piece, check whether your opponent can take a central pawn or pin a defender.",
+      (t) => t.phase === "Opening",
+    ],
+    [
+      "Blunders",
+      "in the endgame",
+      "Count the moves to promotion for both sides before moving a pawn. Check whether your king can get closer.",
+      (t) => t.phase === "Endgame",
+    ],
+    [
+      "Blunders",
+      "in the middlegame",
+      "Picture your intended move. Which piece would lose its defender, and what could your opponent capture?",
+      (t) => t.phase === "Middlegame",
+    ],
+  ];
+  return ideas
+    .map(([subject, label, tip, match]) => {
+      const list = errors.filter(match).sort((a, b) => b.loss - a.loss);
+      return {
+        subject,
+        label,
+        tip,
+        list,
+        count: new Set(list.map((t) => t.g)).size,
+      };
+    })
+    .sort((a, b) => b.count - a.count || b.list.length - a.list.length)[0];
+}
+
+function GameTrend({ full, open, start }) {
+  const [accuracy, showAccuracy] = useState(true);
+  const [selected, pick] = useState(null);
+  const { ordered, n, recent } = useMemo(() => progressSample(full), [full]);
+  if (!recent.length) return null;
+  const comparing = n >= 4;
+  const rows = comparing ? ordered : recent;
+  const index = rows.findIndex((r) => r.g === selected);
+  const chosen = rows[index];
+  const focus = nextFocus(chosen ? [chosen] : recent);
+  const drills = [
+    ...new Map(focus.list.map((t) => [practiceKey(t), t])).values(),
+  ].slice(0, 3);
+  const values = rows.map((r) =>
+    accuracy ? r.acc : r.turns.filter((t) => t.grade === "Blunder").length,
   );
-  const avg = (items) => items.reduce((a, b) => a + b, 0) / n;
-  const prev = avg(counts.slice(0, n)),
-    now = avg(counts.slice(n));
-  const index = ordered.indexOf(picked);
-  const max = Math.max(1, ...counts);
+  const average = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+  const format = (v) => (accuracy ? v.toFixed(1) + "%" : v.toFixed(2));
+  const now = average(values.slice(comparing ? n : 0));
+  const max = accuracy ? 100 : Math.max(1, ...values);
+  const metric = accuracy ? "accuracy" : "blunders per game";
   return (
-    <section className="gameTrend">
-      <div>
-        <small>IN YOUR GAMES　 /　 {pool[0].pace}</small>
-        <h2>
-          {prev === now
-            ? "A steady blunder rate"
-            : now < prev
-              ? "Fewer blunders per game"
-              : "More blunders per game"}
-        </h2>
-        <p>
-          {prev.toFixed(2)} in the previous {n} games → {now.toFixed(2)} in the
-          latest {n}. Small samples can change quickly.
-        </p>
-      </div>
-      <div>
-        <div className="gameBars">
-          {ordered.map((r, i) => (
+    <section className="coachTrend" aria-label="Progress in your games">
+      <header>
+        <h2>In your games</h2>
+        <div className="trendPicker" role="group" aria-label="Progress metric">
+          {["Accuracy", "Blunders"].map((name, i) => (
             <button
-              key={i}
-              aria-pressed={i === index}
-              aria-label={
-                r.opponent + ", " + counts[i] + " blunders, game " + (i + 1)
-              }
-              onClick={() => pick(r)}
+              key={name}
+              aria-pressed={accuracy === (i === 0)}
+              onClick={() => showAccuracy(i === 0)}
             >
-              <i
-                style={{ height: Math.max(5, (counts[i] / max) * 100) + "%" }}
-              />
+              {name}
             </button>
           ))}
         </div>
-        {index < 0 ? (
-          <div className="barLabels">
-            <span>Earlier</span>Choose a game<span>Latest</span>
+      </header>
+      <div className="trendBody">
+        <div>
+          <small>
+            {rows[0].pace} · {metric}
+          </small>
+          <div className="metricChange" aria-live="polite">
+            {comparing && (
+              <>
+                <span>{format(average(values.slice(0, n)))}</span>
+                <ArrowRight />
+              </>
+            )}
+            <b>{format(now)}</b>
           </div>
-        ) : (
-          <button className="plain trendGame" onClick={() => open(picked.g)}>
-            vs {picked.opponent} · {counts[index]}{" "}
-            {counts[index] === 1 ? "blunder" : "blunders"} <ArrowUpRight />
-          </button>
-        )}
+          <div className="gameBars">
+            {rows.map((r, i) => (
+              <button
+                key={i}
+                aria-pressed={i === index}
+                data-recent={!comparing || i >= n}
+                aria-label={
+                  "Game " + (i + 1) + ", " + format(values[i]) + " " + metric
+                }
+                title={r.date + " · " + format(values[i])}
+                onClick={() => pick(i === index ? null : r.g)}
+              >
+                <i
+                  style={{ height: Math.max(4, (values[i] / max) * 100) + "%" }}
+                />
+              </button>
+            ))}
+          </div>
+          <div className="barLabels">
+            {comparing ? (
+              <>
+                <span>Previous {n}</span>
+                <span>Latest {n}</span>
+              </>
+            ) : (
+              <span>Compare after 8 games at this pace · {rows.length}/8</span>
+            )}
+          </div>
+        </div>
+        <div className="trendAdvice">
+          <small>
+            {chosen
+              ? "Game " +
+                (index + 1) +
+                " · " +
+                format(values[index]) +
+                " " +
+                metric
+              : "Next game focus"}
+          </small>
+          {focus.count ? (
+            <>
+              <h3>
+                {focus.list.length}{" "}
+                {focus.list.length === 1 ? "error" : "errors"} {focus.label}
+              </h3>
+              <p>
+                {!chosen &&
+                  recent.length > 1 &&
+                  "In " +
+                    focus.count +
+                    " of your latest " +
+                    recent.length +
+                    " games. "}
+                {focus.tip}
+              </p>
+              <button
+                className="retryFocus"
+                onClick={() => start(drills, focus.subject)}
+              >
+                Retry{" "}
+                {drills.length === 1
+                  ? "this position"
+                  : drills.length + " positions"}{" "}
+                <ArrowRight />
+              </button>
+            </>
+          ) : (
+            <>
+              <h3>No major errors in this sample</h3>
+              <p>
+                Review a close decision. Can you explain what your opponent was
+                threatening before you moved?
+              </p>
+            </>
+          )}
+          {chosen && (
+            <button className="plain" onClick={() => open(chosen.g)}>
+              Open game <ArrowUpRight />
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

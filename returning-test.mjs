@@ -87,6 +87,21 @@ try {
     await p.locator(".growthHero").innerText(),
     /Against .*move/i,
   );
+  const trend = p.locator(".coachTrend");
+  assert.equal(await trend.locator(".gameBars button").count(), 8);
+  assert.match(await trend.locator(".metricChange").innerText(), /%/);
+  await trend.getByRole("button", { name: "Blunders", exact: true }).click();
+  assert.doesNotMatch(await trend.locator(".metricChange").innerText(), /%/);
+  await trend.locator(".gameBars button").last().click();
+  await trend.getByRole("button", { name: "Open game" }).waitFor();
+  await trend.locator(".gameBars button").last().click();
+  await size(390);
+  await trend.scrollIntoViewIfNeeded();
+  await shot("glassCoach");
+  await trend.locator(".retryFocus").click();
+  await p.locator(".practicePane").waitFor();
+  await click("← Back");
+  await size(1440);
   await click("Mistake patterns");
   await p.locator(".patternCoach button").waitFor();
   assert.equal(

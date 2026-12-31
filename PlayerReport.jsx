@@ -701,7 +701,7 @@ export function PlayerReport({
               ? saved.source +
                 " · " +
                 full.length +
-                " games · " +
+                (full.length === 1 ? " game · " : " games · ") +
                 (cloud ? "Chesslab account" : "Saved on this device")
               : "See where your games turn and what to practice next. Start with up to 20 games from Chess.com, Lichess or a PGN file."}
           </span>

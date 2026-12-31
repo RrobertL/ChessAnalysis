@@ -2232,103 +2232,112 @@ function App() {
             }}
           />
         </header>
-        {railButton("Home", () => Page("Home"), page === "Home")}
-        {railButton(
-          "Report",
-          () => {
-            RequestReport(null);
-            Page("Progress");
-          },
-          page === "Progress",
-        )}
-        {railButton(
-          "Game review",
-          () => (end ? go(pos, "Report") : Page("ReviewStart")),
-          review || page === "ReviewStart",
-        )}
-        <div className="railDivider" />
-        {ready &&
-          menuGroup(
-            "Train",
-            Dumbbell,
-            ["Lesson", "Puzzles", "Basics", "Super Coach"].includes(page),
+        <nav className="glassRail" aria-label="Workspace">
+          {railButton("Home", () => Page("Home"), page === "Home")}
+          {railButton(
+            "Report",
+            () => {
+              RequestReport(null);
+              Page("Progress");
+            },
+            page === "Progress",
+          )}
+          {railButton(
+            "Game review",
+            () => (end ? go(pos, "Report") : Page("ReviewStart")),
+            review || page === "ReviewStart",
+          )}
+          <div className="railDivider" />
+          {ready &&
+            menuGroup(
+              "Train",
+              Dumbbell,
+              ["Lesson", "Puzzles", "Basics", "Super Coach"].includes(page),
+              <>
+                {" "}
+                {railButton(
+                  "Daily lesson",
+                  () => Page("Lesson"),
+                  page === "Lesson",
+                )}
+                {railButton(
+                  "Puzzles",
+                  () => Page("Puzzles"),
+                  ["Puzzles", "Basics"].includes(page),
+                )}
+                {railButton(
+                  "Super Coach",
+                  () => {
+                    Auto(false);
+                    T(null);
+                    B(null);
+                    Page("Super Coach");
+                  },
+                  page === "Super Coach",
+                )}
+              </>,
+            )}
+          {menuGroup(
+            "Games",
+            FolderOpen,
+            ["Games", "History"].includes(page),
             <>
-              {" "}
               {railButton(
-                "Daily lesson",
-                () => Page("Lesson"),
-                page === "Lesson",
+                "Game library",
+                () => Page("Games"),
+                page === "Games",
               )}
-              {railButton(
-                "Puzzles",
-                () => Page("Puzzles"),
-                ["Puzzles", "Basics"].includes(page),
-              )}
-              {railButton(
-                "Super Coach",
-                () => {
-                  Auto(false);
-                  T(null);
-                  B(null);
-                  Page("Super Coach");
-                },
-                page === "Super Coach",
-              )}
+              <button
+                title="Import games"
+                onClick={() => {
+                  expand("");
+                  beginImport();
+                }}
+              >
+                <Import />
+                <span>Import games</span>
+              </button>
             </>,
           )}
-        {menuGroup(
-          "Games",
-          FolderOpen,
-          ["Games", "History"].includes(page),
-          <>
-            {railButton("Game library", () => Page("Games"), page === "Games")}
-            <button
-              title="Import games"
-              onClick={() => {
-                expand("");
-                beginImport();
-              }}
-            >
-              <Import />
-              <span>Import games</span>
-            </button>
-          </>,
-        )}
+        </nav>
         <div className="spacer" />
         {ready && <Daily days={days} />}
-        <div className="railDivider" />
-        {menuGroup(
-          "More",
-          Ellipsis,
-          false,
-          <>
-            {railButton("Tools", () => M("Tools"))}{" "}
-            <footer
-              className="quick"
-              aria-label="Sound, downloads and appearance"
-            >
-              <Btn
-                title={opt.sound ? "Mute piece sounds" : "Unmute piece sounds"}
-                icon={opt.sound ? Volume2 : VolumeX}
-                onClick={() => setOpt("sound", !opt.sound)}
-              />
-              {!window.packed && (
+        <nav className="glassRail" aria-label="Utilities">
+          {menuGroup(
+            "More",
+            Ellipsis,
+            false,
+            <>
+              {railButton("Tools", () => M("Tools"))}{" "}
+              <footer
+                className="quick"
+                aria-label="Sound, downloads and appearance"
+              >
                 <Btn
-                  title="Download offline copy"
-                  icon={MonitorDown}
-                  onClick={() => download("Chesslab.html")}
+                  title={
+                    opt.sound ? "Mute piece sounds" : "Unmute piece sounds"
+                  }
+                  icon={opt.sound ? Volume2 : VolumeX}
+                  onClick={() => setOpt("sound", !opt.sound)}
                 />
-              )}
-              <Btn
-                icon={opt.light ? Moon : Sun}
-                title="Switch theme"
-                onClick={() => M("Theme")}
-              />
-            </footer>
-          </>,
-        )}
+                {!window.packed && (
+                  <Btn
+                    title="Download offline copy"
+                    icon={MonitorDown}
+                    onClick={() => download("Chesslab.html")}
+                  />
+                )}
+                <Btn
+                  icon={opt.light ? Moon : Sun}
+                  title="Switch theme"
+                  onClick={() => M("Theme")}
+                />
+              </footer>
+            </>,
+          )}
 
-        {railButton("Settings", () => M("Settings"))}
+          {railButton("Settings", () => M("Settings"))}
+        </nav>
         {accountsEnabled && account && !window.packed && (
           <button className="profileAccess" onClick={() => M("Account")}>
             <UserRound />
