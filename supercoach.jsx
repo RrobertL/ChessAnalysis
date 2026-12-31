@@ -1,4 +1,4 @@
-import { RookStudy } from "./art";
+import { Crystal } from "./Prism.jsx";
 import { pick, readBook, reserve, loadPuzzles } from "./puzzles.js";
 import { diagnose, weekReview } from "./development.js";
 import { dayNumber } from "./coaching.js";
@@ -276,7 +276,7 @@ export function SuperCoach(props) {
               </button>
             </div>
 
-            <RookStudy />
+            <Crystal index={5} />
           </section>
           {personal && (
             <div className="studioShortcuts">

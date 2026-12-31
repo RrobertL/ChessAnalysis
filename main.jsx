@@ -1,4 +1,5 @@
-import { Art, Badge, badgeNames, badgeColors, descriptions } from "./art";
+import { Crystal } from "./Prism.jsx";
+import { Badge, badgeNames, badgeColors, descriptions } from "./art";
 import { PuzzleLab, TrainingHome } from "./PuzzleLab.jsx";
 import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
@@ -17,6 +18,8 @@ import {
 } from "./engine";
 import { sets, reviewStreak, Daily, Insights, Principles } from "./details";
 import {
+  House,
+  Wrench,
   UserRound,
   ChessPawn,
   Pencil,
@@ -79,6 +82,7 @@ import "./style.css";
 import "./finish.css";
 import "./report.css";
 import "./workspace.css";
+import "./prism.css";
 import { explain, coachingPoint } from "./tactics";
 const imageSrc = (path) => window.packed?.[path] || path;
 function download(name, content) {
@@ -1619,6 +1623,16 @@ function App() {
     </button>
   );
   const railButton = (title, action, active = false) => {
+    const crystal = {
+      "Daily lesson": 3,
+      Puzzles: 2,
+      "Super Coach": 1,
+      Report: 4,
+      "Game library": 5,
+      "Game review": 0,
+    }[title];
+    const Utility =
+      title === "Settings" ? Settings : title === "Tools" ? Wrench : House;
     return (
       <button
         title={title}
@@ -1630,7 +1644,11 @@ function App() {
           action();
         }}
       >
-        <Art name={title} />
+        {crystal != null ? (
+          <Crystal index={crystal} />
+        ) : (
+          <Utility aria-hidden="true" />
+        )}
         <span>{title === "Home" ? "Today" : title}</span>
         {(title === "Tools" || title === "Settings") && (
           <ChevronRight aria-hidden="true" />
@@ -2776,6 +2794,8 @@ function App() {
             !window.packed &&
             control(
               profile ? "My account" : "Chesslab account",
+              House,
+              Wrench,
               UserRound,
               () => M("Account"),
             )}

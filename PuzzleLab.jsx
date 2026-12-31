@@ -1,3 +1,4 @@
+import { Crystal, Sculpture } from "./Prism.jsx";
 import React, { useEffect, useState, useRef } from "react";
 import { Chess } from "chess.js";
 import {
@@ -366,6 +367,7 @@ export function PuzzleLab({
             </button>
           )}
         </div>
+        <Crystal index={2} />
       </section>
       <div className="quickSets">
         <button onClick={() => start("daily", dailyFocus(book, date).group)}>
@@ -715,6 +717,16 @@ export function TrainingHome({ scoped, games, page, report, review }) {
       <h2>{heading}</h2>
       {items.map(([name, detail, onClick]) => (
         <button key={name} onClick={onClick}>
+          <Crystal
+            index={
+              {
+                "Explore puzzles": 2,
+                "Training studio": 1,
+                "Review a game": 5,
+                "Build my report": 4,
+              }[name]
+            }
+          />
           <span>
             <strong>{name}</strong>
             <span>{detail}</span>
@@ -735,9 +747,42 @@ export function TrainingHome({ scoped, games, page, report, review }) {
               day: "numeric",
             })}
           </time>
-          <h1>{complete ? "Lesson complete" : "Today’s training"}</h1>
+          <h1>
+            {complete ? (
+              "Lesson complete"
+            ) : (
+              <>
+                {
+                  [
+                    "Find the",
+                    "Calculate",
+                    "Spot the",
+                    "Break the",
+                    "Protect",
+                    "Master the",
+                  ][group]
+                }
+                <br />
+                <em>
+                  {
+                    [
+                      "checkmate.",
+                      "the mate.",
+                      "fork.",
+                      "defense.",
+                      "loose pieces.",
+                      "endgame.",
+                    ][group]
+                  }
+                </em>
+              </>
+            )}
+          </h1>
           <div className="dailyTopic">
-            Daily lesson　/　{topic}　·　{count} of {total}
+            <span>{topic}</span>
+            <span className="lessonCount">
+              {count} / {total}
+            </span>
           </div>
           <p>
             {complete
@@ -761,13 +806,7 @@ export function TrainingHome({ scoped, games, page, report, review }) {
             <ArrowRight />
           </button>
         </div>
-        <img
-          src={window.packed?.["/orbit.webp"] || "/orbit.webp"}
-          alt=""
-          width="620"
-          height="600"
-          fetchPriority="high"
-        />
+        <Sculpture complete={complete} />
       </section>
       <div className="todayPaths">
         {block("Practice", [

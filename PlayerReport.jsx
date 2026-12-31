@@ -1,3 +1,4 @@
+import { Crystal } from "./Prism.jsx";
 import { Badge } from "./art";
 import { planKey } from "./development.js";
 import { PuzzleLab } from "./PuzzleLab.jsx";
@@ -679,7 +680,10 @@ export function PlayerReport({
               <Pencil size={16} />
             </button>
           )}
-          <h1>{saved?.user || "Analyze your games"}</h1>
+          <h1 className="reportTitle">
+            <Crystal index={4} />
+            {saved?.user || "Analyze your games"}
+          </h1>
           <span>
             {saved
               ? saved.source +

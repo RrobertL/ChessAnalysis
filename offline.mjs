@@ -9,7 +9,12 @@ let css = text(asset(".css")).replace(
   (_, p) => "url(data:font/woff2;base64," + encoded(p) + ")",
 );
 const files = {
-  "/orbit.webp": "data:image/webp;base64," + encoded("orbit.webp"),
+  ...Object.fromEntries(
+    ["orbit.webp", "prism.webp", "studies.webp"].map((name) => [
+      "/" + name,
+      "data:image/webp;base64," + encoded(name),
+    ]),
+  ),
 };
 for (const folder of [
   "tempo",
