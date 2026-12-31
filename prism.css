@@ -29,17 +29,6 @@ body .app aside header:first-child strong {
   font: 610 26px var(--ui) !important;
   letter-spacing: -1.5px;
 }
-body .app aside > button[title]:not(.gold) {
-  padding-block: 6px;
-  gap: 12px;
-  font-size: 16px;
-}
-body .app aside > button[title][aria-current="page"]:not(.gold) {
-  --base: #354e7c;
-  border-color: #799cdf;
-  background: var(--selected-face);
-  color: var(--ink);
-}
 body .app aside .stats [aria-current] span {
   outline-color: var(--ice);
 }
@@ -363,14 +352,6 @@ body .app .todayLead .dailyTopic {
   padding-left: 14px;
   border-left: 1px solid var(--edge);
 }
-body
-  .app
-  aside
-  > button[title]:not(.gold)
-  > svg.lucide:first-child:not(:last-child) {
-  margin-inline: 4px;
-  color: var(--ice) !important;
-}
 body .app .library .todayPaths button:not(.sq):enabled {
   box-shadow: none !important;
 }
@@ -401,30 +382,82 @@ body .app .library .todayPaths button:not(.sq):enabled:hover {
     min-width: 0;
   }
 }
+
+body .app aside {
+  gap: 4px;
+  padding-inline: 12px;
+}
 .railDivider {
   height: 1px;
   background: var(--edge);
-  margin: 10px 8px;
+  margin: 9px 10px;
   flex: none;
 }
-body .app aside > button.railToggle[title]:not(.gold) {
-  background: none;
-  border: 1px solid transparent;
-  box-shadow: none !important;
-  min-height: 46px;
+body .app aside > button[title]:not(.gold) {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 9px 15px;
+  margin: 0;
+  gap: 14px;
   color: var(--sub);
+  font: 500 16px/1.3 var(--ui);
+  letter-spacing: -0.02em;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 10px;
+  box-shadow: none !important;
+  transition:
+    color 0.14s,
+    background 0.14s;
+}
+body .app aside > button[title]:not(.gold) svg.lucide {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.7;
+  flex: none;
+}
+body .app aside > button[title]:is(:hover, [aria-expanded="true"]):not(.gold) {
+  color: var(--ink);
+  background: var(--tile);
 }
 body
   .app
   aside
-  > button.railToggle[title]:is(
-    [aria-expanded="true"],
-    [data-current="true"],
-    :hover
-  ):not(.gold) {
-  background: var(--raised);
-  color: var(--ink);
+  > button[title]:is([aria-current="page"], [data-current="true"]):not(.gold) {
+  color: var(--ice);
+  background: color-mix(in srgb, var(--ice) 11%, transparent);
+  border-color: color-mix(in srgb, var(--ice) 14%, transparent);
+}
+body .app aside .stats {
+  padding: 12px 10px 6px;
+}
+body .app aside .stats header:first-child b {
+  color: var(--ice);
+}
+body .app aside .stats header:first-child small {
+  font-size: 11px;
+  letter-spacing: 0.07em;
+}
+body .app aside .spacer {
+  flex: 1 0 10px;
+}
+body .app aside .railOptions {
+  margin: 0 0 3px 26px;
+  border-left: 1px solid var(--edge);
+  padding: 0 0 0 12px;
+}
+body .app aside .railOptions > button[title] svg.lucide {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.7;
+  color: inherit !important;
+}
+body .app aside .railOptions button[title="Import games"]::after {
+  display: none;
+}
+body .app aside .railOptions button[title="Import games"] {
+  box-shadow: none !important;
 }
 body .app aside > button.railToggle[title]:not(.gold) svg:last-child {
   width: 16px;
@@ -463,39 +496,46 @@ body .app aside .railOptions > button[title]:is(:hover, .selected) {
   background: var(--selected-face);
   color: var(--ink);
 }
-body .app .railOptions .crystal {
-  width: 26px;
-}
-.railOptions svg {
-  width: 21px;
-}
 .railOptions .quick {
   display: flex;
   justify-content: space-around;
 }
-body .app aside .railOptions button[title="Tools"] svg:last-child {
-  display: none;
-}
 @media (min-width: 1181px) {
-  .app.compact aside .railOptions {
+  body .app.compact aside .railOptions {
     padding: 0;
+    margin: 0;
+    border: none;
   }
-  .app.compact aside .railToggle svg:last-child {
+  body .app.compact aside .railToggle svg:last-child {
     display: none;
   }
-  .app.compact aside .railOptions .quick {
+  body .app.compact aside .railOptions .quick {
     flex-direction: column !important;
+  }
+  body .app.compact aside .railOptions > button[title] {
+    justify-content: center;
+    padding: 0;
   }
 }
 @media (min-width: 891px) and (max-width: 1180px) {
-  .app:not(.compact) aside .railOptions {
+  body .app:not(.compact) aside .railOptions {
     padding: 0;
+    margin: 0;
+    border: none;
   }
-  .app:not(.compact) aside .railToggle svg:last-child {
+  body .app:not(.compact) aside .railToggle svg:last-child {
     display: none;
   }
-  .app:not(.compact) aside .railOptions .quick {
+  body .app:not(.compact) aside .railOptions .quick {
     flex-direction: column !important;
+  }
+  body .app:not(.compact) aside .railOptions > button[title] {
+    justify-content: center;
+    padding: 0;
+  }
+  body .app.compact aside .railOptions {
+    margin-left: 16px;
+    padding-left: 4px;
   }
 }
 body .app aside .railOptions > button[title] span:first-of-type {
@@ -519,4 +559,18 @@ body .app .practicePane .position .contextToggle {
   padding: 7px 12px;
   min-height: 38px;
   color: var(--ice);
+}
+body .app aside .railOptions > button[title] span {
+  font: 460 15px/1.3 var(--ui);
+  letter-spacing: -0.015em;
+}
+body .app aside button[title]:enabled:is(:hover, :active) {
+  filter: none;
+  transform: none;
+}
+@media (min-width: 891px) and (max-width: 1180px) {
+  body .app aside header [title="Toggle sidebar"] svg {
+    transform: none !important;
+    rotate: 180deg;
+  }
 }

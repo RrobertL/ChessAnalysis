@@ -148,7 +148,14 @@ export function grade(book, p, clean, date) {
     stats: { ...book.stats, [p.group]: [g[0] + Number(clean), g[1] + 1] },
   };
 }
-export function newRun(pool, book, type, group, date) {
+export function newRun(
+  pool,
+  book,
+  type,
+  group,
+  date,
+  slot = type === "daily" ? "daily" : "practice",
+) {
   const focus = type === "daily" ? dailyFocus(book, date) : null;
   if (focus) {
     if (book.daily?.date === date) return book;
@@ -177,7 +184,7 @@ export function newRun(pool, book, type, group, date) {
   return {
     ...reserve(book, batch),
     previousTopic: focus ? book.daily?.group : book.previousTopic,
-    [type === "daily" ? "daily" : "practice"]: run,
+    [slot]: run,
   };
 }
 

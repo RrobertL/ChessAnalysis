@@ -68,6 +68,12 @@ try {
   assert.equal((await get()).missed.length, 0);
   await click("Five fresh puzzles");
   assert.ok((await get()).practice.ids.every((id) => !ids.includes(id)));
+  const pending = (await get()).practice;
+  await p.reload();
+  await p.getByRole("button", { name: /Saved puzzles.*1 saved/ }).click();
+  await p.locator(".challenge").waitFor();
+  assert.deepEqual((await get()).savedRun.ids, [ids[0]]);
+  assert.deepEqual((await get()).practice, pending);
   await p.setViewportSize({ width: 1440, height: 960 });
   await shot("desktop");
   await p.locator("aside [title=Train]").click();
@@ -82,7 +88,8 @@ try {
   await p.goto((process.env.TEST_URL || "http://localhost:3050") + "/#puzzles");
   await p.reload();
   await p.getByRole("button", { name: /Mistake review.*1 to revisit/ }).click();
-  assert.deepEqual((await get()).practice.ids, [ids[0]]);
+  assert.deepEqual((await get()).reviewRun.ids, [ids[0]]);
+  assert.deepEqual((await get()).practice, pending);
   assert.deepEqual(errors, []);
   console.log(
     "Multi-move session, hints, scoring, review, reload, new mix and daily stability passed",

@@ -78,10 +78,26 @@ export function PuzzleLab({
       notify("Storage is full. This session won’t be saved.");
     }
   }
+  const recall = reviews(book, date);
+  function resumable(set, ids) {
+    return (
+      set &&
+      set.results.length < set.ids.length &&
+      set.ids.slice(set.results.length).every((id) => ids.includes(id))
+    );
+  }
+  const resumeReview = resumable(book.reviewRun, recall.ids);
+  const resumeSaved = resumable(book.savedRun, book.saved);
   function start(type, group = -1) {
-    const slot = type === "daily" ? "daily" : "practice";
-    if (type !== "daily" || book.daily?.date !== date)
-      save(newRun(pool, book, type, group, date));
+    const slot =
+      { daily: "daily", retry: "reviewRun", saved: "savedRun" }[type] ||
+      "practice";
+    const resume = {
+      daily: book.daily?.date === date,
+      retry: resumeReview,
+      saved: resumeSaved,
+    }[type];
+    if (!resume) save(newRun(pool, book, type, group, date, slot));
     run(slot);
     window.scrollTo(0, 0);
   }
@@ -145,7 +161,6 @@ export function PuzzleLab({
         {error && <button onClick={fetchPool}>Retry</button>}
       </main>
     );
-  const recall = reviews(book, date);
   const nextRecall =
     recall.next === 1
       ? "Next review tomorrow"
@@ -382,11 +397,16 @@ export function PuzzleLab({
           <Repeat2 />
           <span>
             <small>Mistake review</small>
-            {recall.ids.length
-              ? recall.ids.length + " to revisit"
-              : recall.next
-                ? nextRecall
-                : "No mistakes saved"}
+            {resumeReview
+              ? "Resume · " +
+                book.reviewRun.results.length +
+                " / " +
+                book.reviewRun.ids.length
+              : recall.ids.length
+                ? recall.ids.length + " to revisit"
+                : recall.next
+                  ? nextRecall
+                  : "No mistakes saved"}
           </span>
           <ArrowUpRight />
         </button>
@@ -394,9 +414,14 @@ export function PuzzleLab({
           <Bookmark />
           <span>
             <small>Saved puzzles</small>
-            {book.saved.length
-              ? book.saved.length + " saved"
-              : "Bookmark a position"}
+            {resumeSaved
+              ? "Resume · " +
+                book.savedRun.results.length +
+                " / " +
+                book.savedRun.ids.length
+              : book.saved.length
+                ? book.saved.length + " saved"
+                : "Bookmark a position"}
           </span>
           <ArrowUpRight />
         </button>

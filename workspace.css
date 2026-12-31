@@ -1359,10 +1359,6 @@ body .app .lab .puzzlePrompt > button.quiet:not(.pinPuzzle) {
   font-size: 17px;
   padding-inline: 12px;
 }
-body .app aside > button[title]:not(.gold, .selected):hover {
-  background: var(--raised);
-  border-color: var(--sub);
-}
 body .app aside button.importAction[title]:not(.gold) {
   padding-inline: 6px;
   gap: 9px;
@@ -1425,7 +1421,7 @@ body
     button.menu,
     button.gold
   ):not(.sq, .pinPuzzle, .strip button, .depth button) {
-  box-shadow: 0 5px 0 var(--base, var(--button-base)) !important;
+  box-shadow: none !important;
   transition:
     transform 110ms ease-out,
     box-shadow 110ms ease-out,
@@ -1448,8 +1444,7 @@ body
     button.menu,
     button.gold
   ):not(.sq, .pinPuzzle, .strip button, .depth button):enabled:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--base, var(--button-base)) !important;
+  filter: brightness(.94);
 }
 body .app .library .todayPaths button:enabled:hover {
   border-color: var(--sub);

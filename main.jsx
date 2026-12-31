@@ -1,4 +1,3 @@
-import { Crystal } from "./Prism.jsx";
 import { Badge, badgeNames, badgeColors, descriptions } from "./art";
 import { PuzzleLab, TrainingHome } from "./PuzzleLab.jsx";
 import { Welcome } from "./Journey.jsx";
@@ -19,7 +18,11 @@ import {
 import { sets, reviewStreak, Daily, Insights, Principles } from "./details";
 import {
   House,
+  Puzzle,
+  MessagesSquare,
+  Ellipsis,
   FolderOpen,
+  LibraryBig,
   Dumbbell,
   Wrench,
   UserRound,
@@ -1182,16 +1185,16 @@ function App() {
   }
   function press(e) {
     const button = e.target.closest("button:enabled");
-    if (!button) return;
+    if (!button || button.closest("aside") || button.matches(".sq")) return;
     if (
       opt.animate &&
       button.animate &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches
     )
-      button.animate(
-        [{ scale: "0.97" }, { scale: "1.008", offset: 0.7 }, { scale: "1" }],
-        { duration: 205, easing: "ease-out" },
-      );
+      button.animate([{ scale: "0.985" }, { scale: "1" }], {
+        duration: 140,
+        easing: "ease-out",
+      });
   }
   function store(all) {
     G(all);
@@ -1650,7 +1653,14 @@ function App() {
           aria-controls={"rail-" + label}
           aria-expanded={opened}
           data-current={selected}
-          onClick={() => expand(opened ? "" : label)}
+          onClick={(e) => {
+            const row = e.currentTarget;
+            expand(opened ? "" : label);
+            if (!opened)
+              requestAnimationFrame(() =>
+                row.nextElementSibling?.scrollIntoView({ block: "nearest" }),
+              );
+          }}
         >
           <Icon />
           <span>{label}</span>
@@ -1663,16 +1673,17 @@ function App() {
     );
   }
   const railButton = (title, action, active = false) => {
-    const crystal = {
-      "Daily lesson": 3,
-      Puzzles: 2,
-      "Super Coach": 1,
-      Report: 4,
-      "Game library": 5,
-      "Game review": 0,
+    const Icon = {
+      Home: House,
+      Report: ChartColumn,
+      "Game review": ScanSearch,
+      "Daily lesson": BookOpen,
+      Puzzles: Puzzle,
+      "Super Coach": MessagesSquare,
+      "Game library": LibraryBig,
+      Settings,
+      Tools: Wrench,
     }[title];
-    const Utility =
-      title === "Settings" ? Settings : title === "Tools" ? Wrench : House;
     return (
       <button
         title={title}
@@ -1685,15 +1696,8 @@ function App() {
           action();
         }}
       >
-        {crystal != null ? (
-          <Crystal index={crystal} />
-        ) : (
-          <Utility aria-hidden="true" />
-        )}
+        <Icon aria-hidden="true" />
         <span>{title === "Home" ? "Today" : title}</span>
-        {(title === "Tools" || title === "Settings") && (
-          <ChevronRight aria-hidden="true" />
-        )}
       </button>
     );
   };
@@ -2221,9 +2225,9 @@ function App() {
           </strong>
           <Btn
             title="Toggle sidebar"
-            icon={compact ? ChevronsRight : ChevronsLeft}
+            icon={drawer ? X : compact ? ChevronsRight : ChevronsLeft}
             onClick={() => {
-              C(!compact);
+              if (!drawer) C(!compact);
               Drawer(false);
             }}
           />
@@ -2290,9 +2294,12 @@ function App() {
             </button>
           </>,
         )}
+        <div className="spacer" />
+        {ready && <Daily days={days} />}
+        <div className="railDivider" />
         {menuGroup(
           "More",
-          Wrench,
+          Ellipsis,
           false,
           <>
             {railButton("Tools", () => M("Tools"))}{" "}
@@ -2320,8 +2327,7 @@ function App() {
             </footer>
           </>,
         )}
-        <div className="spacer" />
-        {ready && <Daily days={days} />}
+
         {railButton("Settings", () => M("Settings"))}
         {accountsEnabled && account && !window.packed && (
           <button className="profileAccess" onClick={() => M("Account")}>

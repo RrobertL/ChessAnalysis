@@ -130,7 +130,9 @@ function Skills({ full, start, saved, compact, more }) {
             Explore <ArrowUpRight />
           </button>
         ) : (
-          <span>{full.length} games</span>
+          <span>
+            {full.length} {full.length === 1 ? "game" : "games"}
+          </span>
         )}
       </div>
       <div className="dnaBody">
@@ -571,7 +573,8 @@ export function Growth(props) {
       <div className="growthHead growthTop">
         <div>
           <small>
-            {saved.source}　 /　 {full.length} GAMES
+            {saved.source}　 /　 {full.length}{" "}
+            {full.length === 1 ? "GAME" : "GAMES"}
           </small>
           <h1>{saved.user}</h1>
         </div>
