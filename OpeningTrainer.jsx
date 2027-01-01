@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import {
   ArrowRight,
+  Search,
+  X,
+  Bookmark,
+  BookmarkCheck,
   ChevronLeft,
   BookOpen,
   RotateCcw,
@@ -25,6 +29,7 @@ import {
   scheduleLine,
 } from "./openings.js";
 import "./openings.css";
+import { bookLine, catalog, searchLines, followUp } from "./libraryLines.js";
 
 function load(key) {
   try {
@@ -47,6 +52,7 @@ const entry = (item) => item.row.g.fen[item.i];
 export default function OpeningTrainer({
   games,
   target,
+  initialQuery = "",
   book,
   scoped,
   Board,
@@ -66,8 +72,52 @@ export default function OpeningTrainer({
   );
   const [side, filter] = useState("Both");
   const [round, reset] = useState(0);
-  const groups = pool.filter((g) => side === "Both" || side === g.side);
-  const list = groups.flatMap((g) => g.lines);
+  const [query, search] = useState(initialQuery);
+  const [limit, more] = useState(8);
+  const [editing, edit] = useState(false);
+  const index = useMemo(() => catalog(book), [book]);
+  const matches = useMemo(
+    () =>
+      searchLines(index, query).filter(
+        (e) => side !== "Black" || e.seq.includes(" "),
+      ),
+    [index, query, side],
+  );
+  const saved = memory.saved || [];
+  const hidden = memory.hidden || [];
+  const custom = useMemo(
+    () =>
+      saved.map(({ seq, side }) => bookLine(book, seq, side)).filter(Boolean),
+    [memory, book],
+  );
+  const visible = custom.filter((x) => side === "Both" || side === x.row.side);
+  const all = pool.filter((g) => side === "Both" || side === g.side);
+  const groups = all.filter((g) => !hidden.includes(g.key));
+  const list = [...visible, ...groups.flatMap((g) => g.lines)];
+  function toggle(seq, color) {
+    const exists = saved.some((x) => x.seq === seq && x.side === color);
+    save(
+      { id: "saved" },
+      exists
+        ? saved.filter((x) => x.seq !== seq || x.side !== color)
+        : [{ seq, side: color }, ...saved],
+    );
+  }
+  function outcome(item) {
+    const stat = followUp(item, memory[item.id], games, book);
+    if (!stat) return null;
+    return (
+      <small className="opOutcome">
+        {stat.seen
+          ? "Since training · " +
+            (stat.seen - stat.errors) +
+            " of " +
+            stat.seen +
+            " games without an error here"
+          : "Tracking this position in future games"}
+      </small>
+    );
+  }
   const due = list.filter((item) => isDue(memory[item.id]));
   const fresh = list.find((item) => !memory[item.id]);
   const pick =
@@ -75,7 +125,10 @@ export default function OpeningTrainer({
     fresh ||
     [...list].sort((a, b) => memory[a.id].due - memory[b.id].due)[0];
   function save(item, data) {
-    const next = { ...memory, [item.id]: { ...memory[item.id], ...data } };
+    const next = {
+      ...memory,
+      [item.id]: Array.isArray(data) ? data : { ...memory[item.id], ...data },
+    };
     update(next);
     try {
       localStorage.setItem(key, JSON.stringify(next));
@@ -128,84 +181,225 @@ export default function OpeningTrainer({
               ))}
             </div>
           </div>
-          {pick ? (
-            <>
-              <section className="opFeature">
-                <div>
-                  <small>
-                    {due.length
-                      ? due.length + " due for review"
-                      : fresh
-                        ? "Recommended"
-                        : "Next review · " + when(memory[pick.id])}
-                    　 /　 {pick.row.side}
-                  </small>
-                  <h2>{pick.row.family}</h2>
-                  <p>
-                    {pick.errors
-                      ? "Revisit " +
-                        notation(pick.row.moves[pick.i]) +
-                        ". " +
-                        (pick.errors > 1
-                          ? "This position gave you trouble in " +
-                            pick.errors +
-                            " games."
-                          : "Find a stronger continuation.")
-                      : "Learn the plan behind a line you’ve played."}
-                  </p>
-                  <button className="gold" onClick={() => choose(pick)}>
-                    {due.length || !fresh ? "Review line" : "Learn line"}{" "}
-                    <ArrowRight />
-                  </button>
+
+          <label className="lineSearch">
+            <Search />
+            <input
+              type="search"
+              aria-label="Search openings"
+              placeholder="Search openings or moves, e.g. Sicilian or e4 c5"
+              value={query}
+              onChange={(e) => {
+                search(e.target.value);
+                more(8);
+              }}
+            />
+            {query && (
+              <button
+                className="plain"
+                aria-label="Clear search"
+                onClick={() => search("")}
+              >
+                <X />
+              </button>
+            )}
+          </label>
+          {query.trim() ? (
+            <section className="lineResults">
+              <small role="status">
+                {matches.length} matching lines · Choose your side to start
+              </small>
+              {matches.slice(0, limit).map(({ seq, name }) => (
+                <div className="lineRow" key={seq}>
+                  <div>
+                    <b>{name}</b>
+                    <small>{seq}</small>
+                  </div>
+                  <div className="lineActions">
+                    {["White", "Black"]
+                      .filter(
+                        (c) =>
+                          (side === "Both" || c === side) &&
+                          (c === "White" || seq.includes(" ")),
+                      )
+                      .map((c) => {
+                        const pinned = saved.some(
+                          (x) => x.seq === seq && x.side === c,
+                        );
+                        const label =
+                          (pinned ? "Remove " : "Save ") + name + " as " + c;
+                        return (
+                          <div key={c}>
+                            <button
+                              onClick={() => choose(bookLine(book, seq, c))}
+                            >
+                              {c}
+                            </button>
+                            <button
+                              title={label}
+                              aria-label={label}
+                              aria-pressed={pinned}
+                              onClick={() => toggle(seq, c)}
+                            >
+                              {pinned ? <BookmarkCheck /> : <Bookmark />}
+                            </button>
+                          </div>
+                        );
+                      })}
+                  </div>
                 </div>
-                <Board
-                  small
-                  opt={opt}
-                  flip={pick.row.color === "b"}
-                  fen={entry(pick)}
-                />
-              </section>
-              <h2>Your repertoire</h2>
-              <div className="opList">
-                {groups.map((group) => (
-                  <details key={group.key} open={group.lines.includes(pick)}>
-                    <summary>
-                      <span>
-                        <b>{group.name}</b>
-                        <small>
-                          {group.side} · {group.games}{" "}
-                          {group.games === 1 ? "game" : "games"} ·{" "}
-                          {group.errors} with errors
-                        </small>
-                      </span>
-                      <span>
-                        {group.lines.length}{" "}
-                        {group.lines.length === 1 ? "line" : "lines"}
-                      </span>
-                    </summary>
-                    {group.lines.map((item) => (
-                      <button key={item.id} onClick={() => choose(item)}>
-                        <span>
-                          {item.errors ? "Repair " : "Study "}
-                          {notation(item.row.moves[item.i])}
-                          <small>
-                            {item.row.name} · {item.count}× seen
-                          </small>
-                        </span>
-                        <span>
-                          {when(memory[item.id])} <ArrowRight />
-                        </span>
-                      </button>
-                    ))}
-                  </details>
-                ))}
-              </div>
-            </>
+              ))}
+              {limit < matches.length && (
+                <button onClick={() => more(limit + 12)}>
+                  Show more lines
+                </button>
+              )}
+              {!matches.length && (
+                <p>Try a family name like French, or the first few moves.</p>
+              )}
+            </section>
           ) : (
-            <p>
-              No analyzed standard games for this side yet. Update your report
-              to add more games.
-            </p>
+            <>
+              <div className="opHeading">
+                <h2>Your repertoire</h2>
+                <button className="plain" onClick={() => edit(!editing)}>
+                  {editing ? "Done" : "Edit repertoire"}
+                </button>
+              </div>
+              {editing && (
+                <div className="opPlan">
+                  <p>
+                    Hide openings from practice or bring them back. Your games
+                    and progress stay saved.
+                  </p>
+                  {all.map((g) => (
+                    <label className="lineCheck" key={g.key}>
+                      <input
+                        type="checkbox"
+                        checked={!hidden.includes(g.key)}
+                        onChange={() =>
+                          save(
+                            { id: "hidden" },
+                            hidden.includes(g.key)
+                              ? hidden.filter((k) => k !== g.key)
+                              : [...hidden, g.key],
+                          )
+                        }
+                      />
+                      {g.name} · {g.side}
+                    </label>
+                  ))}
+                </div>
+              )}
+              {visible.map((item) => (
+                <div className="lineRow" key={item.id}>
+                  <div>
+                    <b>{item.row.name}</b>
+                    <small>
+                      {item.row.side} · {when(memory[item.id])} · {item.seq}
+                    </small>
+                  </div>
+                  <div className="lineActions">
+                    <button onClick={() => choose(item)}>
+                      Study line <ArrowRight />
+                    </button>
+                    <button
+                      title="Remove saved line"
+                      onClick={() => toggle(item.seq, item.row.side)}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {pick && !editing ? (
+                <>
+                  <section className="opFeature">
+                    <div>
+                      <small>
+                        {due.length
+                          ? due.length + " due for review"
+                          : fresh
+                            ? "Recommended"
+                            : "Next review · " + when(memory[pick.id])}
+                        　 /　 {pick.row.side}
+                      </small>
+                      <h2>{pick.row.family}</h2>
+                      <p>
+                        {pick.errors
+                          ? "Revisit " +
+                            notation(pick.row.moves[pick.i]) +
+                            ". " +
+                            (pick.errors > 1
+                              ? "This position gave you trouble in " +
+                                pick.errors +
+                                " games."
+                              : "Find a stronger continuation.")
+                          : pick.seq
+                            ? pick.row.name
+                            : "Learn the plan behind a line you’ve played."}
+                      </p>
+                      <button className="gold" onClick={() => choose(pick)}>
+                        {due.length || !fresh ? "Review line" : "Learn line"}{" "}
+                        <ArrowRight />
+                      </button>
+                    </div>
+                    <Board
+                      small
+                      opt={opt}
+                      flip={pick.row.color === "b"}
+                      fen={pick.seq ? pick.row.moves.at(-1).after : entry(pick)}
+                    />
+                  </section>
+                  {!!groups.length && <h2>From your games</h2>}
+                  <div className="opList">
+                    {groups.map((group) => (
+                      <details
+                        key={group.key}
+                        open={group.lines.includes(pick)}
+                      >
+                        <summary>
+                          <span>
+                            <b>{group.name}</b>
+                            <small>
+                              {group.side} · {group.games}{" "}
+                              {group.games === 1 ? "game" : "games"} ·{" "}
+                              {group.errors} with errors
+                            </small>
+                          </span>
+                          <span>
+                            {group.lines.length}{" "}
+                            {group.lines.length === 1 ? "line" : "lines"}
+                          </span>
+                        </summary>
+                        {group.lines.map((item) => (
+                          <button key={item.id} onClick={() => choose(item)}>
+                            <span>
+                              {item.errors ? "Repair " : "Study "}
+                              {notation(item.row.moves[item.i])}
+                              <small>
+                                {item.row.name} · {item.count}× seen
+                              </small>
+                              {outcome(item)}
+                            </span>
+                            <span>
+                              {when(memory[item.id])} <ArrowRight />
+                            </span>
+                          </button>
+                        ))}
+                      </details>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                !editing && (
+                  <p>
+                    Search for a line to save or use Edit repertoire to restore
+                    an opening.
+                  </p>
+                )
+              )}
+            </>
           )}
         </>
       )}
@@ -230,9 +424,16 @@ function Session({
   const [useAlt, prefer] = useState(false);
   const [stage, setStage] = useState("Learn");
   const [sparKey, restart] = useState(0);
-  const main = row.g.data[i].pv;
+  const main = item.seq ? null : row.g.data[i].pv;
   const study = useMemo(
-    () => studyLine(item, useAlt ? alternative.pv : main),
+    () =>
+      item.seq
+        ? {
+            moves: row.moves,
+            first: i,
+            key: item.id,
+          }
+        : studyLine(item, useAlt ? alternative.pv : main),
     [item, useAlt, alternative],
   );
   const { moves, first } = study;
@@ -260,7 +461,7 @@ function Session({
     ),
   );
   useEffect(() => {
-    if (games.length < 2) {
+    if (item.seq || games.length < 2) {
       verify(false);
       return;
     }
@@ -315,6 +516,9 @@ function Session({
             );
             save({
               ...progress,
+              learnedOn:
+                record?.learnedOn ||
+                (!missed ? new Date().toISOString().slice(0, 10) : null),
               key: study.key,
               alternative: useAlt ? alternative.pv : null,
             });
@@ -364,7 +568,7 @@ function Session({
   if (verifying) return <p role="status">Checking your saved line…</p>;
   return (
     <>
-      <h1>{row.family}</h1>
+      <h1>{item.seq ? row.name : row.family}</h1>
       <div className="opSteps">
         {[
           ["Learn", BookOpen],
@@ -449,7 +653,7 @@ function Session({
                       : "We’ll practice a correction here."}
                   </p>
                 )}
-                {(at === first || at === i) && !waiting && (
+                {!item.seq && (at === first || at === i) && !waiting && (
                   <>
                     <p>
                       Stockfish’s choice at the key position ·{" "}
@@ -530,7 +734,7 @@ function Spar({
 }) {
   const { row, i } = item;
   const [history, setHistory] = useState(() => study.moves.slice(0, i));
-  const [score, evaluate] = useState(row.g.data[i]);
+  const [score, evaluate] = useState(row.g.data?.[i] || { score: 0 });
   const [last, grade] = useState(null);
   const [stop, finish] = useState("");
   const [loading, busy] = useState(false);

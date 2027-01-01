@@ -79,3 +79,43 @@ assert.ok(commands.includes("setoption name Skill Level value 2"));
 console.log(
   "Repertoire, color, correction, book alternatives, spacing and opponent checks passed",
 );
+import {
+  catalog,
+  searchLines,
+  bookLine,
+  openingName,
+  followUp,
+} from "./libraryLines.js";
+const lines = catalog(book);
+assert.ok(lines.length > 3000);
+const sicilian = searchLines(lines, "1. e4 c5");
+assert.equal(sicilian[0].name, "Sicilian Defense");
+assert.ok(sicilian.every((e) => e.seq.startsWith("e4 c5")));
+assert.equal(searchLines(lines, "queens gambit")[0].name, "Queen's Gambit");
+const italian = bookLine(
+  book,
+  searchLines(lines, "Italian Game")[0].seq,
+  "Black",
+);
+assert.equal(italian.i, 1);
+assert.equal(italian.row.moves[1].san, "e5");
+assert.equal(openingName(italian.row.moves, book), "Italian Game");
+assert.equal(bookLine(book, "e4", "Black"), null);
+const future = { ...short, h: { ...short.h, Date: "2026.12.29" } };
+const clean = {
+  ...future,
+  data: future.data.map((row, i) => (i === 2 ? { ...row, pv: ["g2g4"] } : row)),
+};
+assert.deepEqual(
+  followUp(
+    group.lines[0],
+    { learnedOn: "2026-12-23" },
+    [short, black, future, clean],
+    book,
+  ),
+  { seen: 2, errors: 1 },
+);
+console.log(
+  lines.length,
+  "searchable opening lines, names, side selection and follow-up passed",
+);

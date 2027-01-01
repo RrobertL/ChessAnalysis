@@ -295,3 +295,266 @@ body .app .panel button.opLink {
     display: none;
   }
 }
+.lineSearch,
+.lineRow,
+.lineActions,
+.lineActions > div,
+.lineCheck,
+.reviewLine,
+.labControls,
+.labHistory {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lineSearch {
+  background: var(--well);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 5px 16px;
+  color: var(--sub);
+  margin: 24px 0;
+  transition: border-color 0.18s;
+}
+.lineSearch:focus-within {
+  border-color: var(--ice);
+}
+.lineSearch svg,
+.reviewLine svg {
+  width: 18px;
+  flex: none;
+}
+body .app .lineSearch input {
+  background: none;
+  border: none;
+  padding: 10px 0;
+  box-shadow: none;
+  border-radius: 0;
+  outline: none;
+  min-width: 0;
+  flex: 1;
+  color: inherit;
+  font: 450 16px var(--ui);
+  height: 44px;
+}
+.lineSearch input::-webkit-search-cancel-button {
+  display: none;
+}
+.lineRow {
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.lineRow b {
+  font-weight: 540;
+}
+.lineRow small {
+  margin-top: 4px;
+}
+.lineCheck {
+  padding: 7px 0;
+}
+body .app .lineCheck input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ice);
+}
+.lineActions > div {
+  border-radius: 12px;
+  background: var(--tile);
+  gap: 0;
+}
+body .app .openingRoom .lineActions button:not(.sq) {
+  padding: 10px;
+  background: transparent;
+  border: none;
+}
+.lineActions svg {
+  width: 18px;
+}
+body .app .openingRoom .lineActions button[aria-pressed="true"]:not(.sq),
+.opList small.opOutcome {
+  color: var(--ice);
+}
+.lineActions button[aria-pressed="true"] svg {
+  fill: color-mix(in srgb, var(--ice) 24%, transparent);
+}
+.labControls {
+  justify-content: space-between;
+  margin-top: 13px;
+}
+.labHistory {
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 18px;
+  max-height: 32vh;
+  overflow: auto;
+}
+body .app .openingRoom .labHistory button:not(.sq) {
+  padding: 6px 10px;
+  font: 500 14px var(--numbers);
+  min-height: 36px;
+}
+.labHistory button[aria-pressed="true"] {
+  background: var(--ice);
+  color: #141b29;
+}
+.freeAnalysisLab summary {
+  cursor: pointer;
+  color: var(--sub);
+}
+.opEval span {
+  transition: height 0.28s ease;
+}
+.reviewLine {
+  min-width: 0;
+  flex: none;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+  padding: 3px 10px;
+}
+body .app article .reviewLine button.plain {
+  font: 480 13px var(--ui);
+  color: var(--sub);
+  min-width: 0;
+  min-height: 34px;
+  gap: 6px;
+  padding: 4px 6px;
+  box-shadow: none;
+}
+.reviewLine button span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reviewLine button:last-child {
+  flex: none;
+}
+body .app article .reviewLine button:hover {
+  color: var(--ice);
+}
+
+body .app .glassRail .railOptions button[title] {
+  padding-inline: 12px;
+}
+@media (max-width: 720px) {
+  .lineRow {
+    align-items: start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lineActions {
+    flex-wrap: wrap;
+  }
+  .lineSearch {
+    padding-inline: 10px;
+  }
+  .reviewLine svg {
+    width: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  body
+    .app[data-motion="true"]
+    :is(.glassRail, .lineActions, .labControls, .opSteps, .trendPicker)
+    button:enabled:hover {
+    filter: brightness(1.14);
+  }
+  body
+    .app[data-motion="true"]
+    :is(.glassRail, .lineActions, .labControls, .opSteps, .trendPicker)
+    button:enabled:active {
+    transform: scale(0.976);
+  }
+}
+body .app aside button.quickJump {
+  width: 100%;
+  font: 460 14px var(--ui);
+  color: var(--sub);
+  padding: 10px 16px;
+  gap: 12px;
+  justify-content: flex-start;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  min-height: 42px;
+  margin: 0 0 5px;
+}
+.quickJump svg,
+.quickResults svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.quickJump kbd {
+  margin-left: auto;
+  font: 500 11px var(--numbers);
+  border: 1px solid var(--edge);
+  padding: 3px 5px;
+  border-radius: 6px;
+}
+.quickResults {
+  display: grid;
+  gap: 3px;
+  max-height: 52vh;
+  overflow: auto;
+}
+body .app .quickResults button {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  justify-content: start;
+  min-height: 44px;
+  gap: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body .app .quickResults button:is(:hover, :focus-visible, :first-child) {
+  background: var(--tile);
+  color: var(--ice);
+}
+body .app aside button.quickJump:hover {
+  color: var(--ice);
+}
+@media (min-width: 1181px) {
+  body .app.compact aside button.quickJump {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .compact .quickJump :is(span, kbd) {
+    display: none;
+  }
+}
+@media (max-height: 820px) {
+  body .app aside .glassRail button[title] {
+    min-height: 42px;
+    padding-block: 7px;
+  }
+}
+body .app aside button.quickJump {
+  white-space: nowrap;
+  gap: 9px;
+  padding-inline: 12px;
+}
+.quickJump svg {
+  flex: none;
+}
+@media (min-width: 891px) and (max-width: 1180px) {
+  body .app:not(.compact) aside button.quickJump {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  body .app:not(.compact) aside button.quickJump :is(span, kbd) {
+    display: none;
+  }
+}
+@media (max-width: 890px) {
+  body .app aside button.quickJump kbd {
+    display: none;
+  }
+}
+body .app input[data-search-page]:focus {
+  outline-color: var(--ice);
+  border-color: var(--ice);
+}
