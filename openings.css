@@ -1,0 +1,297 @@
+body .app .openingRoom {
+  display: block;
+  min-width: 0;
+  width: min(100%, 1160px);
+  margin: 0 auto;
+  padding: clamp(22px, 3.5vw, 56px);
+  font: 450 16px/1.5 var(--ui);
+}
+.openingRoom header,
+.opHeading,
+.opList summary,
+.opList button,
+.opSteps,
+.opMoves,
+.opPlan b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.openingRoom header,
+.opHeading,
+.opList summary,
+.opList button {
+  justify-content: space-between;
+}
+.openingRoom header {
+  font-size: 14px;
+  color: var(--sub);
+  margin-bottom: 26px;
+}
+.openingRoom header span {
+  max-width: 50%;
+  overflow-wrap: anywhere;
+}
+body .app .openingRoom h1 {
+  font: 520 clamp(30px, 4vw, 56px)/1.08 var(--ui);
+  letter-spacing: -0.055em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+body .app .openingRoom h2 {
+  font: 530 clamp(22px, 2vw, 30px)/1.19 var(--ui);
+  letter-spacing: -0.04em;
+  margin: 14px 0;
+}
+.openingRoom p {
+  color: var(--sub);
+  margin: 8px 0 16px;
+  max-width: 52ch;
+}
+.openingRoom small,
+.opLink small {
+  display: block;
+  color: var(--sub);
+  font: 440 13px/1.55 var(--ui);
+}
+body .app .openingRoom button:not(.sq, .promote button),
+body .app .panel button.opLink {
+  font: 510 15px var(--ui);
+  min-height: 44px;
+  box-shadow: none;
+  border-radius: 11px;
+  padding: 11px 16px;
+  gap: 8px;
+}
+body .app .openingRoom button.gold {
+  min-height: 50px;
+  padding: 12px 22px;
+}
+body .app .openingRoom header button.plain {
+  padding-inline: 0;
+}
+.opSteps,
+.opHeading {
+  flex-wrap: wrap;
+}
+body .app .openingRoom .opSteps {
+  margin: 24px 0;
+  display: inline-flex;
+  max-width: 100%;
+  border-radius: 15px;
+  background: var(--frost);
+  backdrop-filter: blur(18px);
+  padding: 5px;
+  border: 1px solid var(--glass-edge);
+  gap: 2px;
+}
+body .app .opSteps button:not(.sq) {
+  background: transparent;
+  color: var(--glass-text);
+  border: 0;
+}
+body .app .opSteps button[aria-pressed="true"]:not(.sq) {
+  background: #0b0e15;
+  color: #f5f7fc;
+}
+.openingRoom .trendPicker {
+  display: flex;
+}
+.opFeature {
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 29%);
+  gap: 28px;
+  align-items: center;
+  padding: clamp(18px, 3vw, 40px);
+  margin: 26px 0 34px;
+  background:
+    radial-gradient(ellipse at top right, #5878a42b, transparent 65%),
+    var(--well);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+}
+body .app .opFeature h2 {
+  font-size: clamp(28px, 3vw, 44px);
+}
+.opFeature small,
+.opGuide > small {
+  color: var(--ice);
+  font: 500 13px var(--numbers);
+}
+.opList details {
+  border-top: 1px solid var(--edge);
+  padding: 6px 0;
+}
+.opList summary {
+  padding: 16px 0;
+  cursor: pointer;
+}
+.opList summary span:last-child,
+.opList button span:last-child {
+  font: 450 14px var(--numbers);
+  white-space: nowrap;
+  color: var(--ice);
+}
+.opList summary span:last-child:after {
+  content: " +";
+}
+.opList details[open] summary span:last-child:after {
+  content: " −";
+}
+body .app .opList button:not(.sq) {
+  width: 100%;
+  text-align: left;
+  background: var(--tile);
+  margin-bottom: 6px;
+  padding: 16px;
+}
+.opList button span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.opSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(285px, 1fr);
+  gap: clamp(20px, 3vw, 48px);
+  align-items: start;
+}
+.opSplit > div {
+  width: 100%;
+  max-width: 72vh;
+}
+.opGuide {
+  padding: 10px 0;
+}
+.opGuide button {
+  margin: 5px 8px 5px 0;
+}
+.opGuide input {
+  display: block;
+  width: 100%;
+  accent-color: var(--ice);
+  margin: 18px 0;
+}
+.opPlan {
+  margin: 20px 0;
+  padding: 16px 18px;
+  background: var(--well);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.opPlan p:last-child {
+  margin-bottom: 0;
+}
+.opMoves {
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  padding: 12px 0;
+  color: var(--sub);
+  font: 450 14px var(--numbers);
+}
+.opMoves span:last-child {
+  color: var(--ice);
+}
+.opArena {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 9px;
+}
+.opEval {
+  position: relative;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #202430;
+  border: 1px solid #444958;
+}
+.opEval span {
+  background: #eef1fa;
+  position: absolute;
+  inset-inline: 0;
+}
+body .app .panel button.opLink {
+  background: var(--tile);
+  border: 1px solid var(--edge);
+  color: var(--ice);
+  text-align: left;
+  width: 100%;
+  margin: 8px 0;
+  flex: none;
+}
+.opLink span {
+  flex: 1;
+}
+.opLink small {
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-motion="true"] .opEval span {
+    transition: height 0.28s ease-out;
+  }
+  .app[data-motion="true"] .opGuide {
+    animation: railEnter 0.2s ease-out;
+  }
+  .app[data-motion="true"] .openingRoom button:not(.sq):active {
+    scale: 0.975;
+  }
+}
+@media (max-width: 890px) {
+  body .app .openingRoom {
+    padding: 12px 16px 48px;
+  }
+  .openingRoom header {
+    padding-left: 44px;
+    margin-bottom: 14px;
+  }
+}
+@media (max-width: 740px) {
+  .opSplit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .opGuide {
+    width: 100%;
+    padding: 0;
+  }
+  .opFeature {
+    grid-template-columns: 1fr 32%;
+    gap: 14px;
+    padding: 15px;
+  }
+  .opFeature p {
+    font-size: 14px;
+  }
+  body .app .openingRoom .opSteps {
+    margin: 12px 0;
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  body .app .openingRoom .opSteps button:not(.sq) {
+    flex: 1;
+    padding: 8px;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .opGuide p {
+    font-size: 15px;
+  }
+  body .app .openingRoom h2 {
+    margin: 6px 0;
+  }
+  body .app .opFeature button.gold {
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 370px) {
+  .opSteps svg {
+    display: none;
+  }
+  .opFeature {
+    grid-template-columns: 1fr;
+  }
+  .opFeature .board {
+    display: none;
+  }
+}

@@ -77,6 +77,13 @@ function load(key, cloud) {
     return null;
   }
 }
+export function reportGames(key, cloud, games) {
+  const report = load(key, cloud);
+  const byKey = new Map(games.map((g) => [keyOf(g), g]));
+  return (report?.keys || [])
+    .map((id) => byKey.get(id))
+    .filter((g) => g && g.data?.length === g.fen.length);
+}
 export function hasReport(key, cloud, games) {
   const report = load(key, cloud);
   return (
@@ -88,6 +95,7 @@ export function hasReport(key, cloud, games) {
   );
 }
 export function PlayerReport({
+  trainOpening,
   onReportReady,
   studio,
   studioEntry = "Today",
@@ -654,6 +662,7 @@ export function PlayerReport({
           error,
           puzzles,
           open,
+          trainOpening,
           previousStudio,
           rememberStudio,
         }}
@@ -951,10 +960,13 @@ export function PlayerReport({
               </span>
             </div>
             {tab === "Openings" && (
-              <button onClick={showRepertoire}>
-                <BookOpen />
-                My repertoire
-              </button>
+              <>
+                <button onClick={() => trainOpening()}>Opening trainer</button>
+                <button onClick={showRepertoire}>
+                  <BookOpen />
+                  My repertoire
+                </button>
+              </>
             )}
             {tab !== "Overview" && (
               <button className="gold" onClick={() => view("Plan")}>

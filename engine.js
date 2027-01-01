@@ -54,18 +54,27 @@ export function engine(send, listen) {
       };
       current.update?.([...current.rows]);
     }
-    if (line.startsWith("bestmove")) current.resolve(current.rows);
+    if (line.startsWith("bestmove")) {
+      // At reduced skill Stockfish may play a different move from PV 1.
+      const request = current;
+      current = null;
+      request.resolve(
+        request.skill == null ? request.rows : line.split(/\s+/)[1],
+      );
+    }
   });
   send("uci");
-  return (fen, n, limit, update) =>
+  return (fen, n, limit, update, skill) =>
     new Promise((resolve) => {
       const c = new Chess(fen),
         sign = c.turn() === "w" ? 1 : -1;
+      if (skill != null && c.isGameOver()) return resolve(null);
       if (c.isGameOver())
         return resolve([
           { score: c.isCheckmate() ? -sign * 2000 : 0, pv: [], d: 0 },
         ]);
-      current = { resolve, sign, rows: [], update };
+      current = { resolve, sign, rows: [], update, skill };
+      send("setoption name Skill Level value " + (skill ?? 20));
       send("setoption name MultiPV value " + n);
       send("position fen " + fen);
       send("go " + limit);
@@ -80,7 +89,7 @@ export const worker = () => {
   );
   w.onerror = () => finish?.([]);
   return {
-    run(fen, n, limit, update) {
+    run(fen, n, limit, update, skill) {
       return new Promise((resolve) => {
         const timer = setTimeout(
           () => finish?.([]),
@@ -91,7 +100,7 @@ export const worker = () => {
           finish = null;
           resolve(rows);
         };
-        search(fen, n, limit, update).then(finish, () => finish?.([]));
+        search(fen, n, limit, update, skill).then(finish, () => finish?.([]));
       });
     },
     stop() {

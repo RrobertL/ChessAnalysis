@@ -372,6 +372,7 @@ export function SuperCoach(props) {
         </>
       ) : mode === "Repertoire" ? (
         <Repertoire
+          trainOpening={props.trainOpening}
           {...{ rows, Board, opt, spar, showReport }}
           {...{ scoped }}
           start={props.start}
@@ -693,7 +694,16 @@ function Notes({ list, Board, opt, spar }) {
     </div>
   );
 }
-function Repertoire({ rows, Board, opt, spar, showReport, start, scoped }) {
+function Repertoire({
+  trainOpening,
+  rows,
+  Board,
+  opt,
+  spar,
+  showReport,
+  start,
+  scoped,
+}) {
   const groups = new Map();
   for (const row of rows) {
     const name = row.opening + " · " + row.side;
@@ -788,6 +798,9 @@ function Repertoire({ rows, Board, opt, spar, showReport, start, scoped }) {
             </option>
           ))}
         </select>
+        <button onClick={() => trainOpening(r.g)}>
+          Learn in opening trainer <ArrowRight />
+        </button>
         <div className="lineSource">
           <select
             aria-label="Game line"

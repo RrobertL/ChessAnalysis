@@ -4,7 +4,10 @@ import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import { critical, evidence, structure } from "./development.js";
 import { moveSound } from "./feedback.js";
-import { PlayerReport, hasReport } from "./PlayerReport.jsx";
+import { keyOf } from "./report.js";
+import OpeningTrainer from "./OpeningTrainer.jsx";
+import { openingGame, notation } from "./openings.js";
+import { PlayerReport, hasReport, reportGames } from "./PlayerReport.jsx";
 
 import { providers, recent, mergeHistory } from "./history.js";
 
@@ -999,6 +1002,7 @@ const routes = {
   History: ["#history", "Review history"],
   Puzzles: ["#puzzles", "Puzzles"],
   Basics: ["#basics", "Mate basics"],
+  Openings: ["#openings", "Opening trainer"],
   Lesson: ["#lesson", "Daily lesson"],
   ReviewStart: ["#review", "Game review"],
   Report: ["#review", "Game review"],
@@ -1074,8 +1078,39 @@ function App() {
     () => hasReport(scoped("playerReport2"), cloud, games),
     [games, reportVersion],
   );
+  const [openingTarget, setOpeningTarget] = state(null);
+  function trainOpening(target = null) {
+    setOpeningTarget(target);
+    M("");
+    Auto(false);
+    T(null);
+    B(null);
+    Drawer(false);
+    expand("");
+    Page("Openings");
+  }
+  const studyGames = useMemo(() => {
+    if (page !== "Openings" || !ready) return [];
+    const pool = reportGames(scoped("playerReport2"), cloud, games);
+    const player = openingTarget || pool[0];
+    if (!player) return [];
+    const unique = new Map();
+    for (const x of [player, ...pool, ...games]) {
+      if (
+        x.source !== player.source ||
+        x.user?.toLowerCase() !== player.user.toLowerCase() ||
+        x.data?.length !== x.fen.length
+      )
+        continue;
+      const id = keyOf(x);
+      if (!unique.has(id)) unique.set(id, x);
+      if (unique.size >= 60) break;
+    }
+    return [...unique.values()];
+  }, [page, openingTarget, ready, games, reportVersion]);
   const needsReport =
-    !ready && ["Lesson", "Puzzles", "Basics", "Super Coach"].includes(page);
+    !ready &&
+    ["Lesson", "Puzzles", "Basics", "Openings", "Super Coach"].includes(page);
   effect(() => {
     if (needsReport) {
       RequestReport(null);
@@ -1747,6 +1782,7 @@ function App() {
       Report: ChartColumn,
       "Game review": ScanSearch,
       "Daily lesson": BookOpen,
+      "Opening trainer": ChessKnight,
       Puzzles: Puzzle,
       "Super Coach": MessagesSquare,
       "Game library": LibraryBig,
@@ -1827,6 +1863,27 @@ function App() {
     go(0, "Report");
     M("");
   }
+  const openingReview = useMemo(
+    () => (ready && review && done ? openingGame({ ...g, data }, book) : null),
+    [ready, review, done, g, data],
+  );
+  const errorPly = openingReview?.errors
+    .slice()
+    .sort(
+      (a, b) => openingReview.result[b].loss - openingReview.result[a].loss,
+    )[0];
+  const openingLink = errorPly != null && (
+    <button className="opLink" onClick={() => trainOpening({ ...g, data })}>
+      <BookOpen />
+      <span>
+        Learn this line
+        <small>
+          {openingReview.family} · Revisit {notation(moves[errorPly])}
+        </small>
+      </span>
+      <ArrowRight />
+    </button>
+  );
   const moments = done ? critical(moves, result, scope) : [];
   const report = (
     <>
@@ -1909,6 +1966,7 @@ function App() {
             </>
           )}
         </div>
+        {openingLink}
         {graph}
         {moments.length > 0 && (
           <section className="turning">
@@ -2334,7 +2392,13 @@ function App() {
             menuGroup(
               "Train",
               Dumbbell,
-              ["Lesson", "Puzzles", "Basics", "Super Coach"].includes(page),
+              [
+                "Lesson",
+                "Puzzles",
+                "Basics",
+                "Openings",
+                "Super Coach",
+              ].includes(page),
               <>
                 {" "}
                 {railButton(
@@ -2346,6 +2410,11 @@ function App() {
                   "Puzzles",
                   () => Page("Puzzles"),
                   ["Puzzles", "Basics"].includes(page),
+                )}
+                {railButton(
+                  "Opening trainer",
+                  () => trainOpening(),
+                  page === "Openings",
                 )}
                 {railButton(
                   "Super Coach",
@@ -2427,9 +2496,18 @@ function App() {
           </button>
         )}
       </aside>
-      {needsReport ? null : page === "Progress" || page === "Super Coach" ? (
+      {needsReport ? null : page === "Openings" ? (
+        <OpeningTrainer
+          key={openingTarget?.id || "openings"}
+          games={studyGames}
+          target={openingTarget}
+          {...{ book, scoped, Board, opt, markTrainingDay, notify }}
+          back={() => (openingTarget ? open(openingTarget) : Page("Home"))}
+        />
+      ) : page === "Progress" || page === "Super Coach" ? (
         <PlayerReport
           markTrainingDay={markTrainingDay}
+          trainOpening={trainOpening}
           onReportReady={() => refreshReport((v) => v + 1)}
           key={page}
           studio={page === "Super Coach"}
@@ -2782,6 +2860,7 @@ function App() {
               ) : analysis ? (
                 <>
                   {coaching}
+                  {pos === end && !branch && openingLink}
                   {engine}
                   <div className="spacer" />
                   {graph}
@@ -2808,6 +2887,14 @@ function App() {
       {modal === "Opening course" && (
         <Modal title="Opening course" close={() => M("")}>
           <strong>{opening}</strong>
+          {openingReview && (
+            <button
+              className="gold"
+              onClick={() => trainOpening({ ...g, data })}
+            >
+              Open in trainer
+            </button>
+          )}
           <p>
             Follow the opening from the game. Select any move to revisit the
             position.
