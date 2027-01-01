@@ -67,6 +67,18 @@ try {
   await move("b8c6");
   await click("Play Stockfish");
   await click("All openings");
+  await click("Mastery map");
+  await p.locator(".masterTree [data-stage=Learning]").waitFor();
+  await shot("mastery");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await shot("map-mobile");
+  await click("Due & missed");
+  await p.getByText("No overdue lines or misses.", { exact: false }).waitFor();
+  await click("Show all");
+  await p.locator(".masterTree [data-stage=Learning]").first().click();
+  await p.getByText("Play e5", { exact: true }).waitFor();
+  await click("All openings");
+  await click("Repertoire");
   await click("Edit repertoire");
   await p.locator(".lineCheck input").first().uncheck();
   await click("Done");

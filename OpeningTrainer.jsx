@@ -74,6 +74,7 @@ export default function OpeningTrainer({
   const [round, reset] = useState(0);
   const [query, search] = useState(initialQuery);
   const [limit, more] = useState(8);
+  const [map, showMap] = useState(false);
   const [editing, edit] = useState(false);
   const index = useMemo(() => catalog(book), [book]);
   const matches = useMemo(
@@ -93,7 +94,11 @@ export default function OpeningTrainer({
   const visible = custom.filter((x) => side === "Both" || side === x.row.side);
   const all = pool.filter((g) => side === "Both" || side === g.side);
   const groups = all.filter((g) => !hidden.includes(g.key));
-  const list = [...visible, ...groups.flatMap((g) => g.lines)];
+  const list = [
+    ...new Map(
+      [...visible, ...groups.flatMap((g) => g.lines)].map((x) => [x.id, x]),
+    ).values(),
+  ];
   function toggle(seq, color) {
     const exists = saved.some((x) => x.seq === seq && x.side === color);
     save(
@@ -129,6 +134,11 @@ export default function OpeningTrainer({
       ...memory,
       [item.id]: Array.isArray(data) ? data : { ...memory[item.id], ...data },
     };
+    if (
+      item.seq &&
+      !saved.some((x) => x.side === item.row.side && x.seq === item.seq)
+    )
+      next.saved = [{ seq: item.seq, side: item.row.side }, ...saved];
     update(next);
     try {
       localStorage.setItem(key, JSON.stringify(next));
@@ -187,7 +197,7 @@ export default function OpeningTrainer({
             <input
               type="search"
               aria-label="Search openings"
-              placeholder="Search openings or moves, e.g. Sicilian or e4 c5"
+              placeholder="Search openings or moves…"
               value={query}
               onChange={(e) => {
                 search(e.target.value);
@@ -204,6 +214,25 @@ export default function OpeningTrainer({
               </button>
             )}
           </label>
+          {!query.trim() && (
+            <div className="mapBar">
+              <div className="trendPicker">
+                {["Repertoire", "Mastery map"].map((text, i) => (
+                  <button
+                    key={text}
+                    aria-pressed={map === Boolean(i)}
+                    onClick={() => showMap(Boolean(i))}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              <small>
+                {list.filter((x) => memory[x.id]?.clean).length} / {list.length}{" "}
+                lines recalled · {due.length} due
+              </small>
+            </div>
+          )}
           {query.trim() ? (
             <section className="lineResults">
               <small role="status">
@@ -258,10 +287,12 @@ export default function OpeningTrainer({
                 <p>Try a family name like French, or the first few moves.</p>
               )}
             </section>
+          ) : map ? (
+            <Mastery {...{ list, memory, choose }} />
           ) : (
             <>
               <div className="opHeading">
-                <h2>Your repertoire</h2>
+                <h2>My lines</h2>
                 <button className="plain" onClick={() => edit(!editing)}>
                   {editing ? "Done" : "Edit repertoire"}
                 </button>
@@ -407,6 +438,117 @@ export default function OpeningTrainer({
   );
 }
 
+function Mastery({ list, memory, choose }) {
+  const [priority, filter] = useState(false);
+  const status = (item) => {
+    const r = memory[item.id];
+    return !r
+      ? "New"
+      : !r.clean
+        ? "Retry"
+        : isDue(r)
+          ? "Review due"
+          : r.level >= 3
+            ? "Mastered"
+            : "Learning";
+  };
+  const roots = new Map();
+  for (const item of list) {
+    const { row, i } = item;
+    if (priority && !["Retry", "Review due"].includes(status(item))) continue;
+    const name = row.family + " · " + row.side;
+    if (!roots.has(name)) roots.set(name, { lines: [], children: new Map() });
+    let node = roots.get(name);
+    node.lines.push(item);
+    const moves = item.seq
+      ? row.moves
+      : studyLine(item, memory[item.id]?.alternative || row.g.data[i].pv).moves;
+    const sequence = moves.map((m) => m.san);
+    for (const san of sequence) {
+      if (!node.children.has(san))
+        node.children.set(san, { children: new Map(), items: [] });
+      node = node.children.get(san);
+    }
+    node.items.push(item);
+  }
+  function branches(node) {
+    return (
+      <ul>
+        {[...node.children].map(([san, start]) => {
+          let branch = start,
+            parts = [san];
+          while (!branch.items.length && branch.children.size === 1) {
+            const [next, child] = [...branch.children][0];
+            parts.push(next);
+            branch = child;
+          }
+          return (
+            <li key={san}>
+              <div>
+                <code>{parts.join("  ")}</code>
+                {branch.items.map((item) => (
+                  <button
+                    key={item.id}
+                    data-stage={status(item)}
+                    onClick={() => choose(item)}
+                  >
+                    <span>
+                      {status(item)} · {item.seq ? "Book" : "Game"}
+                    </span>
+                    <ArrowRight />
+                  </button>
+                ))}
+              </div>
+              {branch.children.size > 0 && branches(branch)}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+  return (
+    <section className="masterTree">
+      <div className="opHeading">
+        <h2>Opening branches</h2>
+        <button aria-pressed={priority} onClick={() => filter(!priority)}>
+          {priority ? "Show all" : "Due & missed"}
+        </button>
+      </div>
+      <p>
+        Each branch shows the moves to learn. Recall a line without help on
+        three scheduled tests to master it.
+      </p>
+      {!roots.size && (
+        <p>
+          {priority
+            ? "No overdue lines or misses."
+            : "Save a line from search to see its branches here."}
+        </p>
+      )}
+      {[...roots].map(([name, root], i) => {
+        const mastered = root.lines.filter(
+          (x) => status(x) === "Mastered",
+        ).length;
+        return (
+          <details key={name} open={priority || i === 0}>
+            <summary>
+              {name}
+              <small>
+                {mastered} / {root.lines.length} mastered
+              </small>
+              <progress
+                aria-label={name + " mastery"}
+                max={root.lines.length}
+                value={mastered}
+              />
+            </summary>
+            {branches(root)}
+          </details>
+        );
+      })}
+    </section>
+  );
+}
 function Session({
   item,
   record,

@@ -468,93 +468,126 @@ body .app .glassRail .railOptions button[title] {
     transform: scale(0.976);
   }
 }
-body .app aside button.quickJump {
-  width: 100%;
-  font: 460 14px var(--ui);
-  color: var(--sub);
-  padding: 10px 16px;
-  gap: 12px;
-  justify-content: flex-start;
-  background: transparent;
-  box-shadow: none;
-  border: 0;
-  min-height: 42px;
-  margin: 0 0 5px;
-}
-.quickJump svg,
-.quickResults svg {
-  width: 19px;
-  height: 19px;
-  flex: none;
-}
-.quickJump kbd {
-  margin-left: auto;
-  font: 500 11px var(--numbers);
-  border: 1px solid var(--edge);
-  padding: 3px 5px;
-  border-radius: 6px;
-}
-.quickResults {
-  display: grid;
-  gap: 3px;
-  max-height: 52vh;
-  overflow: auto;
-}
-body .app .quickResults button {
-  background: transparent;
-  box-shadow: none;
-  border: 0;
-  justify-content: start;
-  min-height: 44px;
-  gap: 14px;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-body .app .quickResults button:is(:hover, :focus-visible, :first-child) {
-  background: var(--tile);
-  color: var(--ice);
-}
-body .app aside button.quickJump:hover {
-  color: var(--ice);
-}
-@media (min-width: 1181px) {
-  body .app.compact aside button.quickJump {
-    justify-content: center;
-    padding-inline: 0;
-  }
-  .compact .quickJump :is(span, kbd) {
-    display: none;
-  }
-}
 @media (max-height: 820px) {
   body .app aside .glassRail button[title] {
     min-height: 42px;
     padding-block: 7px;
   }
 }
-body .app aside button.quickJump {
-  white-space: nowrap;
-  gap: 9px;
-  padding-inline: 12px;
+.mapBar,
+.masterTree li > div,
+.masterTree summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-.quickJump svg {
-  flex: none;
+.mapBar {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 12px;
 }
-@media (min-width: 891px) and (max-width: 1180px) {
-  body .app:not(.compact) aside button.quickJump {
-    justify-content: center;
-    padding-inline: 0;
+.masterTree summary {
+  cursor: pointer;
+  padding: 20px 0;
+  border-top: 1px solid var(--edge);
+  font-weight: 550;
+}
+.masterTree summary:before {
+  content: "+";
+  color: var(--ice);
+}
+.masterTree details[open] summary:before {
+  content: "−";
+}
+.masterTree summary small {
+  margin-left: auto;
+}
+.masterTree progress {
+  height: 6px;
+  accent-color: var(--ice);
+  width: 96px;
+}
+.masterTree ul {
+  margin: 0 0 0 6px;
+  padding-left: clamp(10px, 1.4vw, 20px);
+  list-style: none;
+  border-left: 1px solid var(--edge);
+}
+.masterTree li > div {
+  position: relative;
+  padding: 8px 0;
+}
+.masterTree li > div:before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  width: clamp(10px, 1.4vw, 20px);
+  border-bottom: 1px solid var(--edge);
+  top: 50%;
+}
+.masterTree li code {
+  font: 500 14px/1.8 var(--numbers);
+  background: var(--well);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 7px 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.masterTree button:is([data-stage="Review due"], [data-stage="Retry"]) {
+  color: #ffbd80;
+}
+.masterTree button[data-stage="Mastered"] {
+  color: #67dac3;
+}
+.weekCoach {
+  padding: clamp(16px, 2vw, 26px);
+  margin-block: 18px;
+  background: linear-gradient(118deg, #779aff14, transparent), var(--well);
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+}
+.weekCoach small,
+.weekCoach b {
+  color: var(--ice);
+  font-weight: 540;
+}
+.weekCoach b {
+  margin-right: 6px;
+}
+.weekCoach h3 {
+  margin: 8px 0 16px;
+}
+.weekCoach p {
+  max-width: 70ch;
+  margin: 9px 0;
+  line-height: 1.55;
+}
+.weekCoach button {
+  margin-top: 10px;
+}
+.masterTree li code {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+.light .masterTree button:is([data-stage="Review due"], [data-stage="Retry"]) {
+  color: #914000;
+}
+.light .masterTree button[data-stage="Mastered"] {
+  color: #036c5b;
+}
+@media (max-width: 600px) {
+  .masterTree summary progress {
+    flex-basis: 100%;
   }
-  body .app:not(.compact) aside button.quickJump :is(span, kbd) {
-    display: none;
+  .masterTree li code {
+    font-size: 13px;
   }
-}
-@media (max-width: 890px) {
-  body .app aside button.quickJump kbd {
-    display: none;
+  .masterTree ul {
+    padding-left: 9px;
+    margin-left: 0;
   }
-}
-body .app input[data-search-page]:focus {
-  outline-color: var(--ice);
-  border-color: var(--ice);
 }

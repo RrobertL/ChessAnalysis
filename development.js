@@ -370,3 +370,91 @@ export function patternPractice(items, rows, memory = {}, date, done = []) {
   }
   return { games: games.size, trend, drills, tried, clean };
 }
+
+// Compare the share of games affected, so a long game or a busy week
+// cannot by itself outweigh the same pattern in several different games.
+export function weeklyCoach(current, previous) {
+  const count = (window) => {
+    const counts = new Map();
+    for (const game of window.games) {
+      const titles = new Set(
+        game.turns.filter(error).map((t) => diagnose(t).title),
+      );
+      for (const title of titles)
+        counts.set(title, (counts.get(title) || 0) + 1);
+    }
+    return counts;
+  };
+  const now = count(current),
+    before = count(previous);
+  const n = current.games.length,
+    p = previous.games.length;
+  const changes =
+    n && p
+      ? [...new Set([...now.keys(), ...before.keys()])]
+          .map((title) => {
+            const a = now.get(title) || 0,
+              b = before.get(title) || 0;
+            return { title, a, b, change: a / n - b / p };
+          })
+          .sort((a, b) => a.change - b.change)
+      : [];
+  const improved = changes.find((c) => c.change < 0);
+  const slipped = changes.findLast((c) => c.change > 0);
+  const ranked = patterns(current.games).sort(
+    (a, b) => now.get(b.title) - now.get(a.title) || b.impact - a.impact,
+  );
+  const focus = ranked[0];
+  const advice = {
+    "Checkmate allowed": [
+      "Spot the mating threat",
+      "Before you move, check every square your king could escape to. If your opponent gives check, can you block it, capture the attacker or move away?",
+    ],
+    "Fork allowed": [
+      "Prevent forks",
+      "Look for a square where a knight or pawn could attack two of your pieces. Move one target or defend that square.",
+    ],
+    "Missed fork": [
+      "Find the double attack",
+      "Start with checks. Look for one that attacks a loose piece at the same time.",
+    ],
+    "Missed checkmate": [
+      "Find the finish",
+      "Check the king’s escape squares first. Then test each check for a block or capture.",
+    ],
+    "Low on time": [
+      "Keep time for critical moves",
+      "Set a clock checkpoint after move ten. In familiar positions, choose between two candidates and check the strongest reply.",
+    ],
+    "Advantage lost or reduced": [
+      "Protect your advantage",
+      "Find the opponent’s most forcing move. Stop that threat before trying to win more material.",
+    ],
+  }[focus?.title];
+  const text = (entry) =>
+    entry.title +
+    " · " +
+    entry.b +
+    "/" +
+    p +
+    " games last week, " +
+    entry.a +
+    "/" +
+    n +
+    " this week.";
+  return {
+    focus,
+    improved: improved && text(improved),
+    slipped: slipped && text(slipped),
+    heading: advice?.[0] || focus?.title,
+    plan: focus
+      ? "In " +
+        now.get(focus.title) +
+        " of " +
+        n +
+        (n === 1 ? " game" : " games") +
+        ", this pattern came up. " +
+        (advice?.[1] || focus.tip)
+      : "No major errors detected in these games. Review your closest finish and explain your opponent’s best reply before checking the board.",
+  };
+}

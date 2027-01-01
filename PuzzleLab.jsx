@@ -31,6 +31,7 @@ import {
   reviews,
   newRun,
   dailyFocus,
+  adaptivePlan,
 } from "./puzzles.js";
 
 const icons = [
@@ -239,7 +240,11 @@ export function PuzzleLab({
           <Challenge
             key={current.id}
             ordinal={r.index + 1}
-            focusReason={r.type === "daily" && r.index === 0 ? r.reason : null}
+            focusReason={
+              ["mix", "daily"].includes(r.type) && r.index === 0
+                ? r.reason
+                : null
+            }
             {...{ Board, opt, current, finish, solved }}
             pinned={book.saved.includes(current.id)}
             pin={() =>
@@ -318,7 +323,10 @@ export function PuzzleLab({
                   className={daily ? "quiet" : "gold"}
                   onClick={() => start("mix")}
                 >
-                  Five fresh puzzles <ArrowRight />
+                  {adaptivePlan(book, date)?.due
+                    ? "Next mixed set"
+                    : "Five fresh puzzles"}{" "}
+                  <ArrowRight />
                 </button>
                 {recall.ids.length > 0 && (
                   <button onClick={() => start("retry")}>
@@ -334,6 +342,7 @@ export function PuzzleLab({
   }
   const active =
     book.practice && book.practice.index < book.practice.ids.length;
+  const plan = adaptivePlan(book, date);
   const dailyDone = book.daily?.date === date ? book.daily.results.length : 0;
   return (
     <main className="lab">
@@ -359,7 +368,8 @@ export function PuzzleLab({
       <section className="puzzleFeature">
         <div>
           <small>
-            <Shuffle /> {active ? "Continue training" : "Quick set"}
+            <Shuffle />{" "}
+            {active ? "Continue training" : plan ? "Adaptive mix" : "Quick set"}
           </small>
           <h2>{active ? title(book.practice) : <>Five mixed puzzles</>}</h2>
           <p>
@@ -368,7 +378,8 @@ export function PuzzleLab({
                 " of " +
                 book.practice.ids.length +
                 " solved. Pick up where you left off."
-              : "Five positions from real games. Play the whole line against the strongest reply."}
+              : plan?.reason ||
+                "Five positions from real games. Play the whole line against the strongest reply."}
           </p>
           <button
             className="gold"

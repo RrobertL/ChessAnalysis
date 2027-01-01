@@ -1,6 +1,6 @@
 import { Crystal } from "./Prism.jsx";
 import { pick, readBook, reserve, loadPuzzles } from "./puzzles.js";
-import { diagnose, weekReview } from "./development.js";
+import { diagnose, weekReview, weeklyCoach } from "./development.js";
 import { dayNumber } from "./coaching.js";
 
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
@@ -959,10 +959,14 @@ function WeekReview({ pool, saved, date, start, open, showReport }) {
       month: "short",
       day: "numeric",
     });
-  const { current, previous, returns, focus } = weekReview(
+  const { current, previous, returns } = weekReview(
     pool,
     day(0),
     saved?.memory,
+  );
+  const { focus, improved, slipped, plan, heading } = weeklyCoach(
+    current,
+    previous,
   );
   const held = returns.filter((x) => x.held).length;
   const low = pool.map((r) => dayNumber(r.date)).filter(Number.isFinite);
@@ -1035,20 +1039,24 @@ function WeekReview({ pool, saved, date, start, open, showReport }) {
               ? "Small sample. Treat changes as clues."
               : ""}
           </p>
-          <WeekDays
-            key={day(0)}
-            games={current.games}
-            {...{ day, short, open }}
-          />
-          {focus && (
-            <div className="weekAction">
-              <div>
-                <small>PRACTICE NEXT</small>
-                <h3>
-                  {focus.title} · {focus.items.length}
-                </h3>
-                <p>{focus.tip}</p>
-              </div>
+          <section className="weekCoach">
+            <small>Weekly coaching</small>
+            <h3>{heading || "Keep testing your decisions"}</h3>
+            {improved && (
+              <p>
+                <b>Less frequent</b> {improved}
+              </p>
+            )}
+            {slipped && (
+              <p>
+                <b>More frequent</b> {slipped}
+              </p>
+            )}
+            {previous.games.length > 0 && !improved && !slipped && (
+              <p>The same share of games showed each pattern as last week.</p>
+            )}
+            <p>{plan}</p>
+            {practice && (
               <button
                 className="gold"
                 onClick={() => start(practice, focus.subject)}
@@ -1057,8 +1065,13 @@ function WeekReview({ pool, saved, date, start, open, showReport }) {
                 {practice.length === 1 ? "position" : "positions"}{" "}
                 <ArrowRight />
               </button>
-            </div>
-          )}
+            )}
+          </section>
+          <WeekDays
+            key={day(0)}
+            games={current.games}
+            {...{ day, short, open }}
+          />
           <h3>Did practice carry over?</h3>
           {returns.length ? (
             <>

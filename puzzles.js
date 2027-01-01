@@ -72,13 +72,16 @@ export function readBook(key) {
 // Tie breaks are shuffled, then least recently offered precedes proximity to target.
 // The target is an internal exercise difficulty, never a player Elo.
 export function pick(pool, book, group, count = 5, random = Math.random) {
-  const level = [book.score, 850, 1400, 1950][book.level];
+  const levels = themes.map(
+    (_, i) =>
+      [book.skills?.[i]?.target ?? book.score, 850, 1400, 1950][book.level],
+  );
   const available = pool.filter((p) => group < 0 || p.group === group);
   const rank = available
     .map((p) => ({
       p,
       age: book.seen[p.id] || 0,
-      d: Math.abs(p.rating - level) + random() * 220,
+      d: Math.abs(p.rating - levels[p.group]) + random() * 145,
     }))
     .sort((a, b) => a.age - b.age || a.d - b.d);
   const batch = [];
@@ -135,11 +138,29 @@ export function grade(book, p, clean, date) {
   const missed = book.missed.filter((id) => id !== p.id);
   if (!clean) missed.push(p.id);
   const g = book.stats[p.group] || [0, 0];
-  const score = book.level
-    ? book.score
-    : Math.max(500, Math.min(2300, book.score + (clean ? 35 : -65)));
+  // First attempts calibrate difficulty. A memorized solution shouldn't raise it.
+  const skills = { ...book.skills };
+  let score = book.score;
+  if (
+    !book.level &&
+    !previous &&
+    !book.missed.includes(p.id) &&
+    !book.attempted?.[p.id]
+  ) {
+    const old = skills[p.group] || { target: score, recent: [] };
+    const expected = 1 / (1 + 10 ** ((p.rating - old.target) / 400));
+    const change = Math.round(90 * (Number(clean) - expected));
+    const bound = (n) => Math.max(500, Math.min(2300, n));
+    skills[p.group] = {
+      target: bound(old.target + change),
+      recent: [...old.recent, Number(clean)].slice(-10),
+    };
+    score = bound(score + Math.round(change / 4));
+  }
   return {
     ...book,
+    skills,
+    attempted: { ...book.attempted, [p.id]: true },
     score,
     total: book.total + 1,
     clean: book.clean + Number(clean),
@@ -148,6 +169,44 @@ export function grade(book, p, clean, date) {
     stats: { ...book.stats, [p.group]: [g[0] + Number(clean), g[1] + 1] },
   };
 }
+export function adaptivePlan(book, date) {
+  if (book.level) return null;
+  const weak = themes
+    .map((_, group) => {
+      const recent = book.skills?.[group]?.recent || [];
+      const misses = recent.filter((x) => !x).length;
+      return {
+        group,
+        misses,
+        n: recent.length,
+        weight: misses / (recent.length + 3),
+      };
+    })
+    .filter((x) => x.n >= 3 && x.weight >= 0.25)
+    .sort((a, b) => b.weight - a.weight)[0];
+  const reserved = new Set(
+    [book.reviewRun, book.savedRun, book.practice].flatMap(
+      (run) => run?.ids.slice(run.results.length) || [],
+    ),
+  );
+  const due = Object.entries(book.followUps || {})
+    .filter(([id, v]) => v.due <= dayNumber(date) && !reserved.has(id))
+    .sort(([, a], [, b]) => a.due - b.due)[0]?.[0];
+  const reason = [
+    weak &&
+      themes[weak.group][0] +
+        " · " +
+        weak.misses +
+        " of your last " +
+        weak.n +
+        " needed another try. This set gives you extra practice.",
+    due && "One spaced review is due.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return { weak, due, reason };
+}
+
 export function newRun(
   pool,
   book,
@@ -171,11 +230,34 @@ export function newRun(
           .map((id) => pool.find((p) => p.id === id))
           .filter(Boolean)
       : pick(pool, book, group);
+  const plan = type === "mix" && adaptivePlan(book, date);
+  if (plan && (plan.weak || plan.due)) {
+    const targets = plan.weak
+      ? pick(
+          pool.filter((p) => !book.seen[p.id]),
+          book,
+          plan.weak.group,
+          2,
+        )
+      : [];
+    const recall = pool.find((p) => p.id === plan.due);
+    const mixed = [
+      ...new Set([
+        ...targets,
+        ...batch.filter((p) => p.group !== plan.weak?.group),
+        ...batch,
+      ]),
+    ]
+      .filter((p) => p !== recall)
+      .slice(0, recall ? 4 : 5);
+    if (recall && !mixed.includes(recall)) mixed.splice(2, 0, recall);
+    batch.splice(0, batch.length, ...mixed);
+  }
   const run = {
     type,
     group,
     date,
-    reason: focus?.reason,
+    reason: focus?.reason || plan?.reason,
     ids: batch.map((p) => p.id),
     index: 0,
     results: [],

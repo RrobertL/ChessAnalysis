@@ -7,7 +7,7 @@ import { moveSound } from "./feedback.js";
 import { keyOf } from "./report.js";
 import StudyBoard from "./StudyBoard.jsx";
 import { openingName } from "./libraryLines.js";
-import { PanelsTopLeft, Search as FindPage } from "lucide-react";
+import { PanelsTopLeft } from "lucide-react";
 import OpeningTrainer from "./OpeningTrainer.jsx";
 import { openingGame, notation } from "./openings.js";
 import { PlayerReport, hasReport, reportGames } from "./PlayerReport.jsx";
@@ -290,7 +290,7 @@ function Modal({ title, close, children }) {
   effect(() => {
     const previous = document.activeElement;
     const root = dialog.current;
-    (root.querySelector("[data-search-page]") || root).focus();
+    root.focus();
     return () => previous?.focus?.({ preventScroll: true });
   }, []);
   function contain(event) {
@@ -1084,7 +1084,7 @@ function App() {
   );
   const [seed, seedBoard] = state([]);
   const [returnPage, returnTo] = state(null);
-  const [find, findPage] = state("");
+
   const [initialQuery, setQuery] = state("");
   function analyzeBoard(path = null) {
     returnTo(path ? page : null);
@@ -1416,10 +1416,15 @@ function App() {
   }
   effect(() => {
     function key(e) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !modal) {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "k" &&
+        !modal &&
+        page === "Openings" &&
+        document.querySelector(".lineSearch input")
+      ) {
         e.preventDefault();
-        findPage("");
-        M("Quick find");
+        document.querySelector(".lineSearch input").select();
         return;
       }
       if (e.key === "Escape") {
@@ -1799,49 +1804,6 @@ function App() {
         </div>
       </>
     );
-  }
-  const shortcuts = [
-    ["Today", House, () => Page("Home")],
-    [
-      "Report",
-      ChartColumn,
-      () => {
-        RequestReport(null);
-        Page("Progress");
-      },
-    ],
-    [
-      "Game review",
-      ScanSearch,
-      () => (end ? go(pos, "Report") : Page("ReviewStart")),
-    ],
-    ["Analysis board", PanelsTopLeft, () => analyzeBoard()],
-    ["Game library", LibraryBig, () => Page("Games")],
-    ["Import games", Import, () => beginImport()],
-    ...(ready
-      ? [
-          ["Opening trainer", ChessKnight, () => trainOpening()],
-          ["Daily lesson", BookOpen, () => Page("Lesson")],
-          ["Puzzles", Puzzle, () => Page("Puzzles")],
-          ["Super Coach", MessagesSquare, () => Page("Super Coach")],
-        ]
-      : []),
-    ["Tools", Wrench, () => M("Tools")],
-    ["Settings", Settings, () => M("Settings")],
-  ].filter(([name]) => name.toLowerCase().includes(find.toLowerCase().trim()));
-  if (ready && find.trim())
-    shortcuts.push([
-      "Search openings for “" + find.trim() + "”",
-      FindPage,
-      () => trainOpening(null, find.trim()),
-    ]);
-  function navigate(action) {
-    if (!action) return;
-    M("");
-    expand("");
-    Drawer(false);
-    Auto(false);
-    action();
   }
   const railButton = (title, action, active = false) => {
     const Icon = {
@@ -2453,18 +2415,6 @@ function App() {
             }}
           />
         </header>
-        <button
-          title="Quick find"
-          className="quickJump"
-          onClick={() => {
-            findPage("");
-            M("Quick find");
-          }}
-        >
-          <FindPage />
-          <span>Quick find</span>
-          <kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl "}K</kbd>
-        </button>
         <nav className="glassRail" aria-label="Workspace">
           {railButton("Home", () => Page("Home"), page === "Home")}
           {railButton(
@@ -3139,30 +3089,6 @@ function App() {
       )}
       {accountsEnabled && account && modal === "Account" && (
         <AccountDialog close={() => M("")} />
-      )}
-      {modal === "Quick find" && (
-        <Modal title="Quick find" close={() => M("")}>
-          <input
-            data-search-page
-            aria-label="Find a page"
-            placeholder={ready ? "Find a page or opening" : "Find a page"}
-            value={find}
-            onChange={(e) => findPage(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing)
-                navigate(shortcuts[0]?.[2]);
-            }}
-          />
-          <div className="quickResults">
-            {shortcuts.map(([name, Icon, action]) => (
-              <button key={name} onClick={() => navigate(action)}>
-                <Icon />
-                {name}
-              </button>
-            ))}
-            {!shortcuts.length && <p>No matching pages.</p>}
-          </div>
-        </Modal>
       )}
       {modal === "Tools" && (
         <Modal title="Tools" close={() => M("")}>
