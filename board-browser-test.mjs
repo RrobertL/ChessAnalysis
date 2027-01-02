@@ -50,8 +50,7 @@ try {
   await shot("review");
   await p.locator(".reviewLine button").last().click();
   await p.locator(".freeAnalysisLab").waitFor();
-  await p.locator("aside [title=Train]").click();
-  await click("Opening trainer");
+  await click("Openings");
   await shot("trainer");
   await p.getByRole("searchbox").fill("Italian Game");
   await click("Save Italian Game as Black");

@@ -198,7 +198,7 @@ export function PuzzleLab({
           <div>
             <button className="quiet" onClick={back}>
               <ChevronLeft />{" "}
-              {transfer ? "Mistake patterns" : daily ? "Today" : "Puzzles"}
+              {transfer ? "Mistake patterns" : daily ? "Home" : "Puzzles"}
             </button>
             <h1>
               {transfer
@@ -316,7 +316,7 @@ export function PuzzleLab({
                 {" "}
                 {daily && (
                   <button className="gold" onClick={home}>
-                    Back to today <ArrowRight />
+                    Back home <ArrowRight />
                   </button>
                 )}
                 <button
@@ -393,7 +393,7 @@ export function PuzzleLab({
             </button>
           )}
         </div>
-        <Crystal index={2} />
+        <ChessKnight className="skillMark" aria-hidden="true" />
       </section>
       <div className="quickSets">
         <button onClick={() => start("daily", dailyFocus(book, date).group)}>

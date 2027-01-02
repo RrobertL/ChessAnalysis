@@ -1,0 +1,1097 @@
+body {
+  background: #101112;
+}
+body .app.academy {
+  --rail: 224px;
+  --radius: 10px;
+  --academy-action: #e8b960;
+  --accent: var(--academy-action);
+  --hover: #f2ca80;
+  --frost: var(--well);
+  --glass-edge: var(--edge);
+  --glass-text: var(--ink);
+  --glass-active: var(--tile);
+  --gold: var(--accent);
+  --on-action: #17130c;
+  --action: var(--accent);
+  --ice: #926118;
+  --nav: var(--well);
+  --tint: color-mix(in srgb, var(--ice) 10%, transparent);
+  font: 420 15px/1.5 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100dvh;
+}
+body .app.academy:not(.light) {
+  --bg: #101112;
+  --nav: #151617;
+  --well: #1b1c1e;
+  --tile: #232427;
+  --raised: #292a2d;
+  --edge: #303134;
+  --sub: #a4a4a6;
+  --ink: #f5f3ee;
+  --ice: var(--accent);
+  --button-face: var(--tile);
+  --button-line: var(--edge);
+  --selected-face: var(--tint);
+  --brass: var(--ice);
+  color-scheme: dark;
+}
+body .app.academy.academy :is(h1, h2, h3, h4) {
+  color: var(--ink);
+  font-family: var(--ui);
+  font-weight: 570;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+}
+body .app.academy.academy main h1 {
+  font-size: clamp(27px, 2.5vw, 36px);
+  margin-block: 4px 10px;
+}
+body .app.academy.academy :is(main, article) h2 {
+  font-size: 21px;
+}
+body .app.academy.academy main h3 {
+  font-size: 18px;
+}
+body .app.academy :is(h1, h2) em {
+  font: inherit;
+  color: var(--ice);
+}
+body
+  .app.academy.academy
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    select,
+    textarea
+  ) {
+  border-radius: 9px;
+  font: 450 15px var(--ui);
+  color: var(--ink);
+  background-color: var(--well);
+  min-height: 42px;
+  border: 1px solid var(--edge);
+}
+body
+  .app.academy.academy
+  button:not(
+    .sq,
+    .art,
+    .gameBars button,
+    .rpResults button,
+    .moves button,
+    .studyBoard,
+    .promote button
+  ) {
+  border-radius: 9px;
+  box-shadow: none !important;
+  letter-spacing: -0.01em;
+  transition:
+    background-color 0.17s,
+    color 0.17s,
+    transform 0.16s,
+    border-color 0.17s;
+}
+body .app.academy.academy :is(main, article, .modal) button.gold:not(.sq) {
+  background: var(--academy-action) !important;
+  color: #17130c !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  font: 610 15px var(--ui);
+  min-height: 43px;
+  padding: 11px 17px;
+  transform: none;
+}
+body .app.academy.academy button.gold:enabled:hover {
+  background: var(--hover) !important;
+  filter: brightness(1.07);
+}
+body .app.academy button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+body .app.academy :focus-visible {
+  outline: 2px solid var(--ice) !important;
+  outline-offset: 2px;
+}
+body .app.academy .board [data-square]:focus-visible {
+  outline-offset: -4px;
+  z-index: 4;
+}
+body
+  .app.academy.academy
+  :is(
+    .rpBox,
+    .growthPanel,
+    .opFeature,
+    .puzzleFeature,
+    .focusBand,
+    .weekCoach,
+    .reportFocus,
+    .coachTrend,
+    .growthHero,
+    .modal,
+    .rpCard,
+    .practicePane,
+    .opPlan,
+    .quickSets button,
+    .skillGrid button,
+    .studioGrid button,
+    .historyReport,
+    .emptyShelf,
+    .challenge .puzzlePrompt
+  ) {
+  background: var(--well) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+body
+  .app.academy.academy
+  :is(.rpTabs, .growth nav, .trendPicker, .rpSwitch.segments, .opSteps) {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  gap: 4px;
+  padding: 0;
+  flex-wrap: wrap;
+}
+body
+  .app.academy.academy
+  :is(.rpTabs, .growth nav, .trendPicker, .rpSwitch, .opSteps)
+  button:not(.sq) {
+  min-height: 40px;
+  font: 500 14px var(--ui);
+  background: transparent !important;
+  color: var(--sub) !important;
+  padding: 9px 13px;
+  border: 0 !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+body
+  .app.academy.academy
+  :is(.rpTabs, .growth nav, .trendPicker, .rpSwitch, .opSteps)
+  button:is(
+    .selected,
+    [aria-current="page"],
+    [aria-pressed="true"],
+    :enabled:hover
+  ) {
+  background: var(--tint) !important;
+  color: var(--ice) !important;
+}
+body .academy :is(.rpTabs, .growth nav) button svg {
+  width: 18px;
+  height: 18px;
+}
+body .academy :is(.rpTabs, .growth nav) {
+  border-bottom: 1px solid var(--edge);
+  justify-content: flex-start;
+}
+body .app.academy.academy .academyRail {
+  background: var(--nav) !important;
+  flex: 0 0 var(--rail);
+  width: var(--rail);
+  min-width: 0;
+  border-right: 1px solid var(--edge);
+  padding: 16px 12px;
+  gap: 10px;
+  box-shadow: none;
+  overflow: auto;
+  height: 100dvh;
+  align-items: stretch;
+  scrollbar-width: thin;
+}
+body .app.academy aside.academyRail header {
+  padding: 0 5px 12px;
+  flex: none;
+}
+body .app.academy aside.academyRail header strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 630 21px var(--ui);
+  letter-spacing: -0.05em;
+  color: var(--ink);
+}
+body .app.academy .academyRail strong svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+body .app.academy.academy .academyNav {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+body .app.academy .academyNav small {
+  font: 560 11px var(--ui);
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 14px 12px 5px;
+}
+body .app.academy.academy .academyNav button[title] {
+  background: transparent !important;
+  border: none !important;
+  color: var(--sub) !important;
+  flex: none;
+  min-height: 40px;
+  justify-content: flex-start;
+  padding: 8px 12px;
+  width: 100%;
+  font: 490 14px var(--ui);
+  gap: 12px;
+  margin: 0;
+}
+body .app.academy.academy .academyNav button[title] svg {
+  height: 19px;
+  width: 19px;
+  stroke-width: 1.7;
+  flex: none;
+  color: inherit !important;
+}
+body .app.academy.academy .academyNav button[title]:hover {
+  background: var(--tile) !important;
+  color: var(--ink) !important;
+}
+body .app.academy.academy .academyNav button[title].selected {
+  color: var(--ink) !important;
+  background: var(--tint) !important;
+}
+body .app.academy.academy .academyNav button[title].selected svg {
+  color: var(--ice) !important;
+}
+body .app.academy aside .quick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-around;
+  padding: 4px;
+  border-top: 1px solid var(--edge);
+  gap: 3px;
+}
+body .app.academy aside .quick button {
+  background: none;
+  border: 0;
+  min-height: 36px;
+  padding: 5px;
+}
+.academy .mobileDock {
+  display: none;
+}
+@media (min-width: 891px) {
+  body .app.academy .academyRail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    visibility: visible;
+    transform: none;
+  }
+  body .app.academy .academyRail :is(button[title], strong) span {
+    display: inline;
+  }
+  body .app.academy.compact {
+    --rail: 64px;
+  }
+  body .app.academy.compact aside.academyRail {
+    padding-inline: 8px;
+  }
+  body
+    .app.academy.compact
+    aside.academyRail
+    :is(strong, .stats, small, button span) {
+    display: none;
+  }
+  body .app.academy.compact aside.academyRail :is(header, button[title]) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  body .app.academy.compact aside .quick {
+    flex-direction: column;
+  }
+}
+@media (min-width: 891px) and (max-height: 850px) {
+  body .app.academy.academy .academyNav button[title] {
+    min-height: 35px;
+    padding-block: 6px;
+  }
+  body .app.academy.academy .academyRail {
+    gap: 5px;
+    padding-block: 9px;
+  }
+  body .app.academy .academyNav small {
+    padding-top: 6px;
+  }
+}
+body
+  .app.academy.academy
+  :is(main.library, main.rp, main.lab, main.openingRoom, main.growthMain) {
+  max-width: 1160px;
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 44px);
+  align-self: start;
+}
+body .app.academy.academy main.rp.empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(350px, 1fr);
+  align-items: center;
+  align-content: start;
+  column-gap: clamp(28px, 5vw, 80px);
+  row-gap: 16px;
+  max-width: 1100px;
+  padding-top: clamp(48px, 12vh, 140px);
+}
+body .app.academy.academy .rp.empty .rpTop {
+  display: block;
+  grid-area: 1/1;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+body .app.academy.academy .rp.empty .rpTop > div {
+  max-width: 100%;
+  width: auto;
+}
+body .app.academy.academy .rp.empty .rpTop h1 {
+  font-size: clamp(30px, 3.15vw, 40px);
+  max-width: 17ch;
+  margin: 13px 0 16px;
+  letter-spacing: -0.045em;
+}
+body .app.academy .rp.empty .rpTop span {
+  font: 420 16px/1.6 var(--ui);
+  color: var(--sub);
+}
+body .app.academy .rp.empty .rpTop form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+  max-width: none;
+  width: 100%;
+  margin-top: 28px;
+}
+body .app.academy .rp.empty form > * {
+  grid-column: 1/-1;
+  width: 100%;
+  margin: 0;
+}
+body .app.academy .rp.empty form [hidden] {
+  display: none;
+}
+body .app.academy .providerTabs {
+  display: flex;
+  align-items: center;
+  background: var(--well);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 4px;
+}
+body .app.academy .providerTabs button {
+  flex: 1;
+  min-height: 40px;
+  font: 520 14px var(--ui);
+  white-space: nowrap;
+  background: transparent;
+  color: var(--sub);
+  padding: 6px;
+  border: none;
+}
+body .app.academy .providerTabs button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--ink);
+}
+body .academy .rp.empty .rpTop :is(input, button.gold) {
+  min-height: 50px;
+}
+body .academy .rp.empty :is([role="alert"], [role="status"]) {
+  grid-column: 1;
+}
+.academy .sampleLab {
+  background: var(--well);
+  border: 1px solid var(--edge);
+  padding: 22px;
+  border-radius: 12px;
+  grid-area: 1/2;
+  min-width: 0;
+}
+.academy .sampleLab header {
+  font: 560 15px var(--ui);
+  margin-bottom: 18px;
+}
+.academy .sampleLab :is(small, p),
+.academy .providerTabs ~ small {
+  font: 430 14px/1.5 var(--ui);
+  color: var(--sub);
+}
+.academy .sampleLab .board {
+  max-width: 340px;
+  margin: auto;
+}
+.academy .sampleLine > div:last-child {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+}
+body .app.academy .sampleLine h2 {
+  margin: 16px 0 6px;
+  font-size: 19px;
+}
+.academy .sampleLine p {
+  margin: 0;
+}
+.academy .sampleLine button {
+  grid-area: 1/2/3/3;
+  font-size: 14px;
+  padding: 10px;
+}
+.academy .sampleLab .demoToggle {
+  color: var(--ice);
+  background: none;
+  border: none;
+  margin-top: 12px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.academy .sampleMore {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.academy .sampleMore p {
+  display: flex;
+  gap: 8px;
+}
+body .app.academy .reportLabel {
+  color: var(--ice);
+  letter-spacing: 0.06em;
+}
+body .app.academy .rp.loaded .rpTop {
+  padding: 0;
+  margin: 0 0 16px;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.academy .initialMark {
+  background: var(--tile);
+  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ice);
+  font: 600 19px var(--ui);
+  margin-right: 8px;
+}
+body .app.academy .rp.loaded .rpTop .rpSwitch {
+  gap: 3px;
+  flex-wrap: wrap;
+}
+body .app.academy.academy .rp.loaded .rpTop .rpSwitch button {
+  background: var(--well) !important;
+  min-height: 39px;
+}
+body .app.academy.academy .rp.loaded .rpTop .rpSwitch button:last-child {
+  color: var(--ice) !important;
+}
+body .app.academy .rp .rpTabs {
+  position: static;
+  width: 100%;
+  display: flex;
+  margin: 0 0 12px;
+}
+body .app.academy .rp .rpTabs button {
+  flex: 0 1 auto;
+}
+body .app.academy .rp :is(.reportIcon, .crystal) {
+  display: none;
+}
+body .app.academy.academy .rp.loaded .reportFocus {
+  padding: 20px 24px;
+  margin: 16px 0;
+  min-height: 0;
+  gap: 22px;
+  display: flex;
+  justify-content: space-between;
+}
+body .app.academy.academy .rp.loaded .focusBoard {
+  width: 152px;
+  max-width: 30%;
+  transform: none;
+  opacity: 1;
+  position: static;
+  mask-image: none;
+  flex: none;
+}
+body .app.academy .focusCopy p {
+  max-width: 64ch;
+  font: 430 15px/1.55 var(--ui);
+}
+body .app.academy .sampleWarning {
+  display: block;
+  color: var(--sub);
+  margin: 8px 0;
+}
+body .app.academy .growthHero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 29%);
+  gap: 24px;
+  padding: 26px;
+  margin: 20px 0;
+  min-height: 0;
+}
+body .app.academy.academy .growthHero .studyBoard {
+  position: static;
+  width: 100%;
+  height: auto;
+  max-width: 270px;
+  max-height: none;
+  display: block;
+  opacity: 1;
+  mask-image: none;
+  padding: 0;
+  transform: none;
+  animation: none;
+  justify-self: end;
+}
+body .app.academy.academy .growthHero h2 {
+  font-size: clamp(23px, 2.4vw, 32px);
+}
+body .app.academy .growthHero p {
+  font: 420 16px/1.5 var(--ui);
+  margin: 12px 0;
+}
+.academy .homePriority {
+  color: var(--sub);
+  font-size: 14px;
+}
+body .app.academy main .skillMark {
+  width: 100px;
+  height: 100px;
+  stroke-width: 1;
+  color: var(--ice);
+}
+body .app.academy .gameSearch {
+  width: 100%;
+  padding-inline: 14px;
+}
+body .app.academy .library:not(.home) {
+  gap: 14px;
+}
+body .app.academy .library:not(.home) :is(.libraryCoach, .formNote) {
+  display: none;
+}
+body .app.academy .library .historyRow {
+  background: none;
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+}
+body .app.academy .historyRow .game {
+  display: flex;
+  width: 100%;
+  gap: 14px;
+  min-height: 54px;
+  padding: 8px;
+}
+.academy .historyRow .gameInfo {
+  flex: 1;
+  min-width: 0;
+}
+.academy .resultText {
+  font: 460 13px var(--ui);
+  color: var(--sub);
+}
+body .app.academy .historyRow .game .profileIcon {
+  display: none;
+}
+.academy .reviewTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+body .app.academy .reviewTools button {
+  padding: 6px;
+  font-size: 13px;
+  min-height: 34px;
+  flex: 1;
+  white-space: nowrap;
+}
+body .app.academy .reviewTools button:last-child {
+  flex: none;
+}
+body .app.academy .reviewTools svg {
+  width: 16px;
+}
+body .app.academy .reviewLine {
+  padding-block: 0;
+}
+body .app.academy article {
+  background: var(--well);
+  border-radius: 12px;
+}
+body .app.academy .panel .coach {
+  background: var(--tile);
+  border-radius: 10px;
+}
+body .app.academy .lines code {
+  color: var(--ink);
+  background: var(--raised);
+}
+body .app.academy .labControls button,
+.academy .labHistory button {
+  min-width: 42px;
+}
+body .app.academy .board {
+  border-radius: 7px;
+}
+@media (max-width: 1100px) {
+  body .app.academy:not(.compact) {
+    --rail: 196px;
+  }
+  body .app.academy.academy main.rp.empty {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+}
+@media (max-width: 890px) {
+  body .app.academy {
+    display: flex;
+    flex-flow: column nowrap;
+    width: 100%;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+    height: auto;
+    overflow: visible;
+  }
+  body .app.academy .menu {
+    display: none !important;
+  }
+  body .app.academy .mobileDock {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    gap: 0;
+    background: var(--nav);
+    border-top: 1px solid var(--edge);
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+  }
+  body .app.academy .mobileDock button {
+    display: flex;
+    flex-direction: column;
+    height: 52px;
+    font: 510 12px var(--ui);
+    gap: 3px;
+    flex: 1;
+    background: none;
+    color: var(--sub);
+    padding: 4px 0;
+    border: 0;
+    min-width: 0;
+  }
+  body .app.academy .mobileDock svg {
+    width: 20px;
+    height: 20px;
+  }
+  body .app.academy .mobileDock button[aria-current] {
+    background: var(--tint);
+    color: var(--ice);
+  }
+  body .app.academy:not(.drawer) .academyRail {
+    display: none !important;
+  }
+  body .app.academy.drawer aside.academyRail {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(284px, 90vw);
+    z-index: 95;
+    padding-bottom: 28px;
+    box-shadow: 0 0 0 100vw #09090980;
+    visibility: visible;
+    transform: none;
+    align-items: stretch;
+  }
+  body .app.academy.drawer .academyRail button span {
+    display: inline;
+  }
+  body .app.academy .shade {
+    z-index: 120;
+    align-items: flex-end;
+  }
+  body .app.academy .modal {
+    max-height: 92dvh;
+    overflow: auto;
+    width: 100%;
+    margin: 0 auto;
+  }
+  body
+    .app.academy.academy
+    main:is(.library, .lab, .rp, .openingRoom, .growthMain) {
+    padding: 20px 16px;
+    flex: none;
+    min-width: 0;
+  }
+  body .app.academy .openingRoom header {
+    padding-left: 0;
+  }
+  body .app.academy .stage {
+    flex: none;
+    width: 100%;
+    padding: 10px 12px;
+    height: auto;
+  }
+  body .app.academy .surface {
+    max-width: min(100%, 66vh);
+    width: 100%;
+    margin: auto;
+  }
+  body .app.academy article {
+    flex: none;
+    height: auto;
+    max-width: 680px;
+    width: calc(100% - 20px);
+    margin: 6px auto 16px;
+  }
+  body .app.academy .stage .wrap {
+    max-width: 100%;
+  }
+  body .app.academy .rp .rpTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body .app.academy .rp .rpTabs button {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 3px;
+  }
+  body .app.academy .mobileDock:has(+ .shade) {
+    visibility: hidden;
+  }
+}
+@media (max-width: 700px) {
+  body .app.academy.academy main.rp.empty {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 22px;
+    padding: 26px 18px;
+  }
+  body .app.academy .rp.empty .rpTop form {
+    margin: 18px 0 0;
+    gap: 9px;
+  }
+  body .app.academy .sampleLab {
+    padding: 16px;
+  }
+  body .app.academy .rp.empty .rpTop h1 {
+    font-size: 30px;
+  }
+  body
+    .app.academy.academy
+    :is(main, article)
+    button:not(
+      .sq,
+      .moves button,
+      .gameBars button,
+      .rpResults button,
+      .rpHeat button,
+      .practicePiece,
+      .art,
+      .weekDays button
+    ) {
+    max-width: 100%;
+  }
+  body .app.academy .growthHero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+  }
+  body .app.academy.academy .growthHero .studyBoard {
+    max-width: 175px;
+    align-self: center;
+  }
+  body
+    .app.academy.academy
+    main
+    :is(.rpTabs, .growth nav, .trendPicker, .rpSwitch, .opSteps)
+    button:not(.sq) {
+    font-size: 13px;
+    min-height: 40px;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+  body .app.academy.academy .rp.loaded .reportFocus {
+    padding: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  body .app.academy.academy .rp.loaded .focusBoard {
+    display: none;
+  }
+  body .app.academy .skillMark {
+    display: none;
+  }
+  body .app.academy .historyRow .game {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  body .app.academy .historyRow .gameInfo {
+    flex-basis: 64%;
+  }
+  body .app.academy .reviewTools {
+    flex-wrap: wrap;
+  }
+  body .app.academy .reviewTools button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  body .app.academy .library > footer {
+    flex-wrap: wrap;
+  }
+  body .app.academy .academyRail .quick {
+    margin-bottom: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body .app.academy[data-motion="true"] button:enabled:active:not(.sq) {
+    transform: scale(0.98) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.academy * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+body .app.academy main .studyTools {
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+  min-width: 0;
+}
+.academy .studyTools summary {
+  cursor: pointer;
+  font-weight: 550;
+  padding: 6px 0;
+}
+.academy .studyTools label {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.academy .studyTools textarea {
+  padding: 12px;
+  min-height: 96px !important;
+  resize: vertical;
+  width: 100%;
+}
+.academy .studyTools button {
+  margin: 4px 4px 4px 0;
+  min-height: 42px;
+  white-space: normal;
+}
+.academy .studyTools button b {
+  color: var(--ice);
+}
+.academy .studyTools [role="alert"] {
+  color: var(--ink);
+}
+body .app.academy main .opGuide .returnLine {
+  display: flex;
+  color: var(--ice);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+body .app.academy main:is(.rp, .growthMain, .lab, .library) h1 {
+  font-size: clamp(28px, 2.55vw, 36px) !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1.13 !important;
+}
+body
+  .app.academy
+  main:is(.rp, .growthMain, .lab)
+  :is(.growthHero, .reportFocus, .puzzleFeature)
+  h2 {
+  font-size: clamp(22px, 2.2vw, 31px) !important;
+}
+body .app.academy main.rp.loaded .reportFocus .focusActions button.gold,
+body
+  .app.academy
+  main:not(.home)
+  :is(section, article, div, footer)
+  button.gold:not(.sq):enabled {
+  background: var(--academy-action) !important;
+  color: var(--on-action) !important;
+  filter: none !important;
+  opacity: 1;
+}
+body
+  .app.academy
+  main:not(.home)
+  :is(section, article, div, footer)
+  button.gold:not(.sq):enabled:hover {
+  background: var(--hover) !important;
+}
+body .app.academy main.rp.loaded nav.rpTabs button.selected {
+  background: var(--tint) !important;
+  color: var(--ice) !important;
+}
+body .app.academy .rp.empty .rpTop form small {
+  font: 440 13px/1.45 var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (max-width: 700px) {
+  body .app.academy main.rp.loaded nav.rpTabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow: auto;
+    padding-bottom: 5px;
+    scroll-snap-type: x proximity;
+  }
+  body .app.academy main.rp.loaded nav.rpTabs button {
+    flex: none;
+    width: auto;
+    scroll-snap-align: start;
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+  body .app.academy main.rp.loaded .rpTop .rpSwitch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  body .app.academy main.rp.loaded .rpTop .rpSwitch button {
+    font-size: 13px;
+    flex: auto;
+  }
+}
+@media (min-width: 891px) and (max-width: 1100px) {
+  body .app.academy aside.academyRail header {
+    padding-inline: 0;
+    gap: 2px;
+  }
+  body .app.academy aside.academyRail header strong {
+    font-size: 18px;
+    gap: 4px;
+  }
+  body .app.academy aside.academyRail header button {
+    min-width: 32px;
+    padding: 2px;
+  }
+}
+@media (max-width: 890px) {
+  .academy .railShade {
+    position: fixed;
+    inset: 0;
+    background: #10111299;
+    z-index: 94;
+  }
+  body .app.academy main.rp.loaded nav.rpTabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    border-bottom: 1px solid var(--edge) !important;
+    padding-bottom: 7px;
+  }
+  body .app.academy main.rp.loaded nav.rpTabs button {
+    flex: 1 0 22%;
+    min-width: max-content;
+    padding: 7px 6px;
+    font-size: 13px;
+    min-height: 42px;
+  }
+  body .app.academy main.rp.loaded nav.rpTabs button svg {
+    display: none;
+  }
+  html {
+    scroll-padding-bottom: 78px;
+  }
+}
+.academy .loadingLines {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.academy .loadingLines i {
+  background: var(--raised);
+  height: 12px;
+  border-radius: 4px;
+}
+.academy .loadingLines i:last-child {
+  width: 62%;
+}
+.academy progress {
+  accent-color: var(--ice);
+}
+@media (min-width: 1050px) {
+  body .app.academy .library .historyRow .game {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 135px 100px 94px;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+  }
+  body .app.academy .library .historyRow .game > button {
+    grid-column: 5;
+    min-height: 38px;
+  }
+  body .app.academy .library .historyRow .game .accuracyChip {
+    display: grid;
+    justify-items: center;
+    color: var(--ice);
+  }
+  .academy .game .accuracyChip:before {
+    content: "Accuracy";
+    color: var(--sub);
+    font: 450 12px var(--ui);
+  }
+  body .app.academy .library .reviewDetail {
+    border: 0;
+    padding: 0 0 8px 42px;
+  }
+  body .app.academy .library .reviewDetail span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 460 13px var(--ui);
+    color: var(--sub);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .academy[data-motion="true"] .loadingLines {
+    animation: loadPulse 1.4s ease-in-out infinite alternate;
+  }
+  .academy[data-motion="true"] :is(.rpTrack > div, .opEval span, .gameBars i) {
+    transition:
+      height 0.19s,
+      width 0.19s;
+  }
+  @keyframes loadPulse {
+    to {
+      opacity: 0.45;
+    }
+  }
+}

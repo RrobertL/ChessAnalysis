@@ -21,6 +21,10 @@ export const topics = [
   "Openings",
 ];
 export const lessons = {
+  Endgames: [
+    "Activate your king",
+    "Count the moves each passed pawn needs to promote. Before pushing, check whether your king can stop their fastest pawn or escort your own.",
+  ],
   Middlegame: [
     "Improve your least active piece",
     "Find your worst piece and name a square where it could attack two targets. Check whether a pawn break or forcing move makes that route possible.",

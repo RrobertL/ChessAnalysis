@@ -1,3 +1,4 @@
+import { Demo } from "./Demo.jsx";
 import { Crystal } from "./Prism.jsx";
 import { Badge } from "./art";
 import { planKey } from "./development.js";
@@ -64,7 +65,7 @@ const icons = [
   Hourglass,
   BookOpen,
 ];
-const tabs = ["Overview", ...topics];
+const tabs = ["Overview", ...topics, "Endgames"];
 const pct = (n, d) => (d ? Math.round((n * 100) / d) + "%" : "—");
 const avg = (a) => mean(a)?.toFixed(1) ?? "—";
 function load(key, cloud) {
@@ -260,7 +261,7 @@ export function PlayerReport({
         reviewed.map((g) => cloud.saveGame(g)),
       );
       if (result.some((x) => x.status === "rejected"))
-        fail("Some games did not sync. Reopen Chesslab to retry.");
+        fail("Some games did not sync. Reopen ChessLab to retry.");
     }
     save({
       source,
@@ -702,8 +703,10 @@ export function PlayerReport({
             </button>
           )}
           <h1 className="reportTitle">
-            <Crystal index={4} />
-            {saved?.user || "Analyze your games"}
+            {saved && (
+              <span className="initialMark">{saved.user[0].toUpperCase()}</span>
+            )}
+            {saved?.user || "Find out what’s holding you back."}
           </h1>
           <span>
             {saved
@@ -711,8 +714,13 @@ export function PlayerReport({
                 " · " +
                 full.length +
                 (full.length === 1 ? " game · " : " games · ") +
-                (cloud ? "Chesslab account" : "Saved on this device")
-              : "See where your games turn and what to practice next. Start with up to 20 games from Chess.com, Lichess or a PGN file."}
+                (saved.analyzed
+                  ? "Updated " + saved.analyzed
+                  : "Saved on this device") +
+                (full[0]?.rating
+                  ? " · " + full[0].pace + " " + full[0].rating
+                  : "")
+              : "Find recurring mistakes and turn up to 20 recent games into a personal training plan."}
           </span>
         </div>
         {saved && !editing ? (
@@ -732,7 +740,28 @@ export function PlayerReport({
           </div>
         ) : (
           <form onSubmit={run}>
+            {!saved && (
+              <div className="providerTabs">
+                {["Chess.com", "Lichess.org", "PGN"].map((k) => (
+                  <button
+                    type="button"
+                    key={k}
+                    disabled={busy}
+                    aria-pressed={source === k}
+                    onClick={() => {
+                      provider(k);
+                      name(handles[k]?.name || "");
+                      fail("");
+                      setArchive(null);
+                    }}
+                  >
+                    {k === "PGN" ? "Upload PGN" : k}
+                  </button>
+                ))}
+              </div>
+            )}
             <select
+              hidden={!saved}
               aria-label="Game provider"
               disabled={busy}
               value={source}
@@ -834,17 +863,24 @@ export function PlayerReport({
                   </>
                 ) : (
                   <>
-                    Get my report <ArrowRight />
+                    Analyze my games <ArrowRight />
                   </>
                 )}
               </button>
             )}
+            {!saved && <small>Free · No sign-up · Saved in this browser</small>}
           </form>
         )}
       </div>
       {busy && (
         <div role="status" className="rpBox">
-          <progress /> {status} · Keep this tab open
+          <progress aria-label="Analyzing games" /> {status} · Keep this tab
+          open
+          <div className="loadingLines" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
         </div>
       )}
       {error && <p role="alert">{error}</p>}
@@ -855,66 +891,10 @@ export function PlayerReport({
       )}
       {!full.length ? (
         <>
-          <div className="rpIntro" aria-hidden="true">
-            <div className="sampleBoard">
-              <Board
-                opt={opt}
-                small
-                fen="6rk/pp3ppp/2p5/6N1/8/1Q6/PP3PBP/6K1 w - - 0 1"
-                arrows={[["g5f7", "#f9b928"]]}
-              />
-              <div className="sampleTag">
-                <ChessKnight />
-                <div>
-                  <small>Example · Mate in one</small>
-                  <b>Nxf7#</b>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="reportSteps">
-            <div>
-              <ScanLine />
-              <b>Review your games</b>
-              <span>
-                Stockfish checks your moves. The first review can take a few
-                minutes.
-              </span>
-            </div>
-            <div>
-              <ChartNoAxesColumn />
-              <b>Spot patterns</b>
-              <span>
-                Compare openings, tactics, blunders, conversion and clock use.
-              </span>
-            </div>
-            <div>
-              <Target />
-              <b>Train daily</b>
-              <span>
-                Replay critical positions with a lesson and a plan that fits
-                your schedule.
-              </span>
-            </div>
-          </div>
+          <Demo {...{ Board, opt, book }} />
         </>
       ) : (
         <>
-          {tab === "Overview" && (
-            <ReportFocus
-              {...{
-                tasks,
-                done,
-                completed,
-                total,
-                view,
-                start,
-                Board,
-                opt,
-                lesson: planProps.lesson,
-              }}
-            />
-          )}
           <nav className="rpTabs" aria-label="Report sections">
             {tabs.map((k) => (
               <button
@@ -974,6 +954,28 @@ export function PlayerReport({
               </button>
             )}
           </div>
+          {rows.length > 0 && rows.length < 5 && (
+            <small className="sampleWarning">
+              Small sample · Patterns may change as you add games.
+            </small>
+          )}
+          {tab === "Overview" && rows.length > 0 && (
+            <ReportFocus
+              {...{
+                tasks,
+                done,
+                completed,
+                total,
+                view,
+                start,
+                Board,
+                opt,
+                lesson: planProps.lesson,
+                rows,
+                open,
+              }}
+            />
+          )}
           {!rows.length ? (
             <p>
               No games match these filters. Try a longer period or another
@@ -994,6 +996,8 @@ export function PlayerReport({
   );
 }
 function ReportFocus({
+  rows,
+  open,
   tasks,
   done,
   completed,
@@ -1006,7 +1010,11 @@ function ReportFocus({
 }) {
   const pending = (t) => !done.includes(practiceKey(t));
   const group = tasks.find((task) => task.drills.some(pending));
-  const next = group?.drills.find(pending);
+  const issue = patterns(rows)[0];
+  const positions = issue
+    ? [...new Map(issue.items.map((t) => [practiceKey(t), t])).values()]
+    : [];
+  const next = positions[0];
   const complete = completed === total;
   const side = next?.m.color === "w" ? "White" : "Black";
 
@@ -1016,21 +1024,21 @@ function ReportFocus({
         <small>
           <Target />{" "}
           {next
-            ? "Today’s focus · " + group.subject
+            ? "Top priority · " + issue.subject
             : complete
               ? "Daily plan complete"
               : "Today’s lesson"}
         </small>
         <h2>
-          {next
-            ? lessons[group.subject][0]
-            : complete
-              ? "You’re all caught up."
-              : lesson[0]}
+          {next ? issue.title : complete ? "You’re all caught up." : lesson[0]}
         </h2>
         <p>
           {next ? (
-            <>{side} to move. Find a stronger continuation.</>
+            <>
+              {issue.items.length} occurrences across{" "}
+              {new Set(issue.items.map((t) => t.g)).size} of {rows.length}{" "}
+              games. {issue.tip}
+            </>
           ) : complete ? (
             "Review your results below or update your report after your next game."
           ) : (
@@ -1041,9 +1049,15 @@ function ReportFocus({
           {next && (
             <button
               className="gold"
-              onClick={() => start(group.drills, group.subject)}
+              onClick={() => start(positions, issue.subject)}
             >
-              Practice this position <ArrowRight />
+              Practice {positions.length}{" "}
+              {positions.length === 1 ? "position" : "positions"} <ArrowRight />
+            </button>
+          )}
+          {next && (
+            <button onClick={() => open(next.g, next.i, "review")}>
+              Review move
             </button>
           )}
           <button
@@ -1208,7 +1222,7 @@ function Overview({ rows, open, select, notify }) {
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(
-                  "Chesslab · " +
+                  "ChessLab · " +
                     rows.length +
                     " games · " +
                     wins +
@@ -1305,11 +1319,19 @@ function Collection({ rows, tab, Board, opt, open, start }) {
   const [filter, set] = state({}),
     [page, next] = state(0);
   const turns = rows.flatMap((r) => r.turns),
-    all = turns.filter((t) => t.tags.includes(tab)),
+    all = turns.filter((t) =>
+      tab === "Endgames" ? t.phase === "Endgame" : t.tags.includes(tab),
+    ),
     wins = rows.filter((r) => r.winning);
   const found = all.filter((t) => t.type && t.found).length,
     total = all.filter((t) => t.type).length;
   const details = {
+    Endgames: all.length
+      ? all.length +
+        " endgame decisions · " +
+        avg(all.map((t) => t.acc)) +
+        " accuracy"
+      : "No endgame decisions in this selection. Try a longer period.",
     Blunders:
       all.length +
       " blunders in " +
@@ -1380,7 +1402,9 @@ function Collection({ rows, tab, Board, opt, open, start }) {
       <h2>
         <SymbolArt name={tab} /> {tab} collection
       </h2>
-      <Insight {...{ rows, tab, all, start, Board, opt }} />
+      {(all.length > 0 || tab === "Openings") && (
+        <Insight {...{ rows, tab, all, start, Board, opt }} />
+      )}
       <p>{details[tab]}</p>
       {tab === "Tactics" && (
         <div className="rpSwitch segments">

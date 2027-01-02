@@ -160,7 +160,7 @@ export default function OpeningTrainer({
           onClick={() => (selected ? choose(null) : back())}
         >
           <ChevronLeft />
-          {selected ? "All openings" : target ? "Game review" : "Today"}
+          {selected ? "All openings" : target ? "Game review" : "Home"}
         </button>
         <span>
           {profile?.user} · {games.length}{" "}

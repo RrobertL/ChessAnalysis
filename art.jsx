@@ -351,7 +351,7 @@ export const descriptions = [
   "The engine’s first choice at the reviewed depth.",
   "Almost as strong as the engine’s first choice.",
   "A sound move with a little room to improve.",
-  "A move found in Chesslab’s opening book.",
+  "A move found in ChessLab’s opening book.",
   "A small drop in your chances.",
   "A costly decision that gives your opponent an opportunity.",
   "A missed chance to press an advantage or finish a mating line.",

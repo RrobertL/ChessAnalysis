@@ -29,8 +29,7 @@ try {
     console.log(n);
   };
   await seedReport(p);
-  await p.locator("aside [title=Train]").click();
-  await click("Opening trainer");
+  await click("Openings");
   await p.locator(".opList").waitFor();
   await shot("home");
   await p.locator('aside [title="Game review"]').click();

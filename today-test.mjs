@@ -14,8 +14,7 @@ try {
   await p.clock.setFixedTime(new Date(2026, 0, 1, 12));
   await seedReport(p);
   const lesson = async () => {
-    await p.locator(".menu[title=Menu]").click();
-    await p.locator("aside [title=Train]").click();
+    await p.locator(".mobileDock button:last-child").click();
     await p.locator('aside [title="Daily lesson"]').click();
   };
   const click = (name) =>
@@ -41,13 +40,17 @@ try {
     }
     await click(id === run.ids.at(-1) ? "See results" : "Next puzzle");
     if (id === run.ids[0]) {
-      await click("Today");
+      await p
+        .locator(".lab")
+        .getByRole("button", { name: "Home", exact: true })
+        .first()
+        .click();
       await p.reload();
       await lesson();
       assert.equal((await get()).index, 1);
     }
   }
-  await click("Back to today");
+  await click("Back home");
   await p.locator(".growthHero").waitFor();
   assert.equal(
     await p.evaluate(() => JSON.parse(localStorage.tempoDays).length),

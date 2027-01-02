@@ -94,6 +94,8 @@ import "./finish.css";
 import "./report.css";
 import "./workspace.css";
 import "./prism.css";
+import "./academy.css";
+import { CircleHelp, ListRestart } from "lucide-react";
 import { explain, coachingPoint } from "./tactics";
 const imageSrc = (path) => window.packed?.[path] || path;
 function download(name, content) {
@@ -502,6 +504,50 @@ function Board({ fen, flip, opt, move, n, arrows = [], play, small = false }) {
             key={s}
             className={"sq " + ((i + Math.floor(i / 8)) % 2 ? "dark" : "")}
             data-square={s}
+            role={play ? "button" : undefined}
+            tabIndex={play ? (s === (flip ? "h8" : "a1") ? 0 : -1) : undefined}
+            aria-label={
+              play
+                ? s +
+                  (p
+                    ? " " +
+                      (p.color === "w" ? "White " : "Black ") +
+                      {
+                        k: "king",
+                        q: "queen",
+                        p: "pawn",
+                        r: "rook",
+                        b: "bishop",
+                        n: "knight",
+                      }[p.type]
+                    : " empty")
+                : undefined
+            }
+            aria-pressed={play ? sel === s : undefined}
+            onKeyDown={(e) => {
+              if (!play) return;
+              const d = {
+                ArrowUp: -8,
+                ArrowDown: 8,
+                ArrowLeft: -1,
+                ArrowRight: 1,
+              }[e.key];
+              if (d || e.key === "Enter" || e.key === " ") {
+                e.stopPropagation();
+                e.preventDefault();
+                if (
+                  d &&
+                  Math.abs(d) === 1 &&
+                  Math.floor(i / 8) !== Math.floor((i + d) / 8)
+                )
+                  return;
+                if (d)
+                  e.currentTarget.parentElement
+                    .querySelectorAll("[data-square]")
+                    [i + d]?.focus();
+                else click(s);
+              }
+            }}
             data-check={(p?.type === "k" && p.color === checked) || undefined}
             data-target={
               (arrows[0]?.[0]?.slice(2, 4) === s &&
@@ -821,13 +867,13 @@ function AccountDialog({ close }) {
     step === "profile"
       ? "My account"
       : step === "login"
-        ? "Sign in to Chesslab"
+        ? "Sign in to ChessLab"
         : step === "code"
           ? "Check your email"
           : step === "password"
             ? "Create your password"
             : purpose === "signup"
-              ? "Create a Chesslab account"
+              ? "Create a ChessLab account"
               : purpose === "link"
                 ? "Link your email"
                 : "Sign in by email";
@@ -967,7 +1013,7 @@ function AccountDialog({ close }) {
               className="plain"
               onClick={() => switchTo("email", "signup")}
             >
-              Create a Chesslab account
+              Create a ChessLab account
             </button>
           </>
         ) : (
@@ -1027,6 +1073,17 @@ function destination(hash, hasGame) {
 const initialPage = shared
   ? "Analysis"
   : destination(location.hash, saved.length > 0);
+function lastReview() {
+  if (!shared)
+    try {
+      const { id, pos } = JSON.parse(sessionStorage[scoped("reviewCursor")]);
+      const game = saved.find((x) => keyOf(x) === id);
+      if (game && Number.isInteger(pos) && pos >= 0 && pos <= game.moves.length)
+        return { game, pos };
+    } catch {}
+  return { game: shared || saved[0] || emptyGame, pos: shared?.start ?? 0 };
+}
+const previousReview = lastReview();
 function App() {
   const [syncIssue, showIssue] = state(syncFailed);
   effect(() => {
@@ -1042,9 +1099,9 @@ function App() {
     Drawer(false);
   }
   let [games, G] = state([...(shared ? [shared] : []), ...saved]),
-    [g, Game] = state(shared || saved[0] || emptyGame),
+    [g, Game] = state(previousReview.game),
     [page, Page] = state(initialPage),
-    [pos, I] = state(shared?.start ?? 0),
+    [pos, I] = state(previousReview.pos),
     [opt, O] = state({
       ...defaults,
       ...(() => {
@@ -1069,19 +1126,55 @@ function App() {
     [version, V] = state(0),
     [practice, T] = state(null),
     [feedback, Msg] = state(""),
-    [compact, C] = state(false),
+    [compact, C] = state(() => {
+      try {
+        return localStorage[scoped("compact")] === "1";
+      } catch {
+        return false;
+      }
+    }),
     [toast, Toast] = state(""),
     [preview, Preview] = state(""),
     [drawer, Drawer] = state(false);
   effect(() => {
     if (page !== "Super Coach") enterStudio("Today");
   }, [page]);
-  const [rail, expand] = state("");
+  effect(() => {
+    try {
+      localStorage[scoped("compact")] = compact ? "1" : "0";
+    } catch {}
+  }, [compact]);
   const [reportVersion, refreshReport] = state(0);
   const ready = useMemo(
     () => hasReport(scoped("playerReport2"), cloud, games),
     [games, reportVersion],
   );
+  effect(() => {
+    if (
+      !shared &&
+      g?.moves?.length &&
+      ["Report", "Analysis", "Insights"].includes(page)
+    )
+      try {
+        sessionStorage[scoped("reviewCursor")] = JSON.stringify({
+          id: keyOf(g),
+          pos,
+        });
+      } catch {}
+  }, [g, pos, page]);
+  effect(() => {
+    if (!drawer) return;
+    const prev = document.activeElement;
+    document.querySelector(".academyRail header button")?.focus();
+    const resize = () => {
+      if (innerWidth > 890) Drawer(false);
+    };
+    window.addEventListener("resize", resize);
+    return () => {
+      window.removeEventListener("resize", resize);
+      prev?.focus({ preventScroll: true });
+    };
+  }, [drawer]);
   const [seed, seedBoard] = state([]);
   const [returnPage, returnTo] = state(null);
 
@@ -1091,7 +1184,7 @@ function App() {
     M("");
     Auto(false);
     Drawer(false);
-    expand("");
+
     seedBoard(path || []);
     Page("BoardLab");
   }
@@ -1104,7 +1197,7 @@ function App() {
     T(null);
     B(null);
     Drawer(false);
-    expand("");
+
     Page("Openings");
   }
   const studyGames = useMemo(() => {
@@ -1149,11 +1242,11 @@ function App() {
   effect(() => {
     const [hash, label] = routes[page] || routes.Home;
     const importing = modal === "Import games";
-    document.title = "Chesslab · " + (importing ? "Import games" : label);
+    document.title = "ChessLab · " + (importing ? "Import games" : label);
     if (!shared && window.history) {
       const path = importing ? "#import" : hash;
       if (location.hash !== path)
-        window.history.replaceState(
+        window.history.pushState(
           null,
           "",
           location.pathname + location.search + path,
@@ -1167,7 +1260,11 @@ function App() {
       if (location.hash.startsWith("#game=")) return location.reload();
       M(location.hash === "#import" ? "Import games" : "");
       Drawer(false);
-      Page(destination(location.hash, !!g.moves.length));
+      Auto(false);
+      T(null);
+      B(null);
+      if (location.hash !== "#import")
+        Page(destination(location.hash, !!g.moves.length));
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
@@ -1774,40 +1871,34 @@ function App() {
       <i aria-hidden="true" />
     </button>
   );
-  function menuGroup(label, Icon, selected, children) {
-    const opened = rail === label;
-    return (
-      <>
-        <button
-          type="button"
-          title={label}
-          className="railToggle"
-          aria-label={label}
-          aria-controls={"rail-" + label}
-          aria-expanded={opened}
-          data-current={selected}
-          onClick={(e) => {
-            const row = e.currentTarget;
-            expand(opened ? "" : label);
-            if (!opened)
-              requestAnimationFrame(() =>
-                row.nextElementSibling?.scrollIntoView({ block: "nearest" }),
-              );
-          }}
-        >
-          <Icon />
-          <span>{label}</span>
-          <ChevronDown />
-        </button>
-        <div className="railOptions" hidden={!opened} id={"rail-" + label}>
-          {children}
-        </div>
-      </>
-    );
+  const labels = {
+    Report: "Player report",
+    "Game library": "My games",
+    "Opening trainer": "Openings",
+    "Daily lesson": "Daily training",
+  };
+  function visit(name) {
+    Drawer(false);
+    Auto(false);
+    T(null);
+    M("");
+    if (name !== "Analysis") B(null);
+    Page(name);
+  }
+  function coach(entry) {
+    enterStudio(entry);
+    visit("Super Coach");
+  }
+  function showReport() {
+    RequestReport(null);
+    visit("Progress");
   }
   const railButton = (title, action, active = false) => {
     const Icon = {
       Home: House,
+      Help: CircleHelp,
+      "Import games": Import,
+      "Mistake practice": ListRestart,
       Report: ChartColumn,
       "Game review": ScanSearch,
       "Analysis board": PanelsTopLeft,
@@ -1822,17 +1913,17 @@ function App() {
     return (
       <button
         title={title}
-        aria-label={title === "Home" ? "Today" : title}
+        aria-label={labels[title] || title}
         aria-current={active ? "page" : undefined}
         className={active ? "selected" : ""}
         onClick={() => {
           Drawer(false);
-          expand("");
+
           action();
         }}
       >
         <Icon aria-hidden="true" />
-        <span>{title === "Home" ? "Today" : title}</span>
+        <span>{labels[title] || title}</span>
       </button>
     );
   };
@@ -2377,9 +2468,10 @@ function App() {
   );
   return (
     <div
+      data-page={page}
       data-motion={opt.animate}
       className={
-        "app " +
+        "app academy " +
         (opt.light ? "light " : "") +
         (compact ? "compact " : "") +
         (drawer ? "drawer " : "") +
@@ -2392,19 +2484,39 @@ function App() {
         className="menu"
         onClick={() => Drawer(!drawer)}
       />
+      {drawer && (
+        <div
+          className="railShade"
+          onClick={() => Drawer(false)}
+          aria-hidden="true"
+        />
+      )}
       <aside
+        className="academyRail"
         onKeyDown={(e) => {
-          if (e.key === "Escape" && rail) {
-            e.currentTarget
-              .querySelector(".railToggle[aria-expanded=true]")
-              ?.focus();
-            expand("");
+          if (e.key === "Tab" && drawer) {
+            const buttons = Array.from(
+              e.currentTarget.querySelectorAll("button:enabled"),
+            ).filter((b) => b.getClientRects().length);
+            if (e.target === (e.shiftKey ? buttons[0] : buttons.at(-1))) {
+              e.preventDefault();
+              (e.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
+            }
           }
+          if (e.key === "Escape") Drawer(false);
         }}
       >
         <header>
           <strong title="Powered by Stockfish 19">
-            <ChessKnight /> Chesslab
+            <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M5 26l2-5 10-5-3-3-7 5-4-5L14 3l1 4 5-5 6 10 2 14h-6l-2-9-2 4-6 5z"
+              />
+              <path d="M9 12l4-2-2 4z" fill="var(--bg)" />
+              <path fill="var(--ice)" d="M4 28h24v3H4zM19 7l5 7 2 10-4-10z" />
+            </svg>
+            <span>ChessLab</span>
           </strong>
           <Btn
             title="Toggle sidebar"
@@ -2415,19 +2527,13 @@ function App() {
             }}
           />
         </header>
-        <nav className="glassRail" aria-label="Workspace">
-          {railButton("Home", () => Page("Home"), page === "Home")}
-          {railButton(
-            "Report",
-            () => {
-              RequestReport(null);
-              Page("Progress");
-            },
-            page === "Progress",
-          )}
+        <nav className="academyNav" aria-label="Workspace">
+          {railButton("Home", () => visit("Home"), page === "Home")}
+          <small>Analyze</small>
+          {railButton("Report", showReport, page === "Progress")}
           {railButton(
             "Game review",
-            () => (end ? go(pos, "Report") : Page("ReviewStart")),
+            () => (end ? go(pos, "Report") : visit("ReviewStart")),
             review || page === "ReviewStart",
           )}
           {railButton(
@@ -2435,108 +2541,69 @@ function App() {
             () => analyzeBoard(),
             page === "BoardLab",
           )}
-          <div className="railDivider" />
-          {ready &&
-            menuGroup(
-              "Train",
-              Dumbbell,
-              [
-                "Lesson",
-                "Puzzles",
-                "Basics",
-                "Openings",
-                "Super Coach",
-              ].includes(page),
-              <>
-                {" "}
-                {railButton(
-                  "Daily lesson",
-                  () => Page("Lesson"),
-                  page === "Lesson",
-                )}
-                {railButton(
-                  "Puzzles",
-                  () => Page("Puzzles"),
-                  ["Puzzles", "Basics"].includes(page),
-                )}
-                {railButton(
-                  "Opening trainer",
-                  () => trainOpening(),
-                  page === "Openings",
-                )}
-                {railButton(
-                  "Super Coach",
-                  () => {
-                    Auto(false);
-                    T(null);
-                    B(null);
-                    Page("Super Coach");
-                  },
-                  page === "Super Coach",
-                )}
-              </>,
-            )}
-          {menuGroup(
-            "Games",
-            FolderOpen,
+          {railButton(
+            "Game library",
+            () => visit("Games"),
             ["Games", "History"].includes(page),
+          )}
+          {railButton("Import games", () => beginImport())}
+          {ready && (
             <>
+              <small title="Train">Train</small>
               {railButton(
-                "Game library",
-                () => Page("Games"),
-                page === "Games",
+                "Daily lesson",
+                () => visit("Lesson"),
+                page === "Lesson",
               )}
-              <button
-                title="Import games"
-                onClick={() => {
-                  expand("");
-                  beginImport();
-                }}
-              >
-                <Import />
-                <span>Import games</span>
-              </button>
-            </>,
+              {railButton(
+                "Mistake practice",
+                () => coach("Blunder fix"),
+                page === "Super Coach" && studioEntry === "Blunder fix",
+              )}
+              {railButton(
+                "Puzzles",
+                () => visit("Puzzles"),
+                ["Puzzles", "Basics"].includes(page),
+              )}
+              {railButton(
+                "Opening trainer",
+                () => trainOpening(),
+                page === "Openings",
+              )}
+              {railButton(
+                "Super Coach",
+                () => coach("Today"),
+                page === "Super Coach" && studioEntry !== "Blunder fix",
+              )}
+            </>
           )}
         </nav>
         <div className="spacer" />
         {ready && <Daily days={days} />}
-        <nav className="glassRail" aria-label="Utilities">
-          {menuGroup(
-            "More",
-            Ellipsis,
-            false,
-            <>
-              {railButton("Tools", () => M("Tools"))}{" "}
-              <footer
-                className="quick"
-                aria-label="Sound, downloads and appearance"
-              >
-                <Btn
-                  title={
-                    opt.sound ? "Mute piece sounds" : "Unmute piece sounds"
-                  }
-                  icon={opt.sound ? Volume2 : VolumeX}
-                  onClick={() => setOpt("sound", !opt.sound)}
-                />
-                {!window.packed && (
-                  <Btn
-                    title="Download offline copy"
-                    icon={MonitorDown}
-                    onClick={() => download("Chesslab.html")}
-                  />
-                )}
-                <Btn
-                  icon={opt.light ? Moon : Sun}
-                  title="Switch theme"
-                  onClick={() => M("Theme")}
-                />
-              </footer>
-            </>,
-          )}
-
+        <nav className="academyNav utilities" aria-label="Utilities">
+          {railButton("Tools", () => M("Tools"))}
+          {railButton("Help", () => M("Help"))}
           {railButton("Settings", () => M("Settings"))}
         </nav>
+        <footer className="quick">
+          <Btn
+            title={opt.sound ? "Mute piece sounds" : "Unmute piece sounds"}
+            icon={opt.sound ? Volume2 : VolumeX}
+            onClick={() => setOpt("sound", !opt.sound)}
+          />
+          {!window.packed && (
+            <Btn
+              title="Download offline copy"
+              icon={MonitorDown}
+              onClick={() => download("Chesslab.html")}
+            />
+          )}
+          <Btn
+            icon={opt.light ? Moon : Sun}
+            title="Switch theme"
+            onClick={() => M("Theme")}
+          />
+        </footer>
         {accountsEnabled && account && !window.packed && (
           <button className="profileAccess" onClick={() => M("Account")}>
             <UserRound />
@@ -2544,8 +2611,64 @@ function App() {
           </button>
         )}
       </aside>
+      <nav className="mobileDock" aria-label="Main">
+        {[
+          ["Home", House, () => visit("Home"), page === "Home"],
+          ["Report", ChartColumn, showReport, page === "Progress"],
+          [
+            ready ? "Train" : "Review",
+            ready ? Dumbbell : ScanSearch,
+            () =>
+              ready
+                ? visit("Lesson")
+                : end
+                  ? go(pos, "Report")
+                  : visit("ReviewStart"),
+            ready
+              ? [
+                  "Lesson",
+                  "Openings",
+                  "Puzzles",
+                  "Super Coach",
+                  "Basics",
+                ].includes(page)
+              : review,
+          ],
+          ["Games", LibraryBig, () => visit("Games"), page === "Games"],
+          ["More", Menu, () => Drawer(!drawer), drawer],
+        ].map(([name, Icon, fn, active]) => (
+          <button
+            key={name}
+            aria-current={active ? "page" : undefined}
+            onClick={fn}
+          >
+            <Icon />
+            {name}
+          </button>
+        ))}
+      </nav>
+      {modal === "Help" && (
+        <Modal title="ChessLab help" close={() => M("")}>
+          <p>
+            Start with a player report to unlock training. Choose a username or
+            upload a PGN containing your games.
+          </p>
+          <button onClick={showReport}>Player report</button>
+          <p>
+            In review, use ← and → to step through moves, Home and End to jump,
+            F to flip, and Escape to leave a variation. Tap two squares or drag
+            a piece to try a move.
+          </p>
+          <button onClick={() => analyzeBoard()}>Analysis board</button>
+          <p>
+            Your local progress stays in this browser. Export your games in My
+            games → Filters before clearing site data.
+          </p>
+        </Modal>
+      )}
       {needsReport ? null : page === "BoardLab" ? (
         <StudyBoard
+          storageKey={scoped("studyBoard")}
           {...{ Board, opt, book, seed }}
           blocked={!!modal || drawer}
           fromReview={!!returnPage}
@@ -2561,12 +2684,14 @@ function App() {
           {...{ book, scoped, Board, opt, markTrainingDay, notify }}
           back={() => (openingTarget ? open(openingTarget) : Page("Home"))}
         />
-      ) : page === "Progress" || page === "Super Coach" ? (
+      ) : page === "Progress" ||
+        page === "Super Coach" ||
+        (page === "Home" && !ready) ? (
         <PlayerReport
           markTrainingDay={markTrainingDay}
           trainOpening={trainOpening}
           onReportReady={() => refreshReport((v) => v + 1)}
-          key={page}
+          key={page + studioEntry}
           studio={page === "Super Coach"}
           studioEntry={studioEntry}
           showRepertoire={() => {
@@ -2922,12 +3047,60 @@ function App() {
                         ? "Next mistake"
                         : "Skip this one"}
                   </button>
-                  <button onClick={() => go(pos, "Report")}>
+                  <button
+                    aria-label="Back to game"
+                    onClick={() => go(pos, "Report")}
+                  >
                     Back to game
                   </button>
                 </>
               ) : analysis ? (
                 <>
+                  <div className="reviewTools">
+                    {branch ? (
+                      <button
+                        onClick={() => {
+                          Auto(false);
+                          B(null);
+                        }}
+                      >
+                        Variation · Back to game
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          disabled={!errors.some((e) => e + 1 < pos)}
+                          onClick={() =>
+                            go(errors.findLast((e) => e + 1 < pos) + 1)
+                          }
+                        >
+                          Previous mistake
+                        </button>
+                        <button
+                          disabled={!errors.some((e) => e + 1 > pos)}
+                          onClick={() =>
+                            go(errors.find((e) => e + 1 > pos) + 1)
+                          }
+                        >
+                          Next mistake
+                        </button>
+                        {ready && errors.includes(pos - 1) && (
+                          <button
+                            onClick={() => train(errors.indexOf(pos - 1))}
+                          >
+                            Retry
+                          </button>
+                        )}
+                      </>
+                    )}
+                    <button
+                      aria-label="Flip board"
+                      title="Flip board"
+                      onClick={() => F(!flip)}
+                    >
+                      <FlipVertical2 />
+                    </button>
+                  </div>
                   {coaching}
                   {pos === end && !branch && openingLink}
                   {engine}
@@ -3097,7 +3270,7 @@ function App() {
             account &&
             !window.packed &&
             control(
-              profile ? "My account" : "Chesslab account",
+              profile ? "My account" : "ChessLab account",
               UserRound,
               () => M("Account"),
             )}
@@ -3111,7 +3284,7 @@ function App() {
             control("Practice missed moves", Target, () => M("Train"))}
           {!!end &&
             control("Export PGN", FileText, () =>
-              download("Chesslab-game.pgn", g.raw),
+              download("ChessLab-game.pgn", g.raw),
             )}
           {!!end && control("Deep review", Zap, () => M("Deep review"))}
           {control("Board themes", Palette, () => M("Style"))}
@@ -3263,12 +3436,12 @@ function App() {
                   {sets.map((set) => (
                     <button
                       key={set}
-                      title={set === "tempo" ? "Chesslab" : set}
+                      title={set === "tempo" ? "ChessLab" : set}
                       className={opt.pieces === set ? "selected" : ""}
                       onClick={() => setOpt("pieces", set)}
                     >
                       <img
-                        alt={set === "tempo" ? "Chesslab" : set}
+                        alt={set === "tempo" ? "ChessLab" : set}
                         src={imageSrc("/" + set + "/wN.svg")}
                       />
                     </button>
@@ -3862,16 +4035,46 @@ function Importer({
   );
 }
 function Library({ ready, games, open, M, reviewedOnly }) {
+  const libraryKey = scoped("filters" + reviewedOnly);
+  const cached = useMemo(() => {
+    try {
+      return JSON.parse(sessionStorage[libraryKey]) || {};
+    } catch {
+      return {};
+    }
+  }, []);
   let [source, S] = state(
-      reviewedOnly ? "All accounts" : games[0].user + " · " + games[0].source,
+      games.some((x) => x.user + " · " + x.source === cached.source) ||
+        cached.source === "All accounts"
+        ? cached.source
+        : reviewedOnly
+          ? "All accounts"
+          : games[0].user + " · " + games[0].source,
     ),
-    [filter, F] = state("Results"),
-    [sort, A] = state(false),
-    [pro, P] = state(true),
-    [query, Q] = state(""),
-    [filters, Filters] = state(false);
+    [color, chooseColor] = state(cached.color || "Both"),
+    [filter, F] = state(cached.filter || "Results"),
+    [sort, A] = state(!!cached.sort),
+    [pro, P] = state(cached.pro ?? true),
+    [query, Q] = state(cached.query || ""),
+    [filters, Filters] = state(!!cached.filters);
   const key = (x) => x.user + " · " + x.source;
-  const [status, Status] = state(reviewedOnly ? "Reviewed" : "All reviews");
+  const [status, Status] = state(
+    cached.status || (reviewedOnly ? "Reviewed" : "All reviews"),
+  );
+  effect(() => {
+    try {
+      sessionStorage[libraryKey] = JSON.stringify({
+        color,
+        pro,
+        source,
+        filter,
+        sort,
+        query,
+        filters,
+        status,
+      });
+    } catch {}
+  }, [source, filter, sort, query, filters, status, color, pro]);
   const [expanded, Expand] = state(false);
   let list = games
     .filter(
@@ -3927,7 +4130,9 @@ function Library({ ready, games, open, M, reviewedOnly }) {
       };
     })
     .filter(
-      ({ x, h, outcome, summary }) =>
+      ({ x, h, outcome, summary, opponent }) =>
+        (color === "Both" ||
+          opponent === (color === "White" ? "Black" : "White")) &&
         (filter === "Results" || filter === outcome) &&
         [
           h.White,
@@ -3977,6 +4182,7 @@ function Library({ ready, games, open, M, reviewedOnly }) {
         );
   return (
     <>
+      <h1>{reviewedOnly ? "Review history" : "My games"}</h1>
       {ready && (
         <div className="coach libraryCoach">
           {practice.length ? (
@@ -4042,10 +4248,18 @@ function Library({ ready, games, open, M, reviewedOnly }) {
             />
           ))}
       </div>
+      <input
+        className="gameSearch"
+        aria-label="Search games"
+        placeholder="Search by player, opening, date or event"
+        value={query}
+        onChange={(e) => Q(e.target.value)}
+      />
       <footer>
         <Btn
           icon={RotateCw}
           onClick={() => {
+            chooseColor("Both");
             F("Results");
             Q("");
             Status("All reviews");
@@ -4071,7 +4285,7 @@ function Library({ ready, games, open, M, reviewedOnly }) {
             disabled={!list.length}
             onClick={() =>
               download(
-                "Chesslab-games.pgn",
+                "ChessLab-games.pgn",
                 list.map(({ x }) => x.raw.trim()).join("\n\n"),
               )
             }
@@ -4079,18 +4293,29 @@ function Library({ ready, games, open, M, reviewedOnly }) {
             <Download />
             Export {list.length} games
           </button>
-          <select value={status} onChange={(e) => Status(e.target.value)}>
+          <select
+            aria-label="Playing as"
+            value={color}
+            onChange={(e) => chooseColor(e.target.value)}
+          >
+            <option value="Both">Both colors</option>
+            <option>White</option>
+            <option>Black</option>
+          </select>
+          <select
+            aria-label="Review status"
+            value={status}
+            onChange={(e) => Status(e.target.value)}
+          >
             <option>All reviews</option>
             <option>Reviewed</option>
             <option>Unreviewed</option>
           </select>
-          <input
-            aria-label="Search games"
-            placeholder="Player, opening, date or event"
-            value={query}
-            onChange={(e) => Q(e.target.value)}
-          />
-          <select value={filter} onChange={(e) => F(e.target.value)}>
+          <select
+            aria-label="Game result"
+            value={filter}
+            onChange={(e) => F(e.target.value)}
+          >
             {["Results", "Wins", "Losses", "Draws"].map((x) => (
               <option key={x}>{x}</option>
             ))}
@@ -4192,14 +4417,31 @@ function Library({ ready, games, open, M, reviewedOnly }) {
                       title={summary || h.Opening || h.Event}
                     >
                       <Zap />
-                      {h.TimeControl && h.TimeControl !== "-"
-                        ? h.TimeControl
-                        : "Unlimited"}{" "}
+                      {/^\d+(\+\d+)?$/.test(h.TimeControl)
+                        ? (Number(h.TimeControl.split("+")[0]) % 60 === 0
+                            ? Number(h.TimeControl.split("+")[0]) / 60 + " min"
+                            : h.TimeControl.split("+")[0] + " sec") +
+                          (h.TimeControl.includes("+")
+                            ? " + " + h.TimeControl.split("+")[1] + "s"
+                            : "")
+                        : h.TimeControl === "-"
+                          ? "Unlimited"
+                          : h.TimeControl || "Unknown time"}{" "}
                       · {summary || h.Opening || h.Event} ·{" "}
                       {Math.ceil(x.moves.length / 2)} moves · {h.Result}
                     </small>
                   </div>
-                  {score && pro && (
+                  <span className="resultText">
+                    {opponent === "White"
+                      ? "Black"
+                      : opponent === "Black"
+                        ? "White"
+                        : "Both"}{" "}
+                    ·{" "}
+                    {{ Wins: "Win", Losses: "Loss", Draws: "Draw" }[outcome] ||
+                      "Unfinished"}
+                  </span>
+                  {score !== "" && pro && (
                     <b className="accuracyChip" title="Accuracy">
                       {score}
                     </b>

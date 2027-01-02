@@ -196,7 +196,6 @@ try {
   await shot("guideM");
   await size(1440);
   await p.keyboard.press("Escape");
-  await nav("Train");
   await nav("Super Coach");
   await click("Repertoire");
   await shot("rep");
@@ -225,7 +224,7 @@ try {
     "true",
   );
   await nav("Report");
-  await click("Openings");
+  await p.locator(".rpTabs").getByText("Openings").click();
   await click("My repertoire");
   await p.locator(".lineStudy").waitFor();
   await nav("Report");

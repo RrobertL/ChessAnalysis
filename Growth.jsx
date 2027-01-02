@@ -607,6 +607,13 @@ export function Growth(props) {
                     ? (task === tasks[0] ? props.lesson : lessons[focus])[1]
                     : props.lesson[1]}
               </p>
+              {groups[0] && !complete && (
+                <div className="homePriority">
+                  Top finding · {groups[0].title} in{" "}
+                  {new Set(groups[0].items.map((x) => x.g)).size} of{" "}
+                  {full.length} games
+                </div>
+              )}
               <div className="sessionMeta">
                 <Clock3 />
                 {Math.ceil(plan.seconds / 60)} min plan{" "}
@@ -628,23 +635,7 @@ export function Growth(props) {
                 </button>
               </div>
             </div>
-            {dashboard ? (
-              <Sculpture
-                complete={complete}
-                study={
-                  unread
-                    ? null
-                    : {
-                        Openings: 3,
-                        Clock: 4,
-                        Conversion: 1,
-                        Tactics: 2,
-                        Blunders: 0,
-                        Middlegame: 5,
-                      }[focus]
-                }
-              />
-            ) : t ? (
+            {t ? (
               <button
                 className="studyBoard"
                 aria-label="Practice today's position"
