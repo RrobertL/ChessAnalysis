@@ -43,6 +43,13 @@ try {
   await p.locator(".scoreSheet").waitFor();
   await p.goBack();
   assert.equal(await p.getByLabel("Search games").inputValue(), "Duke");
+  assert.ok(
+    await p
+      .locator(".historyRow .gameInfo")
+      .first()
+      .evaluate((el) => el.clientWidth > 250),
+    "Desktop game details need room for names and openings",
+  );
   console.log("Filtered return");
   await seedReport(p);
   await nav("Report");
@@ -75,7 +82,10 @@ try {
   await p.locator(".studyTools [role=alert]").waitFor();
   await box.fill("1. d4 d5 2. c4");
   await click("Load position");
-  assert.equal(await p.locator(".labHistory button").last().innerText(), "2. c4");
+  assert.equal(
+    await p.locator(".labHistory button").last().innerText(),
+    "2. c4",
+  );
   await click("Edit current FEN");
   await click("Load position");
   await p.getByText("Custom position", { exact: true }).waitFor();
@@ -85,8 +95,9 @@ try {
   console.log("Branches, FEN, PGN, candidate");
   await p.setViewportSize({ width: 375, height: 812 });
   await click("Report");
-  await p.locator(".rpTabs").waitFor();
+  await p.locator(".mobileCategories").waitFor();
   await click("Train");
+  await p.locator(".generalStudy button").first().click();
   await p.locator(".puzzlePrompt").waitFor();
   assert.deepEqual(errors, []);
   console.log("Mobile training");

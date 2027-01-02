@@ -76,7 +76,8 @@ try {
   assert.deepEqual((await get()).practice, pending);
   await p.setViewportSize({ width: 1440, height: 960 });
   await shot("desktop");
-  await p.locator('aside [title="Daily lesson"]').click();
+  await p.locator('aside [title="Train"]').click();
+  await p.locator(".generalStudy button").first().click();
   await p.waitForURL("**/#lesson");
   await p.locator(".challenge").waitFor();
   const daily = (await get()).daily.ids;

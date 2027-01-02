@@ -100,6 +100,8 @@ export function PlayerReport({
   onReportReady,
   studio,
   studioEntry = "Today",
+  libraryModes,
+  reportReturn,
   showRepertoire,
   puzzles,
   dashboard,
@@ -122,6 +124,14 @@ export function PlayerReport({
 }) {
   const key = scoped("playerReport2");
   const [saved, setSaved] = state(() => load(key, cloud));
+  const previous = reportReturn?.current;
+  const restore =
+    previous &&
+    previous.user === saved?.user &&
+    previous.source === saved?.source &&
+    previous.latest === saved?.keys[0]
+      ? previous
+      : null;
   const [source, provider] = state(
     requestReport?.source || saved?.source || "Chess.com",
   );
@@ -132,7 +142,7 @@ export function PlayerReport({
   const [status, message] = state(""),
     [busy, wait] = state(false),
     [error, fail] = state(""),
-    [tab, select] = state("Overview"),
+    [tab, select] = state(restore?.tab || "Overview"),
     [date, today] = state(dayKey);
   const controller = useRef();
   const [stage, step] = state(0),
@@ -293,8 +303,19 @@ export function PlayerReport({
     window.scrollTo(0, 0);
   }
 
-  const [speed, speedTo] = state("All"),
-    [days, range] = state(0);
+  const [speed, speedTo] = state(restore?.speed || "All"),
+    [days, range] = state(restore?.days || 0);
+  useEffect(() => {
+    if (reportReturn && saved)
+      reportReturn.current = {
+        user: saved.user,
+        source: saved.source,
+        latest: saved.keys[0],
+        tab,
+        speed,
+        days,
+      };
+  }, [tab, speed, days, saved, reportReturn]);
   const full = useMemo(() => {
     const map = new Map(
       games
@@ -573,7 +594,20 @@ export function PlayerReport({
         }}
       />
     );
+  const activeTask = tasks.find((group) =>
+    group.drills.some((t) => !done.includes(practiceKey(t))),
+  );
+  const remaining =
+    activeTask?.drills.filter((t) => !done.includes(practiceKey(t))) || [];
+  const evidenceGroup =
+    remaining.length &&
+    groups.find((g) =>
+      g.items.some((t) => practiceKey(t) === practiceKey(remaining[0])),
+    );
   const planProps = {
+    activeTask,
+    remaining,
+    evidenceGroup,
     lesson: dailyLesson(
       tasks[0]?.subject || plan.leaks[0]?.subject,
       dayNumber(date),
@@ -667,6 +701,7 @@ export function PlayerReport({
           previousStudio,
           rememberStudio,
         }}
+        libraryModes={libraryModes}
         daily={<TaskList {...planProps} />}
       />
     );
@@ -706,7 +741,7 @@ export function PlayerReport({
             {saved && (
               <span className="initialMark">{saved.user[0].toUpperCase()}</span>
             )}
-            {saved?.user || "Find out what’s holding you back."}
+            {saved?.user || "Turn your games into better decisions."}
           </h1>
           <span>
             {saved
@@ -720,17 +755,31 @@ export function PlayerReport({
                 (full[0]?.rating
                   ? " · " + full[0].pace + " " + full[0].rating
                   : "")
-              : "Find recurring mistakes and turn up to 20 recent games into a personal training plan."}
+              : "Find the mistakes you keep making. Play those positions again with feedback from Stockfish."}
           </span>
         </div>
         {saved && !editing ? (
           <div className="rpSwitch">
-            <button onClick={() => view("Weekly")}>Weekly review</button>
-            <button onClick={() => view("DNA")}>Player DNA</button>
-            <button onClick={showCoach}>
-              <Crown /> Super Coach
-            </button>
-            <button onClick={() => view("Guide")}>My priorities</button>
+            <details className="reportMenu">
+              <summary>Progress & goals</summary>
+              <div>
+                <button onClick={() => view("Weekly")}>Weekly review</button>
+                {["Player DNA", "Mistake patterns", "Roadmap"].map(
+                  (title, i) => (
+                    <button
+                      key={title}
+                      onClick={() => {
+                        set(i + 1);
+                        view("DNA");
+                      }}
+                    >
+                      {title}
+                    </button>
+                  ),
+                )}
+                <button onClick={() => view("Guide")}>My priorities</button>
+              </div>
+            </details>
             <button
               onClick={source === "PGN" ? () => edit(true) : run}
               disabled={busy}
@@ -895,6 +944,16 @@ export function PlayerReport({
         </>
       ) : (
         <>
+          <select
+            className="mobileCategories"
+            aria-label="Report section"
+            value={tab}
+            onChange={(e) => select(e.target.value)}
+          >
+            {tabs.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
           <nav className="rpTabs" aria-label="Report sections">
             {tabs.map((k) => (
               <button
@@ -948,11 +1007,6 @@ export function PlayerReport({
                 </button>
               </>
             )}
-            {tab !== "Overview" && (
-              <button className="gold" onClick={() => view("Plan")}>
-                Today’s plan · {completed}/{total} <ArrowRight />
-              </button>
-            )}
           </div>
           {rows.length > 0 && rows.length < 5 && (
             <small className="sampleWarning">
@@ -989,7 +1043,12 @@ export function PlayerReport({
               {...{ rows, tab, Board, opt, open, start }}
             />
           )}
-          <TaskList {...planProps} />
+          <details className="planFold">
+            <summary>
+              Daily plan · {completed}/{total} complete
+            </summary>
+            <TaskList {...planProps} />
+          </details>
         </>
       )}
     </main>
@@ -1121,35 +1180,29 @@ function Overview({ rows, open, select, notify }) {
         <div className="rpRow">
           <h2>Performance</h2>
           <div className="rpSwitch">
-            {["elo", "rating"].map((k) => (
-              <button
-                key={k}
-                className={metric === k ? "selected" : ""}
-                onClick={() => toggle(k)}
-              >
-                {k === "elo" ? "Estimated Elo" : "Rating"}
-              </button>
-            ))}
+            {["elo", "rating"]
+              .filter((k) => rows.some((r) => Number.isFinite(r[k])))
+              .map((k) => (
+                <button
+                  key={k}
+                  className={metric === k ? "selected" : ""}
+                  onClick={() => toggle(k)}
+                >
+                  {k === "elo" ? "Estimated Elo" : "Rating"}
+                </button>
+              ))}
           </div>
         </div>
-        <div className="rpStats">
-          <div className="rpGauge">
-            <svg viewBox="0 0 220 184">
-              <path
-                d="M25 166 A100 100 0 1 1 195 166"
-                pathLength="100"
-                stroke="var(--well)"
-              />
-              <path
-                d="M25 166 A100 100 0 1 1 195 166"
-                pathLength="100"
-                stroke="var(--gold)"
-                strokeDasharray={Math.min(100, (now || 0) / 30) + " 100"}
-              />
-            </svg>
+        <div className="performanceSplit">
+          <div className="gameResults">
+            <small>Game results</small>
+            <div className="resultStrip">
+              {[wins, draws, rows.length - wins - draws].map((n, i) => (
+                <i key={i} style={{ flex: n }} />
+              ))}
+            </div>
             <div>
-              <strong>{now ?? "—"}</strong>
-              {metric === "elo" ? "Estimated Elo" : "Player rating"}
+              {wins} won · {draws} drawn · {rows.length - wins - draws} lost
             </div>
           </div>
           <div className="rpFacts">
@@ -1159,63 +1212,75 @@ function Overview({ rows, open, select, notify }) {
             <div>
               Accuracy<b>{acc}</b>
             </div>
-            <div>
-              Rating<b>{rating ?? "—"}</b>
-            </div>
-          </div>
-          <div className="rpChart">
-            <small>{metric === "elo" ? "Estimated Elo" : "Rating"} trend</small>
-            {points.length ? (
-              <>
-                <svg viewBox="0 0 400 160">
-                  <defs>
-                    <linearGradient id="goldArea" x2="0" y2="1">
-                      <stop stopColor="#ffc127" stopOpacity=".25" />
-                      <stop offset="1" stopColor="#ffc127" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  {[20, 62, 104, 146].map((y) => (
-                    <path key={y} stroke="var(--edge)" d={"M0 " + y + "h400"} />
-                  ))}
-                  <polygon
-                    points={"5,160 " + path + " 395,160"}
-                    fill="url(#goldArea)"
-                  />
-                  <polyline
-                    pathLength="1"
-                    points={path}
-                    fill="none"
-                    stroke="var(--gold)"
-                    strokeWidth="3"
-                  />
-                  {path.split(" ").map((p, i) => (
-                    <circle
-                      key={i}
-                      cx={p.split(",")[0]}
-                      cy={p.split(",")[1]}
-                      r="4"
-                      fill={i === points.length - 1 ? "white" : "var(--gold)"}
-                    >
-                      <title>{points[i]}</title>
-                    </circle>
-                  ))}
-                </svg>
-                <div className="rpRow">
-                  <span>
-                    Latest <b>{now}</b>
-                  </span>
-                  <span>High {high}</span>
-                  <span>Low {low}</span>
-                </div>
-              </>
-            ) : (
-              <p>No ratings available for these games.</p>
+            {rating > 0 && (
+              <div>
+                Rating<b>{rating}</b>
+              </div>
             )}
           </div>
+          {points.length > 0 && (
+            <div className="rpChart">
+              <small>
+                {metric === "elo" ? "Estimated Elo" : "Rating"} trend
+              </small>
+              {points.length ? (
+                <>
+                  <svg viewBox="0 0 400 160">
+                    <defs>
+                      <linearGradient id="goldArea" x2="0" y2="1">
+                        <stop stopColor="#ffc127" stopOpacity=".25" />
+                        <stop offset="1" stopColor="#ffc127" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    {[20, 62, 104, 146].map((y) => (
+                      <path
+                        key={y}
+                        stroke="var(--edge)"
+                        d={"M0 " + y + "h400"}
+                      />
+                    ))}
+                    <polygon
+                      points={"5,160 " + path + " 395,160"}
+                      fill="url(#goldArea)"
+                    />
+                    <polyline
+                      pathLength="1"
+                      points={path}
+                      fill="none"
+                      stroke="var(--gold)"
+                      strokeWidth="3"
+                    />
+                    {path.split(" ").map((p, i) => (
+                      <circle
+                        key={i}
+                        cx={p.split(",")[0]}
+                        cy={p.split(",")[1]}
+                        r="4"
+                        fill={i === points.length - 1 ? "white" : "var(--gold)"}
+                      >
+                        <title>{points[i]}</title>
+                      </circle>
+                    ))}
+                  </svg>
+                  <div className="rpRow">
+                    <span>
+                      Latest <b>{now}</b>
+                    </span>
+                    <span>High {high}</span>
+                    <span>Low {low}</span>
+                  </div>
+                </>
+              ) : (
+                <p>No ratings available for these games.</p>
+              )}
+            </div>
+          )}
         </div>
         <div className="rpRow">
           <span>
-            Estimates compare accuracy and ratings over 16+ plies.{" "}
+            {metric === "elo" && points.length > 0
+              ? "Elo estimates use games with 16+ plies. "
+              : "Results for the selected games. "}
             {new Set(rows.map((r) => r.pace)).size > 1 ? "Mixed speeds." : ""}
           </span>
           <button
@@ -1317,7 +1382,8 @@ function Overview({ rows, open, select, notify }) {
 }
 function Collection({ rows, tab, Board, opt, open, start }) {
   const [filter, set] = state({}),
-    [page, next] = state(0);
+    [page, next] = state(0),
+    [picked, pick] = state(null);
   const turns = rows.flatMap((r) => r.turns),
     all = turns.filter((t) =>
       tab === "Endgames" ? t.phase === "Endgame" : t.tags.includes(tab),
@@ -1397,6 +1463,9 @@ function Collection({ rows, tab, Board, opt, open, start }) {
       ),
     )
     .sort((a, b) => b.loss - a.loss);
+  const visible = filtered.slice(page, page + 3);
+  const t =
+    visible.find((x) => x.g === picked?.g && x.i === picked?.i) || visible[0];
   return (
     <section className="rpBox collection">
       <h2>
@@ -1483,10 +1552,33 @@ function Collection({ rows, tab, Board, opt, open, start }) {
           </button>
         </div>
       </div>
-      <div className="rpCards">
-        {filtered.slice(page, page + 3).map((t, i) => (
-          <div key={page + i}>
-            <Board small opt={opt} fen={t.m.before} flip={t.m.color === "b"} />
+      {filtered.length > 0 && (
+        <div className="positionDesk">
+          <div className="positionList">
+            {visible.map((entry, i) => (
+              <button
+                key={i}
+                aria-pressed={entry === t}
+                onClick={() => pick(entry)}
+              >
+                <span>{page + i + 1}</span>
+                <div>
+                  <b>
+                    {Math.floor(entry.i / 2) + 1}
+                    {entry.m.color === "w" ? ". " : "… "}
+                    {entry.m.san} · {entry.grade}
+                  </b>
+                  <small>
+                    {entry.g.h.White} vs {entry.g.h.Black}
+                  </small>
+                </div>
+                <ChevronRight />
+              </button>
+            ))}
+          </div>
+          <Board small opt={opt} fen={t.m.before} flip={t.m.color === "b"} />
+          <div className="positionNotes">
+            <small>{t.m.color === "w" ? "White" : "Black"} to move</small>
             <h3>
               {Math.floor(t.i / 2) + 1}
               {t.m.color === "w" ? ". " : "… "}
@@ -1508,18 +1600,23 @@ function Collection({ rows, tab, Board, opt, open, start }) {
                     t.reply.san}
               </p>
             )}
-            <p>
-              {t.g.h.White} vs {t.g.h.Black}
-            </p>
+            {t.best.san !== t.m.san && (
+              <details key={t.i + t.m.before}>
+                <summary>See engine choice</summary>
+                <p>
+                  {t.best.san} · {coachingPoint(t.m, t.best, t.reply)}
+                </p>
+              </details>
+            )}
             <button className="gold" onClick={() => start([t], tab)}>
-              Try it first
+              Retry position
             </button>
-            <button onClick={() => open(t.g, t.i)}>
-              Replay position <ArrowRight />
+            <button onClick={() => open(t.g, t.i, "review")}>
+              Review move <ArrowRight />
             </button>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -1773,6 +1870,11 @@ function Setup({
                         : "Analyzing…"
                       : "Next"}
             </button>
+            {stage === 2 && (
+              <button onClick={() => (finished ? complete() : step(5))}>
+                Skip preferences · use defaults
+              </button>
+            )}
             <button
               className="plain"
               onClick={() => (stage <= 2 ? cancel() : step(stage - 1))}
@@ -1881,7 +1983,7 @@ function Guide(props) {
                 className="gold big"
                 onClick={() => props.start(first.drills, first.subject)}
               >
-                Show me the fix <ArrowRight />
+                Practice these positions <ArrowRight />
               </button>
             )}
             <button className="big" onClick={() => view("Plan")}>
@@ -2051,7 +2153,17 @@ function TaskList({
               ? full.find((r) => r.g === item.g)?.opening.split(":")[0]
               : item.allowed || item.type || item.phase;
           return (
-            <button key={subject} onClick={() => start(drills, subject)}>
+            <button
+              key={subject}
+              onClick={() =>
+                start(
+                  cleared === drills.length
+                    ? drills
+                    : drills.filter((t) => !done.includes(practiceKey(t))),
+                  subject,
+                )
+              }
+            >
               <i>{cleared === drills.length ? "✓" : ""}</i>
               <SymbolArt name={subject} />
               <div>
@@ -2092,7 +2204,7 @@ function Insight({ rows, tab, all, start, Board, opt }) {
   }
   const groups = [...openings].sort((a, b) => b[1].length - a[1].length);
   const [show, expand] = state(false);
-  const biggest = mistakes[0];
+
   const causes = new Map();
   for (const t of mistakes) {
     const k = t.allowed
@@ -2120,19 +2232,7 @@ function Insight({ rows, tab, all, start, Board, opt }) {
                 ? common[0] + " · " + common[1] + " positions"
                 : "No clear misses in this sample"}
           </h2>
-          <p>
-            {biggest
-              ? biggest.m.san +
-                (biggest.reply
-                  ? " allowed " + biggest.reply.san + ". "
-                  : " was a turning point. ") +
-                "Try " +
-                biggest.best.san +
-                ". " +
-                coachingPoint(biggest.m, biggest.best, biggest.reply)
-              : ""}
-          </p>
-          <div className="tip">{lessons[tab][1]}</div>
+          <p>{lessons[tab][1]}</p>
         </div>
       </div>
       {tab === "Openings" && (
@@ -2228,8 +2328,16 @@ function Insight({ rows, tab, all, start, Board, opt }) {
         </>
       )}
       {mistakes.length > 0 && (
-        <button className="gold big" onClick={() => start(mistakes, tab)}>
-          Show me the fix <ArrowRight />
+        <button
+          className="practiceGroup"
+          onClick={() =>
+            start(
+              [...new Map(mistakes.map((t) => [practiceKey(t), t])).values()],
+              tab,
+            )
+          }
+        >
+          Practice these positions <ArrowRight />
         </button>
       )}
     </>

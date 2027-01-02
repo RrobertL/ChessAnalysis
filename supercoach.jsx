@@ -1,4 +1,4 @@
-import { Crystal } from "./Prism.jsx";
+import { Session } from "./Session.jsx";
 import { pick, readBook, reserve, loadPuzzles } from "./puzzles.js";
 import { diagnose, weekReview, weeklyCoach } from "./development.js";
 import { dayNumber } from "./coaching.js";
@@ -36,9 +36,9 @@ import { practiceKey } from "./coaching.js";
 import { celebrate } from "./feedback.js";
 const modes = [
   ["Blunder fix", Target, "Replay your decisions"],
-  ["Blunder shield", ShieldCheck, "Choose the safer move"],
-  ["Punish the mistake", ScanEye, "Find the opponent’s reply"],
-  ["Woodpecker", Repeat2, "Repeat a timed set"],
+  ["Blunder shield", ShieldCheck, "Spot threats before you commit"],
+  ["Punish the mistake", ScanEye, "Switch sides and punish your move"],
+  ["Woodpecker", Repeat2, "Repeat a fixed set to recognize patterns"],
   ["Repertoire", BookOpen, "Repair your openings"],
   ["Sparring", Swords, "Play out a position"],
   ["Coach notes", MessagesSquare, "Explore a decision"],
@@ -178,11 +178,6 @@ export function SuperCoach(props) {
     playAs(new Chess(fen).turn());
     go("Sparring");
   }
-  const top = plan.leaks[0],
-    topic = top?.subject || "Tactics";
-  const first = tasks.find((group) =>
-    group.drills.some((t) => !done.includes(practiceKey(t))),
-  );
   const winning = rows
     .filter((r) => r.winning && r.result !== "Win")
     .map((r) => r.turns.find((t) => t.tags.includes("Conversion")))
@@ -203,8 +198,8 @@ export function SuperCoach(props) {
     <main className="rp studio">
       <div className="rpRow">
         <div>
-          <small>TRAINING STUDIO</small>
-          <h1>{mode === "Today" ? "Super Coach" : mode}</h1>
+          <small>SUPER COACH</small>
+          <h1>{mode === "Today" ? "Train" : mode}</h1>
         </div>
         <div className="rpSwitch">
           {mode === "Today" && rows.length > 0 && (
@@ -225,56 +220,18 @@ export function SuperCoach(props) {
       {error && <p role="alert">{error}</p>}
       {mode === "Today" ? (
         <>
-          <section className="focusBand">
-            <div>
-              <small>
-                {personal
-                  ? saved.user + "　 /　 " + full.length + " GAMES"
-                  : rows.length
-                    ? "FROM YOUR LIBRARY"
-                    : "PERSONAL TRAINING"}
-              </small>
-              <h2>
-                {personal ? (
-                  completed === total ? (
-                    "Today’s plan is complete"
-                  ) : (
-                    props.lesson[0]
-                  )
-                ) : (
-                  <>Practice from your games</>
-                )}
-              </h2>
-              <p>
-                {top
-                  ? topic +
-                    " accounted for " +
-                    top.share +
-                    "% of the measured loss in winning chances across your sample. " +
-                    props.lesson[1]
-                  : personal
-                    ? "Review your technique or play a training game."
-                    : "Try a short session, or analyze your games to build a personal routine."}
-              </p>
-              <button
-                className="gold"
-                onClick={() =>
-                  personal && first
-                    ? props.start(first.drills, first.subject)
-                    : props.puzzles()
-                }
-              >
-                {personal && first
-                  ? "Practice " + first.subject.toLowerCase()
-                  : personal
-                    ? "Explore puzzles"
-                    : "Start training"}
-                <ArrowRight />
-              </button>
-            </div>
-
-            <Crystal index={5} />
-          </section>
+          {personal && (
+            <Session {...props} finish={showReport} finishLabel="View report" />
+          )}
+          {personal && (
+            <details className="planFold">
+              <summary>
+                Today’s full plan · {completed}/{total} complete
+              </summary>
+              {daily}
+            </details>
+          )}
+          {props.libraryModes}
           {personal && (
             <div className="studioShortcuts">
               {["Repertoire", "Coach notes"]
@@ -288,9 +245,9 @@ export function SuperCoach(props) {
                 ))}
             </div>
           )}
-          {personal && daily}
+
           <div className="rpRow">
-            <h2>Practice library</h2>
+            <h2>Position training</h2>
             <span>
               {drills.length
                 ? drills.length + " personal positions"
@@ -298,12 +255,6 @@ export function SuperCoach(props) {
             </span>
           </div>
           <div className="studioGrid">
-            <button onClick={props.puzzles} style={{ "--accent": "#87d7b9" }}>
-              <Target />
-              <MoveRight />
-              <b>Puzzles</b>
-              <span>Fresh sets and mistake review</span>
-            </button>
             {modes
               .filter(
                 ([name]) =>

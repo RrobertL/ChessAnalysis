@@ -1,3 +1,4 @@
+import { Session } from "./Session.jsx";
 import { Sculpture } from "./Prism.jsx";
 import { coachingPoint } from "./tactics.js";
 import React, { useState, useMemo } from "react";
@@ -7,7 +8,6 @@ import {
   ChevronRight,
   ChevronLeft,
   Check,
-  Clock3,
   ScanEye,
   ChartNoAxesCombined,
   Route,
@@ -15,7 +15,6 @@ import {
   Target,
   RotateCw,
   BookOpen,
-  Flag,
 } from "lucide-react";
 import {
   profile,
@@ -543,30 +542,6 @@ export function Growth(props) {
     set(i);
     window.scrollTo(0, 0);
   }
-  const task = tasks.find((g) =>
-    g.drills.some((t) => !done.includes(practiceKey(t))),
-  );
-  const due = task?.drills.filter((t) => !done.includes(practiceKey(t))) || [];
-  const t = due[0];
-  const focus = task?.subject || road.priority || plan.leaks[0]?.subject;
-  const complete = completed === total;
-  const title = complete
-    ? "Today’s plan is complete"
-    : focus
-      ? (task && task !== tasks[0] ? lessons[focus] : props.lesson)[0]
-      : "Read today’s lesson";
-  const [lesson, read] = useState(false);
-  const unread = !done.includes("lesson");
-  const primary = () => {
-    if (t && !unread) return start(due, focus);
-    if (complete) return go(3);
-    read(true);
-    requestAnimationFrame(() =>
-      document
-        .querySelector(".homeLesson")
-        ?.scrollIntoView({ block: "center" }),
-    );
-  };
   const settings = { ...props, compact: page === 0 };
   return (
     <div className="growth">
@@ -576,104 +551,50 @@ export function Growth(props) {
             {saved.source}　 /　 {full.length}{" "}
             {full.length === 1 ? "GAME" : "GAMES"}
           </small>
-          <h1>{saved.user}</h1>
+          <h1>
+            {saved.user}
+            {full[0]?.rating > 0 && (
+              <small>
+                {" "}
+                · {full[0].pace} {full[0].rating}
+              </small>
+            )}
+          </h1>
         </div>
         <button onClick={dashboard ? showReport : showCoach}>
           {dashboard ? "View report" : "Super Coach"} <ArrowUpRight />
         </button>
       </div>
       {reportError && <p role="alert">{reportError}</p>}
-      <nav aria-label="Personal training">
-        {pages.map(([name, Icon], i) => (
-          <button key={name} aria-pressed={i === page} onClick={() => go(i)}>
-            <Icon />
-            {name}
-          </button>
-        ))}
-      </nav>
+      {(!dashboard || page !== 0) && (
+        <nav aria-label="Personal training">
+          {pages.map(([name, Icon], i) => (
+            <button key={name} aria-pressed={i === page} onClick={() => go(i)}>
+              <Icon />
+              {name}
+            </button>
+          ))}
+        </nav>
+      )}
       {page === 0 && (
         <>
-          <div className="growthHero">
-            <div>
-              <small>
-                <span className="beacon" /> TODAY’S SESSION　 /　{" "}
-                {road.finished ? "CYCLE COMPLETE" : "WEEK " + (road.index + 1)}
-              </small>
-              <h2>{title}</h2>
-              <p>
-                {complete
-                  ? "Review your results or challenge yourself with a weekly assessment."
-                  : t
-                    ? (task === tasks[0] ? props.lesson : lessons[focus])[1]
-                    : props.lesson[1]}
-              </p>
-              {groups[0] && !complete && (
-                <div className="homePriority">
-                  Top finding · {groups[0].title} in{" "}
-                  {new Set(groups[0].items.map((x) => x.g)).size} of{" "}
-                  {full.length} games
-                </div>
-              )}
-              <div className="sessionMeta">
-                <Clock3 />
-                {Math.ceil(plan.seconds / 60)} min plan{" "}
-                <span>
-                  {completed} / {total} complete
-                </span>
-              </div>
-              <progress max={total} value={completed} />
-              <div className="weekActions">
-                <button className="gold" onClick={primary}>
-                  {unread
-                    ? "Read lesson"
-                    : t
-                      ? "Practice now"
-                      : complete
-                        ? "Review roadmap"
-                        : "Open lesson"}
-                  <ArrowRight />
-                </button>
-              </div>
-            </div>
-            {t ? (
-              <button
-                className="studyBoard"
-                aria-label="Practice today's position"
-                onClick={primary}
-              >
-                <Board
-                  small
-                  opt={opt}
-                  fen={t.m.before}
-                  flip={t.m.color === "b"}
-                />
-              </button>
-            ) : (
-              <Flag className="finishFlag" />
-            )}
+          <div className="homeSplit">
+            <Session
+              {...props}
+              finish={() => go(3)}
+              finishLabel="Review roadmap"
+            />
+            <GameTrend full={full} open={props.open} start={start} />
           </div>
-          {lesson && unread && (
-            <section className="growthPanel homeLesson">
-              <h2>{props.lesson[0]}</h2>
-              <p>{props.lesson[1]}</p>
-              <button
-                className="gold"
-                onClick={() => {
-                  props.mark();
-                  read(false);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                Mark lesson read
+          <div className="profileLinks">
+            {pages.slice(1, 3).map(([name, Icon], i) => (
+              <button key={name} onClick={() => go(i + 1)}>
+                <Icon />
+                {name}
+                <ChevronRight />
               </button>
-              {t && (
-                <button onClick={() => start(due, focus)}>
-                  Skip to practice
-                </button>
-              )}
-            </section>
-          )}
-          <GameTrend full={full} open={props.open} start={start} />
+            ))}
+          </div>
           <button className="roadLink" onClick={() => go(3)}>
             <Route />
             <div>
@@ -872,9 +793,7 @@ function GameTrend({ full, open, start }) {
                 title={r.date + " · " + format(values[i])}
                 onClick={() => pick(i === index ? null : r.g)}
               >
-                <i
-                  style={{ height: Math.max(4, (values[i] / max) * 100) + "%" }}
-                />
+                <i style={{ height: (values[i] / max) * 100 + "%" }} />
               </button>
             ))}
           </div>
@@ -898,7 +817,7 @@ function GameTrend({ full, open, start }) {
                 format(values[index]) +
                 " " +
                 metric
-              : "Next game focus"}
+              : "Focus for your next game"}
           </small>
           {focus.count ? (
             <>

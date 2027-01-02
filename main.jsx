@@ -4,7 +4,8 @@ import { Welcome } from "./Journey.jsx";
 import { checkMove, useMoveFeedback } from "./moveFeedback.js";
 import { critical, evidence, structure } from "./development.js";
 import { moveSound } from "./feedback.js";
-import { keyOf } from "./report.js";
+import { keyOf, dayKey } from "./report.js";
+import { readBook } from "./puzzles.js";
 import StudyBoard from "./StudyBoard.jsx";
 import { openingName } from "./libraryLines.js";
 import { PanelsTopLeft } from "lucide-react";
@@ -95,6 +96,7 @@ import "./report.css";
 import "./workspace.css";
 import "./prism.css";
 import "./academy.css";
+import "./studio.css";
 import { CircleHelp, ListRestart } from "lucide-react";
 import { explain, coachingPoint } from "./tactics";
 const imageSrc = (path) => window.packed?.[path] || path;
@@ -211,6 +213,7 @@ const schemes = [
   ["#eee", "#888"],
   ["#ecc398", "#97613d"],
   ["#edeff5", "#363f51"],
+  ["#eddfc6", "#987555"],
 ];
 const defaults = {
   live: true,
@@ -220,7 +223,7 @@ const defaults = {
   animate: true,
   sound: true,
   pieces: "tempo",
-  palette: 0,
+  palette: 6,
   preset: "Common",
   custom: labels,
   opening: true,
@@ -1091,6 +1094,8 @@ function App() {
     if (syncFailed) showIssue(true);
   }, []);
   const [requestReport, RequestReport] = state(null);
+  const reportReturn = useRef(null);
+  const [hubVisit, refreshHub] = state(0);
   const [studioEntry, enterStudio] = state("Today");
   const [importSource, chooseImport] = state(null);
   function beginImport(provider = null) {
@@ -1219,9 +1224,7 @@ function App() {
     }
     return [...unique.values()];
   }, [page, openingTarget, ready, games, reportVersion]);
-  const needsReport =
-    !ready &&
-    ["Lesson", "Puzzles", "Basics", "Openings", "Super Coach"].includes(page);
+  const needsReport = !ready && page === "Openings";
   effect(() => {
     if (needsReport) {
       RequestReport(null);
@@ -1724,17 +1727,12 @@ function App() {
       />
       <button
         className="gold"
+        title={branch && !next ? "Back to game" : "Next move"}
         disabled={!next && !branch}
         onClick={() => (branch && !next ? B(null) : step(1))}
       >
         {branch && !next ? "Back to game" : "Next"} <ArrowRight />
       </button>
-      <Btn
-        icon={ChevronRight}
-        title="Next move"
-        disabled={!next}
-        onClick={() => step(1)}
-      />
       <Btn
         icon={ChevronsRight}
         title="Last move"
@@ -1829,7 +1827,7 @@ function App() {
                       ? "This is Stockfish’s top choice."
                       : pos
                         ? "This keeps the position close to the engine’s preferred line."
-                        : "Ready to review your game?");
+                        : "Use the arrows to step through moves or jump directly to a mistake.");
   const arrows =
     practice != null
       ? []
@@ -1872,8 +1870,8 @@ function App() {
     </button>
   );
   const labels = {
-    Report: "Player report",
-    "Game library": "My games",
+    Report: "Report",
+    "Game library": "Games",
     "Opening trainer": "Openings",
     "Daily lesson": "Daily training",
   };
@@ -1886,6 +1884,7 @@ function App() {
     Page(name);
   }
   function coach(entry) {
+    if (page === "Super Coach") refreshHub((n) => n + 1);
     enterStudio(entry);
     visit("Super Coach");
   }
@@ -1896,6 +1895,7 @@ function App() {
   const railButton = (title, action, active = false) => {
     const Icon = {
       Home: House,
+      Train: Dumbbell,
       Help: CircleHelp,
       "Import games": Import,
       "Mistake practice": ListRestart,
@@ -2345,11 +2345,7 @@ function App() {
               " Stockfish prefers " + better + ". " + explain(alternative)}
           </div>
           <footer>
-            {!pos ? (
-              <button className="gold" onClick={() => go(1)}>
-                Let’s go <ArrowRight />
-              </button>
-            ) : (
+            {!pos ? null : (
               <>
                 {offer && (
                   <Acceptance
@@ -2529,54 +2525,32 @@ function App() {
         </header>
         <nav className="academyNav" aria-label="Workspace">
           {railButton("Home", () => visit("Home"), page === "Home")}
-          <small>Analyze</small>
           {railButton("Report", showReport, page === "Progress")}
           {railButton(
-            "Game review",
-            () => (end ? go(pos, "Report") : visit("ReviewStart")),
-            review || page === "ReviewStart",
+            "Train",
+            () => coach("Today"),
+            ["Super Coach", "Lesson", "Puzzles", "Basics"].includes(page),
           )}
+          {railButton(
+            "Game library",
+            () => visit("Games"),
+            review || ["Games", "History", "ReviewStart"].includes(page),
+          )}
+          <small>Study</small>
           {railButton(
             "Analysis board",
             () => analyzeBoard(),
             page === "BoardLab",
           )}
-          {railButton(
-            "Game library",
-            () => visit("Games"),
-            ["Games", "History"].includes(page),
-          )}
-          {railButton("Import games", () => beginImport())}
-          {ready && (
-            <>
-              <small title="Train">Train</small>
-              {railButton(
-                "Daily lesson",
-                () => visit("Lesson"),
-                page === "Lesson",
-              )}
-              {railButton(
-                "Mistake practice",
-                () => coach("Blunder fix"),
-                page === "Super Coach" && studioEntry === "Blunder fix",
-              )}
-              {railButton(
-                "Puzzles",
-                () => visit("Puzzles"),
-                ["Puzzles", "Basics"].includes(page),
-              )}
-              {railButton(
-                "Opening trainer",
-                () => trainOpening(),
-                page === "Openings",
-              )}
-              {railButton(
-                "Super Coach",
-                () => coach("Today"),
-                page === "Super Coach" && studioEntry !== "Blunder fix",
-              )}
-            </>
-          )}
+          {ready &&
+            railButton(
+              "Opening trainer",
+              () => trainOpening(),
+              page === "Openings",
+            )}
+          {end > 0 &&
+            !review &&
+            railButton("Game review", () => go(pos, "Report"))}
         </nav>
         <div className="spacer" />
         {ready && <Daily days={days} />}
@@ -2616,25 +2590,17 @@ function App() {
           ["Home", House, () => visit("Home"), page === "Home"],
           ["Report", ChartColumn, showReport, page === "Progress"],
           [
-            ready ? "Train" : "Review",
-            ready ? Dumbbell : ScanSearch,
-            () =>
-              ready
-                ? visit("Lesson")
-                : end
-                  ? go(pos, "Report")
-                  : visit("ReviewStart"),
-            ready
-              ? [
-                  "Lesson",
-                  "Openings",
-                  "Puzzles",
-                  "Super Coach",
-                  "Basics",
-                ].includes(page)
-              : review,
+            "Train",
+            Dumbbell,
+            () => coach("Today"),
+            ["Lesson", "Puzzles", "Super Coach", "Basics"].includes(page),
           ],
-          ["Games", LibraryBig, () => visit("Games"), page === "Games"],
+          [
+            "Games",
+            LibraryBig,
+            () => visit("Games"),
+            review || ["Games", "History", "ReviewStart"].includes(page),
+          ],
           ["More", Menu, () => Drawer(!drawer), drawer],
         ].map(([name, Icon, fn, active]) => (
           <button
@@ -2666,7 +2632,22 @@ function App() {
           </p>
         </Modal>
       )}
-      {needsReport ? null : page === "BoardLab" ? (
+      {page === "Super Coach" && !ready ? (
+        <main className="rp studio">
+          <h1>Train</h1>
+          <section className="guestTrain">
+            <h2>Practice your own mistakes</h2>
+            <p>
+              Analyze your games to unlock positions you played and a daily plan
+              built around them.
+            </p>
+            <button className="gold" onClick={showReport}>
+              Analyze my games <ArrowRight />
+            </button>
+          </section>
+          <LibraryModes visit={visit} />
+        </main>
+      ) : needsReport ? null : page === "BoardLab" ? (
         <StudyBoard
           storageKey={scoped("studyBoard")}
           {...{ Board, opt, book, seed }}
@@ -2691,9 +2672,11 @@ function App() {
           markTrainingDay={markTrainingDay}
           trainOpening={trainOpening}
           onReportReady={() => refreshReport((v) => v + 1)}
-          key={page + studioEntry}
+          key={page + studioEntry + hubVisit}
           studio={page === "Super Coach"}
+          reportReturn={page === "Progress" ? reportReturn : null}
           studioEntry={studioEntry}
+          libraryModes={<LibraryModes visit={visit} />}
           showRepertoire={() => {
             enterStudio("Repertoire");
             Page("Super Coach");
@@ -2864,7 +2847,11 @@ function App() {
                 </div>
                 {board}
               </div>
-              <div className="strip">
+              <div
+                className={
+                  analysis && practice == null ? "strip analysisStrip" : "strip"
+                }
+              >
                 <Btn
                   title="Previous game move"
                   icon={ChevronLeft}
@@ -2876,6 +2863,7 @@ function App() {
                   {moves.map((m, i) => (
                     <button
                       key={i}
+                      aria-current={pos === i + 1 ? "step" : undefined}
                       className={pos === i + 1 ? "selected" : ""}
                       onClick={() => go(i + 1)}
                     >
@@ -3396,7 +3384,7 @@ function App() {
               <label>
                 Board theme
                 <div className="picker">
-                  {[1, 3, 0, 2, 4, 5].map((i) => {
+                  {[6, 1, 3, 0, 2, 4, 5].map((i) => {
                     let [a, b] = schemes[i];
                     return (
                       <button
@@ -3422,6 +3410,7 @@ function App() {
                             "Gray",
                             "Wood",
                             "Midnight",
+                            "Walnut",
                           ][i]
                         }
                         onClick={() => setOpt("palette", i)}
@@ -3608,6 +3597,49 @@ function App() {
 }
 function Grid() {
   return <span className="analysisGlyph" />;
+}
+function LibraryModes({ visit }) {
+  const { daily } = readBook(scoped("puzzleBook1"));
+  const active =
+    daily?.date === dayKey() &&
+    daily.index > 0 &&
+    daily.index < daily.ids?.length;
+
+  return (
+    <section className="generalStudy">
+      <h2>Training library</h2>
+      <div className="studioGrid">
+        {[
+          [
+            "Lesson",
+            BookOpen,
+            "Daily training",
+            active
+              ? "Resume · " +
+                daily.index +
+                " of " +
+                daily.ids.length +
+                " complete"
+              : "Five puzzles from the general collection",
+          ],
+          ["Puzzles", Puzzle, "Puzzles", "Choose a skill or resume a set"],
+          [
+            "Basics",
+            ChessKnight,
+            "Checkmate basics",
+            "Learn how to close the king’s escape routes",
+          ],
+        ].map(([key, Icon, title, desc]) => (
+          <button key={key} aria-label={title} onClick={() => visit(key)}>
+            <Icon />
+            <ArrowRight />
+            <b>{title}</b>
+            <span>{desc}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 }
 function Recent({ games, open, Page }) {
   const rows = recent(games).slice(0, 3);

@@ -1049,13 +1049,13 @@ body .app.academy .rp.empty .rpTop form small {
 @media (min-width: 1050px) {
   body .app.academy .library .historyRow .game {
     display: grid;
-    grid-template-columns: 30px minmax(0, 1fr) 135px 100px 94px;
+    grid-template-columns: minmax(0, 1fr) 135px 100px 94px;
     align-items: center;
     gap: 12px;
     padding: 12px 0;
   }
   body .app.academy .library .historyRow .game > button {
-    grid-column: 5;
+    grid-column: 4;
     min-height: 38px;
   }
   body .app.academy .library .historyRow .game .accuracyChip {
@@ -1070,7 +1070,7 @@ body .app.academy .rp.empty .rpTop form small {
   }
   body .app.academy .library .reviewDetail {
     border: 0;
-    padding: 0 0 8px 42px;
+    padding: 0 0 8px 0;
   }
   body .app.academy .library .reviewDetail span {
     display: flex;

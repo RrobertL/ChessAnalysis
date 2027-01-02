@@ -1,0 +1,651 @@
+/* Shared practice and study surfaces */
+body .app.academy {
+  --study-line: 1px solid var(--edge);
+  --study-space: clamp(16px, 2vw, 30px);
+  .academyNav button {
+    font-size: 15px;
+    min-height: 44px;
+  }
+  .academyNav:not(.utilities) {
+    gap: 5px;
+  }
+  .academyNav small {
+    margin-top: 22px;
+  }
+  .sampleLab {
+    background: transparent;
+    border: none;
+    padding: 0;
+    max-width: 392px;
+    width: 100%;
+    justify-self: center;
+  }
+  .sampleLab .board {
+    max-width: 100%;
+    box-shadow: 0 15px 34px #0003;
+    border-radius: 6px;
+  }
+  .sampleLab header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sampleLab header span,
+  .sessionLead small,
+  .proof {
+    color: var(--ice);
+  }
+  &.academy .rp.empty .rpTop h1 {
+    font-size: clamp(34px, 3.75vw, 56px);
+    line-height: 1.06;
+    max-width: 15ch;
+  }
+  .rp.empty .rpTop form {
+    max-width: 460px;
+  }
+  .homeSplit,
+  .positionDesk,
+  .performanceSplit {
+    display: grid;
+    gap: var(--study-space);
+    align-items: center;
+    min-width: 0;
+  }
+  .homeSplit {
+    margin: 16px 0;
+    align-items: stretch;
+  }
+  &.academy .sessionLead {
+    margin: 0;
+    align-items: center;
+    background: linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--well), var(--ice) 5%),
+      var(--well) 70%
+    );
+    border: var(--study-line);
+    border-radius: 16px;
+    gap: 18px;
+    padding: var(--study-space);
+    overflow: visible;
+  }
+  .sessionLead > div:first-child {
+    max-width: none;
+    min-width: 0;
+  }
+  .sessionLead small,
+  .positionNotes small {
+    font: 600 12px var(--ui);
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+  }
+  .sessionLead h2 {
+    margin: 14px 0 10px;
+  }
+  .sessionLead .proof {
+    font: 500 14px/1.55 var(--ui);
+  }
+  .sessionLead p {
+    max-width: 58ch;
+    color: var(--sub);
+  }
+  .sessionMeta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 14px;
+  }
+  .sessionMeta span {
+    margin-left: 6px;
+  }
+  .sessionActions,
+  .profileLinks {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .sessionActions button {
+    min-height: 44px;
+    padding-inline: 14px;
+    font-size: 15px;
+  }
+  .sessionActions button:not(.gold),
+  .profileLinks button {
+    background: none;
+    border: none;
+    color: var(--sub);
+  }
+  .profileLinks button {
+    flex: 1;
+    justify-content: flex-start;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .profileLinks svg:last-child {
+    margin-left: auto;
+  }
+  .homeSplit .coachTrend {
+    margin: 0;
+    padding: 16px 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    min-width: 0;
+  }
+  .homeSplit .coachTrend header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .homeSplit .trendBody {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .homeSplit .gameBars {
+    height: 82px;
+  }
+  .homeSplit .gameBars button i {
+    background: var(--sub);
+    border-radius: 3px 3px 0 0;
+  }
+  .homeSplit .gameBars button[data-recent="true"] i {
+    background: #58b79f;
+  }
+  .homeSplit .trendAdvice {
+    padding: 12px 0 0;
+    border: 0;
+    border-top: var(--study-line);
+  }
+  .growthTop h1 small {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  .reportMenu {
+    position: relative;
+    z-index: 5;
+  }
+  .reportMenu summary,
+  .planFold summary,
+  .positionNotes summary {
+    cursor: pointer;
+    font-size: 14px;
+    padding: 12px 6px;
+    color: var(--ink);
+  }
+  .reportMenu > div {
+    position: absolute;
+    right: 0;
+    background: var(--tile);
+    padding: 6px;
+    width: 190px;
+    border-radius: 10px;
+    border: var(--study-line);
+    box-shadow: 0 12px 36px #0004;
+  }
+  .reportMenu > div button {
+    width: 100%;
+    justify-content: start;
+    min-height: 42px;
+  }
+  .planFold {
+    border-bottom: var(--study-line);
+    margin: 12px 0 24px;
+  }
+  .performanceSplit {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    padding-block: 18px;
+  }
+  .performanceSplit .rpChart {
+    min-width: 0;
+  }
+  .gameResults {
+    font-size: 15px;
+  }
+  .resultStrip {
+    display: flex;
+    overflow: hidden;
+    height: 12px;
+    border-radius: 4px;
+    margin: 12px 0;
+  }
+  .resultStrip i {
+    background: #58b79f;
+  }
+  .resultStrip i:nth-child(2) {
+    background: #a5a8b3;
+  }
+  .resultStrip i:last-child {
+    background: #d97872;
+  }
+  .positionDesk {
+    grid-template-columns: 1fr minmax(220px, 32%) 1fr;
+    margin: 22px 0;
+  }
+  .positionDesk > * {
+    min-width: 0;
+  }
+  .positionList button,
+  .positionNotes button {
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 6px;
+  }
+  .positionList button {
+    text-align: left;
+    background: none;
+    border: 0;
+    border-bottom: var(--study-line);
+    padding: 14px 10px;
+    justify-content: start;
+    gap: 12px;
+    white-space: normal;
+  }
+  .positionList button[aria-pressed="true"] {
+    background: var(--tint);
+    color: var(--ice);
+  }
+  .positionList small {
+    display: block;
+    color: var(--sub);
+    margin-top: 4px;
+    font: 400 14px var(--ui);
+    overflow-wrap: anywhere;
+  }
+  .positionList svg {
+    margin-left: auto;
+    flex: none;
+  }
+  .positionNotes details {
+    margin-bottom: 12px;
+  }
+  .guestTrain {
+    margin: 24px 0;
+    padding: 28px 0;
+    border-block: var(--study-line);
+  }
+  .studioGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
+    gap: 0 24px;
+    margin: 10px 0 28px;
+  }
+  &.academy .studioGrid button {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 20px;
+    grid-template-rows: auto auto;
+    text-align: left;
+    gap: 3px 12px;
+    align-content: center;
+    align-items: center;
+    background: none;
+    box-shadow: none;
+    border: 0;
+    border-top: var(--study-line);
+    border-radius: 0;
+    min-height: 90px;
+    height: auto;
+    padding: 14px 8px;
+    grid-column: auto;
+    white-space: normal;
+  }
+  .studioGrid button > * {
+    position: static;
+    margin: 0;
+  }
+  .studioGrid button svg:first-child {
+    grid-area: 1/1/3/2;
+    color: var(--accent);
+    width: 25px;
+    height: 25px;
+  }
+  .studioGrid button svg:nth-child(2) {
+    grid-area: 1/3/3/4;
+    width: 18px;
+    height: 18px;
+  }
+  .studioGrid button b {
+    grid-area: 1/2;
+    font-size: 16px;
+  }
+  .studioGrid button span {
+    grid-area: 2/2;
+    font: 420 14px/1.4 var(--ui);
+    color: var(--sub);
+  }
+  &.academy :is(.studioGrid, .profileLinks, .positionList) button:hover {
+    background: var(--tile);
+  }
+  .historyRow .game {
+    padding-block: 10px;
+  }
+  .reviewTools button {
+    font-size: 14px;
+  }
+  .reviewTools button:disabled {
+    opacity: 0.48;
+  }
+}
+@media (min-width: 1260px) {
+  body .app.academy .homeSplit {
+    grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+  }
+  body .app.academy.academy .homeSplit .sessionLead {
+    grid-template-columns: minmax(0, 1fr) 36%;
+  }
+}
+@media (max-width: 940px) {
+  body .app.academy .positionDesk {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  body .app.academy .positionList {
+    grid-column: 1/-1;
+  }
+  body .app.academy .reportMenu > div {
+    right: auto;
+    left: 0;
+  }
+}
+@media (max-width: 700px) {
+  body .app.academy {
+    .positionDesk {
+      grid-template-columns: 1fr;
+    }
+    &.academy .sessionLead {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    &.academy .sessionLead .studyBoard {
+      justify-self: center;
+      max-width: 320px;
+    }
+    .sessionLead p {
+      font-size: 15px;
+    }
+    .sessionActions {
+      margin-top: 12px;
+    }
+    .sessionActions button {
+      flex: auto;
+    }
+    .rp.empty .sampleLab {
+      margin-top: 22px;
+    }
+    .reportMenu summary {
+      font-size: 13px;
+    }
+    .rp.loaded .rpTop {
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .rp.loaded .rpTop .rpSwitch {
+      justify-content: start;
+    }
+    .profileLinks {
+      display: grid;
+      gap: 0;
+    }
+    .positionList button {
+      padding: 8px;
+    }
+    .positionList small {
+      font-size: 13px;
+    }
+  }
+}
+body .app.academy.academy {
+  .sessionLead .studyBoard {
+    display: block !important;
+  }
+  .sessionLead h2,
+  .growth .sessionLead h2 {
+    font: 600 clamp(25px, 2.3vw, 34px)/1.12 var(--ui) !important;
+  }
+  .sessionLead .studyBoard .board {
+    border-radius: 6px;
+    box-shadow: 0 8px 26px #0003;
+  }
+  .sessionLead .sessionActions button:not(.gold) {
+    padding-inline: 8px;
+  }
+  .growth .growthTop {
+    margin: 0 0 16px;
+  }
+  .homeSplit .trendAdvice p {
+    margin-block: 6px;
+  }
+  .homeSplit .trendBody {
+    margin-top: 14px;
+  }
+  .homeSplit .trendAdvice button {
+    min-height: 40px;
+  }
+  .resultStrip i {
+    border-radius: 0;
+    min-width: 0;
+    width: auto;
+    height: auto;
+  }
+  .rp.loaded .mobileCategories {
+    display: none;
+  }
+  .collection .finding {
+    display: block;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    margin: 10px 0;
+  }
+  .collection .finding > div:first-child,
+  .collection .finding small {
+    display: none;
+  }
+  .collection .finding > div:last-child {
+    padding: 0;
+  }
+  .collection .finding h2 {
+    font-size: 18px;
+  }
+  .collection .practiceGroup {
+    color: var(--ice);
+    min-height: 44px;
+  }
+  .positionNotes h3 {
+    margin: 10px 0;
+  }
+  .positionNotes .gold {
+    min-height: 46px;
+  }
+  .rp.loaded .reportFocus .focusActions {
+    gap: 10px;
+  }
+  .studio .sessionLead {
+    margin-top: 20px;
+  }
+  .rp.loaded .rpTop .reportMenu {
+    overflow: visible;
+  }
+}
+@media (max-width: 700px) {
+  body .app.academy.academy main.rp.loaded {
+    nav.rpTabs {
+      display: none;
+    }
+    select.mobileCategories {
+      display: block;
+      width: 100%;
+      margin-block: 8px;
+      color: var(--ice);
+      font-weight: 600;
+    }
+    .rpTop .reportLabel {
+      display: none;
+    }
+    .rpTop .rpSwitch {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .rpTop .rpSwitch .reportMenu button {
+      display: block;
+      text-align: left;
+    }
+    .rpRow:has([aria-label="Period"]) {
+      margin: 8px 0;
+      gap: 6px;
+    }
+    .rpRow:has([aria-label="Period"]) .rpSwitch span {
+      display: none;
+    }
+    .reportFocus {
+      margin-top: 10px;
+    }
+    .collection {
+      padding: 14px;
+    }
+  }
+  body .app.academy.academy .growthHero.sessionLead .studyBoard {
+    max-width: 245px;
+  }
+}
+body .app.academy.academy {
+  .studio .studioGrid button > svg.lucide:first-child {
+    padding: 0;
+    background: none !important;
+    color: var(--accent) !important;
+    border-radius: 0;
+    display: block;
+    opacity: 1;
+  }
+  .studio .studioGrid button:not(.gold) {
+    border: 0 !important;
+    border-top: var(--study-line) !important;
+    border-radius: 0;
+    background: none !important;
+  }
+  .studio .studioGrid button:not(.gold):hover {
+    background: var(--tile) !important;
+  }
+  .moves button[aria-current="step"] {
+    box-shadow: inset 0 -3px var(--ice);
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .rp.loaded .positionList small {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .rp.loaded .positionList button:first-child {
+    margin-top: 0;
+  }
+  .rp.loaded .rpTop > div:first-child {
+    position: relative;
+  }
+}
+@media (min-width: 1000px) {
+  body .app.academy .analysisStrip > button {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  body .app.academy.academy main.rp.loaded {
+    .rpTop > div:first-child {
+      width: 100%;
+      padding-right: 44px;
+    }
+    .rpTop button[aria-label="Change player"] {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 44px;
+      height: 44px;
+    }
+    .rpTop .rpSwitch {
+      margin: 0;
+    }
+    .mobileCategories {
+      margin: 0;
+    }
+    .reportFocus .focusCopy p {
+      margin-block: 8px;
+    }
+    .collection .finding h2 {
+      margin-block: 4px;
+    }
+    .collection .finding p {
+      font-size: 14px;
+    }
+  }
+}
+@media (max-width: 370px) {
+  body .app.academy.academy {
+    .growth .growthTop {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      align-items: center;
+      margin: 0;
+    }
+    .growth .growthTop > div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .growth .growthTop > div > small {
+      font-size: 10px;
+      letter-spacing: 0;
+    }
+    .growth .growthTop h1 {
+      font-size: 22px;
+    }
+    .growth .growthTop > button {
+      font-size: 13px;
+      padding: 8px;
+      min-width: auto;
+    }
+    .growth .growthTop > button svg {
+      display: none;
+    }
+    .homeSplit {
+      margin-top: 10px;
+    }
+    .sessionLead .sessionMeta {
+      font-size: 13px;
+    }
+    .sessionLead p {
+      margin-block: 8px;
+    }
+    .sessionLead .sessionActions {
+      gap: 4px;
+    }
+    .sessionLead .sessionActions button {
+      font-size: 14px;
+    }
+  }
+}
+@media (min-width: 1050px) {
+  body .app.academy .library .gameDay {
+    border: 0;
+    background: none;
+    padding: 6px 0;
+    border-radius: 0;
+  }
+  body .app.academy .library .gameDay header {
+    margin: 0 0 2px;
+    padding-bottom: 6px;
+    border-bottom: var(--study-line);
+  }
+  body .app.academy .library .historyRow {
+    padding: 0;
+  }
+  body .app.academy .library .historyRow .game {
+    padding: 7px 0;
+  }
+  body .app.academy .library .historyRow .gameInfo {
+    font-size: 16px;
+  }
+  body .app.academy .library .historyRow .lineInfo {
+    font-size: 14px;
+  }
+}

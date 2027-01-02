@@ -1,0 +1,12 @@
+# ChessLab development handover
+
+## Learning experience milestone
+
+Use GitHub main as source of truth. The previous academy release was 16a7e40. Read README.md for build and storage and LAUNCH.md for the proposed evaluation. This remains a limited beta. Accounts are disabled. Do not infer a public launch or a competitive win from screenshots.
+
+- main.jsx keeps the hash routes. Home, Report, Train (#supercoach) and Games lead the rail. Analysis board, Openings after a report, and the current game remain reachable. The mobile dock stays fixed across guest and returning states. Import lives in Games. The new Walnut palette uses index 6 so saved options keep their meaning.
+- Personal practice requires a report. Guests can use the general library. Super Coach still owns the specialist modes. Session.jsx presents the next unfinished scheduled exercise on both Home and Train. PlayerReport.jsx matches the first position to an observed pattern by practiceKey. Counts refer to games in the report sample. The lesson remains a separate completion item. GameTrend in Growth.jsx measures recent games separately from practice.
+- Report has a Progress & goals menu and mobile category selector. Speed, period and category are held in memory while navigating to review. The report sample drives the plan independently of display filters. Collection ranks by loss and shows one selected example, its engine choice on request, practice from the pre-move position, and review after the move. Filtering and paging inside that list are still local to the category.
+- studio.css follows academy.css. Check older important rules when debugging. No storage migration, engine, grading, scoring, backend or account changes.
+- Build with Node 24 and npm ci, npm run build, PORT=3050 node server.mjs. Exercise studio-test.mjs, academy-flow.mjs, today-test.mjs and academy-qa.mjs with Node against isolated localhost Chromium. The last script checks nine viewports and two widths per category. Inspect its logs for overflow. Compare built HTML, CSS and JS against both production aliases after Vercel reports READY for the pushed SHA.
+- Next priorities are a guest backup round trip, interrupted imports and real mobile touch testing. Audit parity for sound alternatives across both colors, especially quiet defensive moves. Validate recurring mistakes per opportunity on later games and unseen tests. Guest history remains local to the current origin. Account recovery, migration, sync, reliable mail and privacy controls require separate backend work and approval.

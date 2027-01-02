@@ -152,6 +152,7 @@ try {
   await p.locator(".patternExamples .exampleCard").waitFor();
   await size(1440);
   await nav("Report");
+  await p.locator(".reportMenu summary").click();
   await click("Weekly review");
   await p.locator(".weekReport").waitFor();
   await shot("week");
@@ -196,7 +197,7 @@ try {
   await shot("guideM");
   await size(1440);
   await p.keyboard.press("Escape");
-  await nav("Super Coach");
+  await nav("Train");
   await click("Repertoire");
   await shot("rep");
   await click("Pin game line");

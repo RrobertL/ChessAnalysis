@@ -14,8 +14,8 @@ try {
   await p.clock.setFixedTime(new Date(2026, 0, 1, 12));
   await seedReport(p);
   const lesson = async () => {
-    await p.locator(".mobileDock button:last-child").click();
-    await p.locator('aside [title="Daily lesson"]').click();
+    await click("Train");
+    await p.locator(".generalStudy button").first().click();
   };
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
